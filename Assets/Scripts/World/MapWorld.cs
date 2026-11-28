@@ -201,6 +201,10 @@ namespace BrumaPx.World
 
                 float r = ClearRadius(m);
                 if (r > 0f) _clear.Add(new Vector3(m.x, m.z, r));
+                // the graveyards of the two chapels run south of them: keep the trees out of the graves too
+                string ll = (m.label ?? string.Empty).ToLowerInvariant();
+                if (ll.Contains("capilla") && m.type == "poi") _clear.Add(new Vector3(m.x, m.z - 11f, 9.5f));
+                if (ll.Contains("capilla") && m.type == "refugio") _clear.Add(new Vector3(m.x - 4f, m.z - 6.5f, 8f));
                 if (m.type == "zona") _zones.Add(m);
                 if (m.type == "salida") _exits.Add(m);
                 if (m.type == "prenda") _prendaIndex[m.id] = prenda++;
@@ -275,6 +279,7 @@ namespace BrumaPx.World
                     string l = m.label == null ? string.Empty : m.label.ToLowerInvariant();
                     if (l.Contains("curandera")) return 14f;        // the healer's hut and garden need a clearing
                     if (l.Contains("posada")) return 12f;
+                    if (l.Contains("capilla")) return 12f;          // the chapel and its graveyard
                     if (RefugeBuilding(l) != null) return 9f;
                     return 6f;
                 }
@@ -286,6 +291,9 @@ namespace BrumaPx.World
                     if (l.Contains("establo")) return 8f;
                     if (l.Contains("altar")) return 7f;
                     if (l.Contains("carreta")) return 6f;
+                    if (l.Contains("torre")) return 9f;
+                    if (l.Contains("capilla")) return 14f;          // the graveyard runs 14 m south of the chapel
+                    if (l.Contains("campamento")) return 10f;
                     return 5.5f;
                 }
                 case "npc": return 2.5f;
@@ -1069,6 +1077,8 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
                 float yaw = 0f;
                 Vector3 at = p;
                 if (own == "Molino") PlaceMill(p, ref at, ref yaw);
+                // the river runs 6 m east of the Capilla del rio: the chapel steps back from it
+                if (own == "CapillaRio") at = p + new Vector3(-3f, 0f, 0f);
                 var b = SpawnBuilding(own, at, yaw, parent);
                 if (b != null)
                 {
@@ -1109,6 +1119,7 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             if (l.Contains("marisme")) return "CabanaMarisma";
             if (l.Contains("posada")) return "Posada";
             if (l.Contains("molino")) return "Molino";
+            if (l.Contains("capilla")) return "CapillaRio";
             return null;
         }
 
@@ -1206,10 +1217,12 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
                     g.transform.rotation = home.occupantAnchor.rotation;
                 }
             }
-            // The healer attends from behind the counter of her hut.
-            if (id == "Curandera")
+            // The healer attends from behind the counter of her hut; the survivor shelters inside the broken tower;
+            // the plague doctor works behind his alchemist's table.
+            string home2 = id == "Curandera" ? "ChozaCurandera" : id == "Superviviente" ? "TorreDerruida" : id == "MedicoPeste" ? "CampamentoMedico" : null;
+            if (home2 != null)
             {
-                var hut = NearestBuilding("ChozaCurandera", p, 30f);
+                var hut = NearestBuilding(home2, p, 30f);
                 if (hut != null && hut.occupantAnchor != null)
                 {
                     g.transform.SetParent(hut.occupantAnchor.parent, true);
@@ -1324,15 +1337,30 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             }
             else if (l.Contains("torre"))
             {
-                Spawn("RuinedHut", p, 0f, 1.2f, parent);
-                for (int i = 0; i < 3; i++) Spawn("RockBig", Ring(p, 4.2f, i, 3, 0.3f), 0f, 1f, parent);
+                if (SpawnBuilding("TorreDerruida", p, 0f, parent) == null)
+                {
+                    Spawn("RuinedHut", p, 0f, 1.2f, parent);
+                    for (int i = 0; i < 3; i++) Spawn("RockBig", Ring(p, 4.2f, i, 3, 0.3f), 0f, 1f, parent);
+                }
             }
             else if (l.Contains("capilla"))
             {
-                Spawn("RuinedHut", p, 0f, 1.1f, parent);
-                Spawn("Cross", p + new Vector3(4f, 0f, 0f), 15f, 1f, parent);
-                Spawn("Cross", p + new Vector3(-4f, 0f, 1f), -10f, 1f, parent);
-                Spawn("StoneA", p + new Vector3(0f, 0f, -4f), 0f, 1f, parent);
+                // the chapel stands a little south of the marker, so that its medkit (k43) lies inside the walls;
+                // the graveyard runs south of it, with an old dead tree at its corner
+                if (SpawnBuilding("CapillaRuinas", p + new Vector3(0f, 0f, -2.2f), 0f, parent) != null)
+                    Spawn("Tree", p + new Vector3(7.6f, 0f, -14.5f), 40f, 1.3f, parent);
+                else
+                {
+                    Spawn("RuinedHut", p, 0f, 1.1f, parent);
+                    Spawn("Cross", p + new Vector3(4f, 0f, 0f), 15f, 1f, parent);
+                    Spawn("Cross", p + new Vector3(-4f, 0f, 1f), -10f, 1f, parent);
+                    Spawn("StoneA", p + new Vector3(0f, 0f, -4f), 0f, 1f, parent);
+                }
+            }
+            else if (l.Contains("campamento"))
+            {
+                // the plague doctor's camp on the bank of the Rio Ceniza: the marker stands at the water's edge
+                if (SpawnBuilding("CampamentoMedico", p, 0f, parent) == null) Spawn("StoneA", p, 0f, 1f, parent);
             }
             else if (l.Contains("colgados"))
             {
