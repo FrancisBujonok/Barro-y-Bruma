@@ -30,6 +30,12 @@ namespace BrumaPx.Combat
         public event Action<float, Vector2> Damaged;
         public event Action Died;
 
+        /// <summary>Any Health took damage (the sound of a blow landing listens to this).</summary>
+        public static event Action<Health, float, Vector2> AnyDamaged;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { AnyDamaged = null; }
+
         MeshRenderer[] _renderers;
         Material[][] _original;
         float _flashLeft;
@@ -79,6 +85,7 @@ namespace BrumaPx.Combat
             _flashLeft = 0.09f;
             SetFlash(true);
             if (Damaged != null) Damaged(amount, hitDirection);
+            if (AnyDamaged != null) AnyDamaged(this, amount, hitDirection);
             if (Current <= 0f)
             {
                 IsDead = true;

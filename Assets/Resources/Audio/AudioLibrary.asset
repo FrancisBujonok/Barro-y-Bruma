@@ -38,6 +38,96 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 112366e32c2a6c142963d5007f8f2c79, type: 3}
   - key: amb_viento_suave
     clip: {fileID: 8300000, guid: fe9b89c1089be564b89a3ba739bb7db7, type: 3}
+  - key: paso_agua_1
+    clip: {fileID: 8300000, guid: a494ff5ce3931974a8c14f3488ec80bf, type: 3}
+  - key: paso_agua_2
+    clip: {fileID: 8300000, guid: c99da35f0889c2f4db980ecb3fa57611, type: 3}
+  - key: paso_agua_3
+    clip: {fileID: 8300000, guid: a9090d2cc2a3ed64b8928e926060714b, type: 3}
+  - key: paso_agua_4
+    clip: {fileID: 8300000, guid: 8f5f15f1b5c33624ba2aa3de9507a69c, type: 3}
+  - key: paso_barro_1
+    clip: {fileID: 8300000, guid: ff6562ff079c5064bb5b8708ba19f2dd, type: 3}
+  - key: paso_barro_2
+    clip: {fileID: 8300000, guid: d2f8389ea3a90e042a50e563406de9fd, type: 3}
+  - key: paso_barro_3
+    clip: {fileID: 8300000, guid: 48a07bde85132a449be954d19304892f, type: 3}
+  - key: paso_barro_4
+    clip: {fileID: 8300000, guid: 53c38dcf669fcfd44aa3a72408cbbd6c, type: 3}
+  - key: paso_madera_1
+    clip: {fileID: 8300000, guid: 57da6483e7e527d4183ee6d1fcb6daf4, type: 3}
+  - key: paso_madera_2
+    clip: {fileID: 8300000, guid: 11c1211f38bf52543aa56232998890b8, type: 3}
+  - key: paso_madera_3
+    clip: {fileID: 8300000, guid: 83800f4894d8d2247922fccaa9870cd3, type: 3}
+  - key: paso_madera_4
+    clip: {fileID: 8300000, guid: bf6af89bc24c5114790cc482900dbb01, type: 3}
+  - key: paso_pasto_1
+    clip: {fileID: 8300000, guid: a05296e27bc9155448a2baa0d0b8e3bf, type: 3}
+  - key: paso_pasto_2
+    clip: {fileID: 8300000, guid: 69f9b45657216fe4c9469a1a7172b48e, type: 3}
+  - key: paso_pasto_3
+    clip: {fileID: 8300000, guid: 28b58ef49f6b94242ac31ce02a265f78, type: 3}
+  - key: paso_pasto_4
+    clip: {fileID: 8300000, guid: 2bf621eadbfb3614f9fbe82ea0b6d2b0, type: 3}
+  - key: paso_piedra_1
+    clip: {fileID: 8300000, guid: ba0b3fe8b0658b34198595abe1afd382, type: 3}
+  - key: paso_piedra_2
+    clip: {fileID: 8300000, guid: 4713691cfd3088745a03f61dd9e8023b, type: 3}
+  - key: paso_piedra_3
+    clip: {fileID: 8300000, guid: ff9eaed6c274f314caf96dbce61fcfdd, type: 3}
+  - key: paso_piedra_4
+    clip: {fileID: 8300000, guid: 679bc5d10134e8e47b342db2b5b1915d, type: 3}
+  - key: paso_tierra_1
+    clip: {fileID: 8300000, guid: 5d1fa000e540be8409fb42ee1941668d, type: 3}
+  - key: paso_tierra_2
+    clip: {fileID: 8300000, guid: 0c454bd39fa1292418bc91bdb458518b, type: 3}
+  - key: paso_tierra_3
+    clip: {fileID: 8300000, guid: 3d2d8f0fcb69ed34b9cf2c476329c162, type: 3}
+  - key: paso_tierra_4
+    clip: {fileID: 8300000, guid: 54982d49a6afcd0429b1a670d8afcc91, type: 3}
+  - key: sfx_bloqueo_1
+    clip: {fileID: 8300000, guid: 64112862278760146b3666f6e99152d2, type: 3}
+  - key: sfx_bloqueo_2
+    clip: {fileID: 8300000, guid: 6653a591e104bcf43bb592d4820bbe6b, type: 3}
+  - key: sfx_bloqueo_3
+    clip: {fileID: 8300000, guid: 2bf6c4af71048cc4fa5023f344a2f3e1, type: 3}
+  - key: sfx_cansado
+    clip: {fileID: 8300000, guid: 1d4be2bc381b7234289865812a6d48b6, type: 3}
+  - key: sfx_dano_1
+    clip: {fileID: 8300000, guid: 87aeaaa235205a64ca97816fdee00355, type: 3}
+  - key: sfx_dano_2
+    clip: {fileID: 8300000, guid: e5a02144470787c49b686a1e1bb3b558, type: 3}
+  - key: sfx_dano_3
+    clip: {fileID: 8300000, guid: 732f8f977a19a8141b68c0f97a2dffad, type: 3}
+  - key: sfx_desenvainar
+    clip: {fileID: 8300000, guid: 47b7c643ffb83354592f9042fcdd67e5, type: 3}
+  - key: sfx_envainar
+    clip: {fileID: 8300000, guid: fa318ac408a51bd4e902d5e46c5b26b6, type: 3}
+  - key: sfx_espada_ligera_1
+    clip: {fileID: 8300000, guid: 7e342221218365e43b44242b1d8805f2, type: 3}
+  - key: sfx_espada_ligera_2
+    clip: {fileID: 8300000, guid: 8bfb68f42e2a66a47b539780a308cf5a, type: 3}
+  - key: sfx_espada_ligera_3
+    clip: {fileID: 8300000, guid: 5f5ed3316ea4ceb4bac1b881e760533d, type: 3}
+  - key: sfx_espada_ligera_4
+    clip: {fileID: 8300000, guid: 29affebc5a4892f4593b14fb7bc4d27f, type: 3}
+  - key: sfx_espada_pesada_1
+    clip: {fileID: 8300000, guid: 6b70a0ad9e02ce048a22f556973b1d77, type: 3}
+  - key: sfx_espada_pesada_2
+    clip: {fileID: 8300000, guid: 3799845aa5374be4698cd2c832d164ad, type: 3}
+  - key: sfx_golpe_carne_1
+    clip: {fileID: 8300000, guid: 0602e6db8b4e5a14a897136ab8e4db82, type: 3}
+  - key: sfx_golpe_carne_2
+    clip: {fileID: 8300000, guid: 0028823a44838c74a90033555d3709aa, type: 3}
+  - key: sfx_golpe_carne_3
+    clip: {fileID: 8300000, guid: e54bb75456bd5b84b831bca268816ca0, type: 3}
+  - key: sfx_golpe_carne_4
+    clip: {fileID: 8300000, guid: d464a2b780e111848af189f7fb986016, type: 3}
+  - key: sfx_golpe_fuerte_1
+    clip: {fileID: 8300000, guid: 19306a71a9704e3448833e56160ddb2c, type: 3}
+  - key: sfx_golpe_fuerte_2
+    clip: {fileID: 8300000, guid: bc8d5d69c7611284086063398cceeb2c, type: 3}
   - key: sfx_gota_1
     clip: {fileID: 8300000, guid: 2d2210b5ab58e084f9cc9a9df7a717c4, type: 3}
   - key: sfx_gota_2
@@ -46,6 +136,22 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: dbd5c08e5e074d14093f912ea2bb19be, type: 3}
   - key: sfx_gota_4
     clip: {fileID: 8300000, guid: 12b238a3334b7cf4ca86a49aa2126fac, type: 3}
+  - key: sfx_guardia_rota
+    clip: {fileID: 8300000, guid: 9057f175054490d4786133d3d746924e, type: 3}
+  - key: sfx_muerte
+    clip: {fileID: 8300000, guid: 518d741f1c1023d47ba1004af3253dff, type: 3}
+  - key: sfx_parada_1
+    clip: {fileID: 8300000, guid: d01a21a5b513f2c42b3541307ba7f3e2, type: 3}
+  - key: sfx_parada_2
+    clip: {fileID: 8300000, guid: 75e433bdfb36e5b448e9e8c50e7fe778, type: 3}
+  - key: sfx_reaparecer
+    clip: {fileID: 8300000, guid: d4ce851a54b347e419916c0582ace31e, type: 3}
+  - key: sfx_rodar_1
+    clip: {fileID: 8300000, guid: 494a81cc2e04d4d418f16c9ee7d68a1d, type: 3}
+  - key: sfx_rodar_2
+    clip: {fileID: 8300000, guid: b12524592e9fff0429801fff1b081142, type: 3}
+  - key: sfx_rodar_3
+    clip: {fileID: 8300000, guid: 496bf9821c11d3347bb72b694753a47f, type: 3}
   - key: sfx_trueno_1
     clip: {fileID: 8300000, guid: 319d6e539e9021d459cc8e24e72c69c6, type: 3}
   - key: sfx_trueno_2

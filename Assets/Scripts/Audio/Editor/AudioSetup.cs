@@ -43,8 +43,6 @@ namespace BrumaPx.Audio.EditorTools
             AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
         }
 
-        static AudioMixer CreateMixer() { return EnsureMixer(null); }
-
         /// <summary>Creates the mixer, or completes an existing one: adds any missing group and exposed volume.</summary>
         static AudioMixer EnsureMixer(AudioMixer existing)
         {

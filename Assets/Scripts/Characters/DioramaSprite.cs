@@ -43,6 +43,8 @@ namespace BrumaPx.Characters
         readonly float[] _bruma = new float[MaxZones];
 
         public string ClipName { get { return _clip >= 0 && set != null ? set.clips[_clip].name : string.Empty; } }
+        /// <summary>Frame of the clip shown last (the footsteps follow it).</summary>
+        public int CurrentFrame { get; private set; }
         /// <summary>True when a clip that does not loop has reached its last frame.</summary>
         public bool Finished
         {
@@ -162,6 +164,7 @@ namespace BrumaPx.Characters
                 frame = clip.loop ? frame % Mathf.Max(1, clip.frames) : Mathf.Min(frame, clip.frames - 1);
             }
             if (clip.reverse) frame = clip.frames - 1 - frame;
+            CurrentFrame = frame;
             int views = Mathf.Max(1, clip.directions);
             int row = own ? (views > 1 ? Mathf.Clamp(direction, 0, views - 1) : 0) : set.RowOf(_clip, direction);
 

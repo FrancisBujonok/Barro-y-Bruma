@@ -35,6 +35,7 @@ namespace BrumaPx.Audio
         int _next;
 
         Transform _listener;
+        Transform _heroWithAudio;
         Transform _camera;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -129,6 +130,11 @@ namespace BrumaPx.Audio
                 else if (Camera.main != null) _camera = Camera.main.transform;
             }
             var hero = DioramaHeroCache.Hero;
+            if (hero != null && hero != _heroWithAudio)
+            {
+                if (hero.GetComponent<HeroAudio>() == null) hero.gameObject.AddComponent<HeroAudio>();
+                _heroWithAudio = hero;
+            }
             Vector3 pos = hero != null ? hero.position + Vector3.up * 1.5f : (_camera != null ? _camera.position : Vector3.zero);
             float yaw = _camera != null ? _camera.eulerAngles.y : 45f;
             _listener.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
@@ -182,6 +188,9 @@ namespace BrumaPx.Audio
 
         AudioLowPassFilter _curLp;
 
+        /// <summary>The last one-shots played, newest last (for tests and debugging).</summary>
+        public readonly System.Collections.Generic.List<string> Recent = new System.Collections.Generic.List<string>();
+
         /// <summary>
         /// Plays a sound once. key is a clip name or a base name with variants ("sfx_gota"). With a position the
         /// sound is placed in the world (heard from the hero); without one it is flat (interface, thunder).
@@ -216,6 +225,8 @@ namespace BrumaPx.Audio
                 s.transform.localPosition = Vector3.zero;
                 s.spatialBlend = 0f;
             }
+            Recent.Add(clip.name);
+            if (Recent.Count > 48) Recent.RemoveAt(0);
             _curLp.enabled = lowpass < 20000f;
             _curLp.cutoffFrequency = Mathf.Clamp(lowpass, 10f, 22000f);
             s.Play();
