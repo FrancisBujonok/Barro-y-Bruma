@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38410e6585006f849b79658e7b0499a6, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Audio.AudioLibrary
+  mixer: {fileID: 24100000, guid: c83ff6072ab835f41b2f0c111392f294, type: 2}
+  clips:
+  - key: amb_bosque_dia
+    clip: {fileID: 8300000, guid: f51e79fca79c3ba4aa88f47c1c5f22c1, type: 3}
+  - key: amb_bosque_muerto
+    clip: {fileID: 8300000, guid: cf159a4d27b81ef47a3a518966345c8e, type: 3}
+  - key: amb_cueva
+    clip: {fileID: 8300000, guid: 2c660a9dac146414b99272fb80ac533e, type: 3}
+  - key: amb_interior
+    clip: {fileID: 8300000, guid: 57949996959a80b4daf68d56c5ff3887, type: 3}
+  - key: amb_lluvia
+    clip: {fileID: 8300000, guid: 70ec3da4f0d5ef546a2a476538f0fb50, type: 3}
+  - key: amb_noche
+    clip: {fileID: 8300000, guid: 5e47abc9142834447b31ea936efeb5a8, type: 3}
+  - key: amb_pantano_dia
+    clip: {fileID: 8300000, guid: 8d874ed3287a48c4ca80839dcfbfdf1f, type: 3}
+  - key: amb_pantano_noche
+    clip: {fileID: 8300000, guid: 0f8ade37c25abac49828719be0f0e9e1, type: 3}
+  - key: amb_rio
+    clip: {fileID: 8300000, guid: 267a91083f0ddc743ab8873457f27d25, type: 3}
+  - key: amb_tormenta
+    clip: {fileID: 8300000, guid: 7715e081c32d1f747a9c2bba3abd3ea7, type: 3}
+  - key: amb_viento_fuerte
+    clip: {fileID: 8300000, guid: 112366e32c2a6c142963d5007f8f2c79, type: 3}
+  - key: amb_viento_suave
+    clip: {fileID: 8300000, guid: fe9b89c1089be564b89a3ba739bb7db7, type: 3}
+  - key: sfx_gota_1
+    clip: {fileID: 8300000, guid: 2d2210b5ab58e084f9cc9a9df7a717c4, type: 3}
+  - key: sfx_gota_2
+    clip: {fileID: 8300000, guid: 687f9a136e3b2dd42bc373b4bef145ff, type: 3}
+  - key: sfx_gota_3
+    clip: {fileID: 8300000, guid: dbd5c08e5e074d14093f912ea2bb19be, type: 3}
+  - key: sfx_gota_4
+    clip: {fileID: 8300000, guid: 12b238a3334b7cf4ca86a49aa2126fac, type: 3}
+  - key: sfx_trueno_1
+    clip: {fileID: 8300000, guid: 319d6e539e9021d459cc8e24e72c69c6, type: 3}
+  - key: sfx_trueno_2
+    clip: {fileID: 8300000, guid: c0054c6e270124a479a58d099f9e4fb1, type: 3}
+  - key: sfx_trueno_3
+    clip: {fileID: 8300000, guid: e47345e50ec21164f8264060965a1bbd, type: 3}

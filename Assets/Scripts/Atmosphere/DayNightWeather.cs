@@ -32,7 +32,10 @@ namespace BrumaPx.Atmosphere
         float _cave;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetCave() { CaveDarknessTarget = 0f; ExtraDarknessTarget = 0f; }
+        static void ResetCave() { CaveDarknessTarget = 0f; ExtraDarknessTarget = 0f; Lightning = null; }
+
+        /// <summary>Fires when a lightning flash starts (storms). The ambience answers with thunder.</summary>
+        public static event System.Action Lightning;
 
         /// <summary>How strongly the lamps are on right now, 0 to 1.</summary>
         public float LampStrength { get; private set; }
@@ -211,6 +214,7 @@ void OnEnable()
                 {
                     _flashTime = 0.3f;
                     _lightningTimer = Random.Range(5f, 12f);
+                    if (Lightning != null) Lightning();
                 }
             }
             if (_flashTime <= 0f) return 0f;
