@@ -288,9 +288,9 @@ namespace BrumaPx.World
                     string l = m.label == null ? string.Empty : m.label.ToLowerInvariant();
                     // the woodcutter's cabin is a big building: clear the trees in front of its door too
                     if (l.Contains("caba") && (l.Contains("leñador") || l.Contains("lenador"))) return 8f;
-                    if (l.Contains("establo")) return 8f;
-                    if (l.Contains("altar")) return 7f;
-                    if (l.Contains("carreta")) return 6f;
+                    if (l.Contains("establo")) return 14f;        // with its corral and the burnt wagon
+                    if (l.Contains("altar")) return 10.5f;        // the totem ring and the path of candles
+                    if (l.Contains("carreta")) return 9.5f;       // the ox, the felled tree, the goods strewn about
                     if (l.Contains("torre")) return 9f;
                     if (l.Contains("capilla")) return 14f;          // the graveyard runs 14 m south of the chapel
                     if (l.Contains("campamento")) return 10f;
@@ -323,6 +323,9 @@ namespace BrumaPx.World
 
             foreach (var lair in CaveLair.Lairs) CaveLair.Create(this, lair);
         }
+
+        /// <summary>True when the map has a prop with this key (CaveLair falls back to the old mouth without it).</summary>
+        public bool HasProp(string key) { return _prefabs.ContainsKey(key); }
 
         /// <summary>Instantiates one of the map props by key (for CaveLair and other builders).</summary>
         public GameObject SpawnProp(string key, Vector3 pos, float yaw, float scale, Transform parent)
@@ -464,7 +467,7 @@ namespace BrumaPx.World
                     float zTop = MapGrid.ZMax - r * MapGrid.Cell;
 
                     if (id == 7 || id == 8) { Barrier(parent, rng, c, r, x, zTop); continue; }
-                    if (id == 4) { WaterDecor(parent, rng, c, r, x, zTop); continue; }
+                    if (id == 4) { if (!CaveLair.InAnyLair(x, zTop)) WaterDecor(parent, rng, c, r, x, zTop); continue; }
                     if (id == 5) { RoadMarks(parent, c, r); continue; }
                     if (id == MapGrid.WaterDeckId) continue;
 
@@ -724,7 +727,9 @@ namespace BrumaPx.World
         {
             string[] names = { "Roble", "Pino", "Abedul", "ArbolOtono", "Arbolito", "Arbusto", "ArbustoBayas", "Matorral" };
             foreach (var n in new[] { "Juncos", "Totoras", "Nenufares", "Helecho", "Hongos", "Piedritas", "Pastizal",
-                                      "TroncoCaido", "TroncoPodrido", "Mojon", "Cartel" })
+                                      "TroncoCaido", "TroncoPodrido", "Mojon", "Cartel",
+                                      "BocaCueva", "Empalados", "Estalagmitas", "Columna", "NidoSapo", "Botin",
+                                      "HuesosMonton", "Restos", "HongosBruma", "Huevos" })
             {
                 var g = Resources.Load<GameObject>("Props/" + n);
                 if (g != null) _prefabs[n] = g;

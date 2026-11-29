@@ -290,6 +290,17 @@ Shader "BrumaPx/Diorama/PPMapGround"
                     if (PP_Hash(lat + 33.0) > 0.982) col = PP_Hash(lat + 34.0) > 0.5 ? PP_Hex(0x9A968Cu) : PP_Hex(0x6E6C66u);
                     else if (PP_Hash(lat + float2(0.0, 1.0) + 33.0) > 0.982) col = Tone(5, 0);
                 }
+                else if (id == 11)
+                {
+                    // the cave floor: slime in long smears, pebbles with their shadow, chips of bone, wet glints
+                    float smear = PP_Fbm(float2(p.x * 0.35 + p.y * 0.12, p.y * 0.9) + 31.0);
+                    if (smear > 0.64) col = smear > 0.72 ? PP_Hex(0x28342Eu) : lerp(col, PP_Hex(0x1D2622u), 0.6);
+                    if (PP_Hash(lat + 33.0) > 0.978) col = PP_Hash(lat + 34.0) > 0.5 ? PP_Hex(0x3F3E3Bu) : PP_Hex(0x6E6C66u);
+                    else if (PP_Hash(lat + float2(0.0, 1.0) + 33.0) > 0.978) col = PP_Hex(0x0C0A09u);
+                    float chip = PP_Hash(floor((lat + float2(lat.y, 0.0)) / float2(3.0, 1.0)) + 9.0);
+                    if (chip > 0.993) col = PP_Hex(0x9A968Cu);
+                    if (hr2 > 0.995 && PP_Noise(p * 0.6) > 0.55) col = PP_Hex(0x4F5A5Cu);
+                }
                 else if (id == 6)
                 {
                     int b = Blade(lat, lerp(0.05, 0.3, clump), 4.0, 6.0);

@@ -10,6 +10,11 @@ namespace BrumaPx.World
     /// (walkable, dark wet stone). From outside a mound of rocks covers the cave, so it reads as a hole in the
     /// mountain; once the hero walks in, the mound is hidden and the light drops (DayNightWeather.CaveDarkness).
     /// The rocks around the chamber come from the usual mountain edge, so the walls need nothing extra.
+    /// Since 2026-11-29 the lair is a great hall (about 30 x 24 m) with a dark pool beside the king's nest, a side
+    /// chamber where he keeps what is left of his victims, reached by a short passage, and a mouth modelled in
+    /// Blender (a rock arch with roots, slime and darkness inside, skulls on stakes at the threshold). Inside:
+    /// stalagmites along the walls, pillars, the nest, the hoard (searchable), bones, toad spawn and violet Bruma
+    /// mushrooms that give the only light.
     /// </summary>
     public sealed class CaveLair : MonoBehaviour
     {
@@ -24,6 +29,9 @@ namespace BrumaPx.World
             public Vector2 outward;         // unit direction from the cave towards the outside
             public Vector2 nightSpot;       // where the boss waits at night, out on open ground
             public int cMin, cMax, rMin, rMax;
+            public Vector2 larder;          // the side chamber, if the mountain had room for it
+            public bool hasLarder;
+            public readonly List<Vector2Int> pool = new List<Vector2Int>();
         }
 
         public static readonly List<Data> Lairs = new List<Data>();
@@ -31,8 +39,14 @@ namespace BrumaPx.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Lairs.Clear(); _insideCount = 0; }
 
-        const float ChamberX = 11f, ChamberZ = 9f;    // half sizes of the chamber in metres (about 22 x 18 m)
-        static readonly Vector2 ChamberShift = new Vector2(-1f, 1f);   // the boss rests a little off the middle
+        const float ChamberX = 15f, ChamberZ = 12f;   // half sizes of the great hall in metres (about 30 x 24 m)
+        static readonly Vector2 ChamberShift = new Vector2(-3f, 0.5f); // the boss rests a little off the middle
+        // the side chamber (the larder), north-west of the hall, and the passage to it
+        static readonly Vector2 LarderShift = new Vector2(-19f, 12f);
+        const float LarderX = 6f, LarderZ = 5f, PassageRadius = 2.1f;
+        // the pool beside the nest
+        static readonly Vector2 PoolShift = new Vector2(-7.5f, 5f);
+        const float PoolX = 4.6f, PoolZ = 3.2f;
         static readonly Vector2 ToCamera = new Vector2(-0.7071f, -0.7071f); // the diorama camera looks north-east
 
         public static Data For(string markerId)
@@ -65,23 +79,66 @@ namespace BrumaPx.World
             d.cells.Add(new Vector2Int(c, r));
         }
 
+        // Rooms keep at least two cells of rock between them and the outside, so a bigger hall never breaks
+        // through the side of the mountain (only the tunnel does, on purpose).
+        static void DigRoom(Data d, int c, int r)
+        {
+            for (int dr = -2; dr <= 2; dr++)
+                for (int dc = -2; dc <= 2; dc++)
+                {
+                    int cc = c + dc, rr = r + dr;
+                    if (!MapGrid.InBounds(cc, rr)) return;
+                    byte id = MapGrid.IdAt(cc, rr);
+                    if (id != 7 && id != 8 && id != MapGrid.CaveId) return;
+                }
+            Dig(d, c, r);
+        }
+
+        static void DigEllipse(Data d, float cx, float cz, float hx, float hz, float seed)
+        {
+            int c0 = MapGrid.ColOf(cx - hx - 2f), c1 = MapGrid.ColOf(cx + hx + 2f);
+            int r0 = MapGrid.RowOf(cz + hz + 2f), r1 = MapGrid.RowOf(cz - hz - 2f);
+            for (int r = r0; r <= r1; r++)
+                for (int c = c0; c <= c1; c++)
+                {
+                    float dx = (MapGrid.CellX(c) - cx) / hx, dz = (MapGrid.CellZ(r) - cz) / hz;
+                    // a lumpy outline, the same every time
+                    float wobble = (Mathf.PerlinNoise(c * 0.37f + seed, r * 0.37f + 7.7f) - 0.5f) * 0.45f;
+                    if (dx * dx + dz * dz <= 1f + wobble) DigRoom(d, c, r);
+                }
+        }
+
+        static void DigPassage(Data d, Vector2 a, Vector2 b, float radius)
+        {
+            int c0 = MapGrid.ColOf(Mathf.Min(a.x, b.x) - radius - 2f), c1 = MapGrid.ColOf(Mathf.Max(a.x, b.x) + radius + 2f);
+            int r0 = MapGrid.RowOf(Mathf.Max(a.y, b.y) + radius + 2f), r1 = MapGrid.RowOf(Mathf.Min(a.y, b.y) - radius - 2f);
+            Vector2 ab = b - a;
+            float len2 = Mathf.Max(0.01f, ab.sqrMagnitude);
+            for (int r = r0; r <= r1; r++)
+                for (int c = c0; c <= c1; c++)
+                {
+                    Vector2 p = new Vector2(MapGrid.CellX(c), MapGrid.CellZ(r));
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2);
+                    if (Vector2.Distance(p, a + ab * t) <= radius) DigRoom(d, c, r);
+                }
+        }
+
         static void Carve(MapMarker m)
         {
             var d = new Data { markerId = m.id, center = new Vector2(m.x, m.z) };
             float mx = m.x + ChamberShift.x, mz = m.z + ChamberShift.y;
-            int c0 = MapGrid.ColOf(mx - ChamberX - 2f), c1 = MapGrid.ColOf(mx + ChamberX + 2f);
-            int r0 = MapGrid.RowOf(mz + ChamberZ + 2f), r1 = MapGrid.RowOf(mz - ChamberZ - 2f);
-            for (int r = r0; r <= r1; r++)
-            {
-                for (int c = c0; c <= c1; c++)
-                {
-                    float dx = (MapGrid.CellX(c) - mx) / ChamberX, dz = (MapGrid.CellZ(r) - mz) / ChamberZ;
-                    // a lumpy outline, the same every time
-                    float wobble = (Mathf.PerlinNoise(c * 0.37f + 3.1f, r * 0.37f + 7.7f) - 0.5f) * 0.45f;
-                    if (dx * dx + dz * dz <= 1f + wobble) Dig(d, c, r);
-                }
-            }
+            DigEllipse(d, mx, mz, ChamberX, ChamberZ, 3.1f);
             if (d.cells.Count == 0) return;
+            // the larder and the passage to it (only where the mountain is thick enough)
+            Vector2 larder = new Vector2(m.x + LarderShift.x, m.z + LarderShift.y);
+            int before = d.cells.Count;
+            DigEllipse(d, larder.x, larder.y, LarderX, LarderZ, 11.3f);
+            if (d.cells.Count > before)
+            {
+                DigPassage(d, new Vector2(mx, mz), larder, PassageRadius);
+                d.larder = larder;
+                d.hasLarder = true;
+            }
 
             // Tunnel: the shortest way through rock from the chamber to open ground.
             var start = new List<Vector2Int>(d.cells);
@@ -168,6 +225,19 @@ namespace BrumaPx.World
                 d.cMin = Mathf.Min(d.cMin, c.x); d.cMax = Mathf.Max(d.cMax, c.x);
                 d.rMin = Mathf.Min(d.rMin, c.y); d.rMax = Mathf.Max(d.rMax, c.y);
             }
+            // the pool: hall cells beside the nest become dark water (well inside, away from the tunnel)
+            float px = m.x + PoolShift.x, pz = m.z + PoolShift.y;
+            foreach (var c in d.cells)
+            {
+                float x = MapGrid.CellX(c.x), z = MapGrid.CellZ(c.y);
+                float dx = (x - px) / PoolX, dz = (z - pz) / PoolZ;
+                float wobble = (Mathf.PerlinNoise(c.x * 0.5f + 1.7f, c.y * 0.5f + 4.2f) - 0.5f) * 0.5f;
+                if (dx * dx + dz * dz > 1f + wobble) continue;
+                if (Vector2.Distance(new Vector2(x, z), d.mouth) < 8f) continue;
+                if (Vector2.Distance(new Vector2(x, z), d.center) < 4f) continue;
+                d.pool.Add(c);
+            }
+            foreach (var c in d.pool) MapGrid.SetId(c.x, c.y, 4);
             Lairs.Add(d);
         }
 
@@ -192,10 +262,14 @@ namespace BrumaPx.World
             return lair;
         }
 
+        bool _arch;
+
         void Start()
         {
+            _arch = world.HasProp("BocaCueva");
             BuildRoof();
-            BuildGlows();
+            if (_arch) BuildDressing();
+            else BuildGlows();
         }
 
         // A mound of the same rocks as the mountains, over every cave cell but the opening.
@@ -206,7 +280,7 @@ namespace BrumaPx.World
             {
                 if (data.mouthCells.Contains(c)) continue;
                 // leave the last stretch of the tunnel uncovered: from outside it reads as a dark notch in the rock
-                if (Vector2.Distance(new Vector2(MapGrid.CellX(c.x), MapGrid.CellZ(c.y)), data.mouth) < 4.5f) continue;
+                if (Vector2.Distance(new Vector2(MapGrid.CellX(c.x), MapGrid.CellZ(c.y)), data.mouth) < (_arch ? 2.5f : 4.5f)) continue;
                 float x = MapGrid.CellX(c.x) + ((float)rng.NextDouble() - 0.5f) * 0.8f;
                 float z = MapGrid.CellZ(c.y) + ((float)rng.NextDouble() - 0.5f) * 0.8f;
                 // higher towards the middle of the chamber
@@ -219,7 +293,7 @@ namespace BrumaPx.World
                 rock.transform.position += Vector3.up * Mathf.Lerp(0.9f, 0.3f, Mathf.Clamp01(dist / 9f));
                 _roof.Add(rock);
             }
-            BuildMouth();
+            if (!_arch) BuildMouth();
             _built = true;
         }
 
@@ -309,7 +383,174 @@ namespace BrumaPx.World
             }
         }
 
+        // ------------------------------------------------------------------------------------------ the dressing
+
+        static bool CaveAt(float x, float z) { return MapGrid.IdAtWorld(x, z) == MapGrid.CaveId; }
+
+        // Every sample of a ring of radius r around p (and p itself) stands on a cave cell.
+        static bool Room(Vector2 p, float r)
+        {
+            if (!CaveAt(p.x, p.y)) return false;
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI * 0.25f;
+                if (!CaveAt(p.x + Mathf.Cos(a) * r, p.y + Mathf.Sin(a) * r)) return false;
+            }
+            return true;
+        }
+
+        static bool AgainstWall(Vector2Int c)
+        {
+            return MapGrid.IsBlockedId(MapGrid.IdAt(c.x + 1, c.y)) || MapGrid.IsBlockedId(MapGrid.IdAt(c.x - 1, c.y))
+                || MapGrid.IsBlockedId(MapGrid.IdAt(c.x, c.y + 1)) || MapGrid.IsBlockedId(MapGrid.IdAt(c.x, c.y - 1));
+        }
+
+        static bool NextToPool(Vector2Int c)
+        {
+            return MapGrid.IdAt(c.x + 1, c.y) == 4 || MapGrid.IdAt(c.x - 1, c.y) == 4 || MapGrid.IdAt(c.x, c.y + 1) == 4 || MapGrid.IdAt(c.x, c.y - 1) == 4;
+        }
+
+        readonly List<Vector2> _taken = new List<Vector2>();
+
+        bool Free(Vector2 p, float r)
+        {
+            for (int i = 0; i < _taken.Count; i++) if ((_taken[i] - p).sqrMagnitude < r * r) return false;
+            return true;
+        }
+
+        GameObject Put(string key, Vector2 p, float yaw, float scale, bool roof = false)
+        {
+            var go = world.SpawnProp(key, new Vector3(p.x, 0f, p.y), yaw, scale, transform);
+            if (go == null) return null;
+            _taken.Add(p);
+            if (roof) _roof.Add(go);
+            return go;
+        }
+
+        PixelLight Light(Transform t, float y, float radius, Color c, float intensity, float flicker)
+        {
+            var l = t.gameObject.AddComponent<PixelLight>();
+            l.offset = new Vector3(0f, y, 0f);
+            l.radius = radius;
+            l.color = c;
+            l.intensity = intensity;
+            l.flicker = flicker;
+            l.countsForVisibility = false;
+            return l;
+        }
+
+        void BuildDressing()
+        {
+            var rng = new System.Random(data.markerId.GetHashCode() ^ 5113);
+            Vector2 o = data.outward, side = new Vector2(-o.y, o.x);
+            float outYaw = Mathf.Atan2(-o.x, -o.y) * Mathf.Rad2Deg;     // the props' fronts (-Z) look out of the cave
+            Vector2 centre = data.center;
+            Vector2 mouth = data.mouth;
+
+            // the mouth and its threshold (the arch hides with the mound once the hero is inside)
+            Put("BocaCueva", mouth, outYaw, 1f, true);
+            Vector2 op = data.opening + o * 1.5f;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector2 q = op + side * (4.6f * s);
+                if (!MapGrid.BlockedAt(q.x, q.y)) Put("Empalados", q, outYaw + rng.Next(-15, 15), 1f);
+            }
+            Vector2 b1 = op + o * 1.5f + side * 1.4f, b2 = op + o * 4.5f - side * 2.2f;
+            if (!MapGrid.BlockedAt(b1.x, b1.y)) Put("HuesosMonton", b1, rng.Next(0, 360), 1f);
+            if (!MapGrid.BlockedAt(b2.x, b2.y)) Put("Restos", b2, outYaw + 160f, 1f);
+
+            // the king's nest where he rests, his hoard behind it (away from the mouth), spawn at the pool's edge
+            Put("NidoSapo", centre, rng.Next(0, 360), 1f);
+            _taken.Add(centre);
+            for (int k = 0; k < 10; k++)
+            {
+                float a = (k % 2 == 0 ? 1 : -1) * (k / 2) * 25f * Mathf.Deg2Rad;
+                Vector2 dir = new Vector2(-o.x * Mathf.Cos(a) + o.y * Mathf.Sin(a), -o.y * Mathf.Cos(a) - o.x * Mathf.Sin(a));
+                Vector2 q = centre + dir * 4.8f;
+                if (!Room(q, 1.8f) || !Free(q, 3.5f)) continue;
+                var hoard = Put("Botin", q, outYaw + rng.Next(-20, 20), 1f);
+                if (hoard != null)
+                {
+                    var sr = hoard.AddComponent<Searchable>();
+                    sr.displayName = "Botín del Rey Sapo";
+                    sr.what = "el botín";
+                    sr.table = "cofre";
+                    sr.radius = 2.0f;
+                    Light(hoard.transform, 0.8f, 2.4f, new Color(0.85f, 0.7f, 0.4f, 1f), 0.35f, 0.1f);
+                }
+                break;
+            }
+            int eggs = 0;
+            foreach (var c in data.cells)
+            {
+                if (eggs >= 3) break;
+                if (MapGrid.IdAt(c.x, c.y) != MapGrid.CaveId || !NextToPool(c)) continue;
+                Vector2 q = new Vector2(MapGrid.CellX(c.x), MapGrid.CellZ(c.y));
+                if (!Free(q, 4f)) continue;
+                var g = Put("Huevos", q, rng.Next(0, 360), 0.9f + (float)rng.NextDouble() * 0.3f);
+                if (g != null) { Light(g.transform, 0.3f, 1.6f, new Color(0.5f, 0.75f, 0.35f, 1f), 0.35f, 0.2f); eggs++; }
+            }
+
+            // pillars in the open middle of the hall, stalagmites and Bruma mushrooms along the walls
+            var cells = new List<Vector2Int>(data.cells);
+            for (int i = cells.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var t = cells[i]; cells[i] = cells[j]; cells[j] = t; }
+            int pillars = 0, stal = 0, shrooms = 0, bones = 0, remains = 0;
+            foreach (var c in cells)
+            {
+                if (MapGrid.IdAt(c.x, c.y) != MapGrid.CaveId || data.mouthCells.Contains(c)) continue;
+                Vector2 q = new Vector2(MapGrid.CellX(c.x), MapGrid.CellZ(c.y));
+                float dMouth = Vector2.Distance(q, mouth);
+                bool wall = AgainstWall(c);
+                if (!wall && pillars < 3 && dMouth > 9f && Vector2.Distance(q, centre) > 6f && Room(q, 2.6f) && Free(q, 7f))
+                {
+                    Put("Columna", q, rng.Next(0, 360), 0.85f + (float)rng.NextDouble() * 0.3f);
+                    pillars++;
+                    continue;
+                }
+                if (wall && stal < 10 && dMouth > 6f && Free(q, 4f))
+                {
+                    Put("Estalagmitas", q, rng.Next(0, 360), 0.8f + (float)rng.NextDouble() * 0.5f);
+                    stal++;
+                    continue;
+                }
+                if (wall && shrooms < 9 && dMouth > 5f && Free(q, 3f))
+                {
+                    var g = Put("HongosBruma", q, rng.Next(0, 360), 1f + (float)rng.NextDouble() * 0.5f);
+                    if (g != null)
+                    {
+                        Light(g.transform, 0.5f, 3.4f, new Color(0.55f, 0.42f, 0.85f, 1f), 0.8f, 0.15f);
+                        shrooms++;
+                    }
+                    continue;
+                }
+            }
+            // bones and remains: most of them in the larder, a few in the hall and the tunnel
+            foreach (var c in cells)
+            {
+                if (bones >= 9 && remains >= 5) break;
+                if (MapGrid.IdAt(c.x, c.y) != MapGrid.CaveId || data.mouthCells.Contains(c)) continue;
+                Vector2 q = new Vector2(MapGrid.CellX(c.x), MapGrid.CellZ(c.y)) + new Vector2((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f);
+                bool inLarder = data.hasLarder && Vector2.Distance(q, data.larder) < LarderX;
+                if (!inLarder && rng.NextDouble() < 0.6) continue;
+                if (!Room(q, 1f) || !Free(q, 2.2f)) continue;
+                if (bones < 9 && (remains >= 5 || rng.NextDouble() < 0.6)) { Put("HuesosMonton", q, rng.Next(0, 360), 0.9f + (float)rng.NextDouble() * 0.4f); bones++; }
+                else if (remains < 5) { Put("Restos", q, rng.Next(0, 360), 1f); remains++; }
+            }
+        }
+
         public bool Contains(Vector3 p) { return Inside(data, p); }
+
+        /// <summary>True when the point falls inside the bounds of any lair (for the scatter: no reeds in the cave pool).</summary>
+        public static bool InAnyLair(float x, float z)
+        {
+            int c = MapGrid.ColOf(x), r = MapGrid.RowOf(z);
+            for (int i = 0; i < Lairs.Count; i++)
+            {
+                var d = Lairs[i];
+                if (c >= d.cMin && c <= d.cMax && r >= d.rMin && r <= d.rMax) return true;
+            }
+            return false;
+        }
 
         /// <summary>True when the point stands on a cell of this lair.</summary>
         public static bool Inside(Data d, Vector3 p)
