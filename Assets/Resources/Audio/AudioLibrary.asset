@@ -38,6 +38,220 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 112366e32c2a6c142963d5007f8f2c79, type: 3}
   - key: amb_viento_suave
     clip: {fileID: 8300000, guid: fe9b89c1089be564b89a3ba739bb7db7, type: 3}
+  - key: en_aura_bruma
+    clip: {fileID: 8300000, guid: e2a3bab8a8da9b343851714513536d59, type: 3}
+  - key: en_ballesta_disparo_1
+    clip: {fileID: 8300000, guid: c4f946ecb4d2d464fbf3180f4fbea4f0, type: 3}
+  - key: en_ballesta_disparo_2
+    clip: {fileID: 8300000, guid: db05567f7a1a701418e580588b7832b3, type: 3}
+  - key: en_ballesta_tensar_1
+    clip: {fileID: 8300000, guid: 2a1a1e1eedea0334b833bdd70c278b10, type: 3}
+  - key: en_ballesta_tensar_2
+    clip: {fileID: 8300000, guid: f20b5572799af8346b7385a26445e0a3, type: 3}
+  - key: en_desenvainar_1
+    clip: {fileID: 8300000, guid: 22e657e0a3e04f24dbb809abfb5a84d8, type: 3}
+  - key: en_desenvainar_2
+    clip: {fileID: 8300000, guid: 4e68c2b2f3c3728498dbe888507419d1, type: 3}
+  - key: en_emboscador_alerta_1
+    clip: {fileID: 8300000, guid: 8a80ea6dd61f831408481839acbd63d5, type: 3}
+  - key: en_emboscador_alerta_2
+    clip: {fileID: 8300000, guid: 9e7c5a6cba5103946a81081e2f1b5c2f, type: 3}
+  - key: en_emboscador_ataque_1
+    clip: {fileID: 8300000, guid: 87feed96ec2da334ab7f516402752e61, type: 3}
+  - key: en_emboscador_ataque_2
+    clip: {fileID: 8300000, guid: 899a34131bde6e44aace0b6929dac166, type: 3}
+  - key: en_emboscador_dano_1
+    clip: {fileID: 8300000, guid: e73e26c4a5ebdb1448ee0a077a3e8501, type: 3}
+  - key: en_emboscador_dano_2
+    clip: {fileID: 8300000, guid: 053be98a9d501114b84d12f54e1d6654, type: 3}
+  - key: en_emboscador_dano_3
+    clip: {fileID: 8300000, guid: 63bcfe4ce23043f48b35e4f963090c01, type: 3}
+  - key: en_emboscador_muerte_1
+    clip: {fileID: 8300000, guid: 04b82d26ef44d8e46868277bd8b205b8, type: 3}
+  - key: en_emboscador_muerte_2
+    clip: {fileID: 8300000, guid: 957593bf04920ab488f7ac0f8a261fd3, type: 3}
+  - key: en_emboscador_voz_1
+    clip: {fileID: 8300000, guid: 036f238f2ce012f45a966399f312df17, type: 3}
+  - key: en_emboscador_voz_2
+    clip: {fileID: 8300000, guid: 5cd4173db8d024b44a978956343c28d0, type: 3}
+  - key: en_emboscador_voz_3
+    clip: {fileID: 8300000, guid: d50a8ee658c3f5243a224175dcea151b, type: 3}
+  - key: en_garra_1
+    clip: {fileID: 8300000, guid: ab002baaa6161e143b843110ef439c52, type: 3}
+  - key: en_garra_2
+    clip: {fileID: 8300000, guid: 67559b73dafa9614d86acab577eb1445, type: 3}
+  - key: en_garra_3
+    clip: {fileID: 8300000, guid: f74fa71e8f317fb4da9022f054eb62ce, type: 3}
+  - key: en_golpazo_1
+    clip: {fileID: 8300000, guid: 2ad41bf3b85acc74b85f3a07c048afb6, type: 3}
+  - key: en_golpazo_2
+    clip: {fileID: 8300000, guid: e025cfad5f93d8840bcfc71272138046, type: 3}
+  - key: en_hacha_1
+    clip: {fileID: 8300000, guid: e595d7d11d65702469a416e40fc854ff, type: 3}
+  - key: en_hacha_2
+    clip: {fileID: 8300000, guid: 85d901ec73fadbf49b8935e9b113cf40, type: 3}
+  - key: en_hacha_3
+    clip: {fileID: 8300000, guid: 4b59b592c6f1d67459206263c092d3a3, type: 3}
+  - key: en_hinchado_alerta_1
+    clip: {fileID: 8300000, guid: 52e8825561624514bb14df7663ac25cf, type: 3}
+  - key: en_hinchado_alerta_2
+    clip: {fileID: 8300000, guid: 503d0e29ba6c6ba46a56d8706232fd4a, type: 3}
+  - key: en_hinchado_ataque_1
+    clip: {fileID: 8300000, guid: d53e9d235f368e845904a7870106e55d, type: 3}
+  - key: en_hinchado_ataque_2
+    clip: {fileID: 8300000, guid: 3ad85bc6885b1e44a88415031338b1ce, type: 3}
+  - key: en_hinchado_dano_1
+    clip: {fileID: 8300000, guid: 17f2f6369e758254a9012069f36c3171, type: 3}
+  - key: en_hinchado_dano_2
+    clip: {fileID: 8300000, guid: 00afee65cc70bc54c9a12bca5a0f02f8, type: 3}
+  - key: en_hinchado_dano_3
+    clip: {fileID: 8300000, guid: ae8067aee66e4ec428de0b42dab61cc6, type: 3}
+  - key: en_hinchado_muerte_1
+    clip: {fileID: 8300000, guid: 550d5af56231d144d9835346bf9b6ad0, type: 3}
+  - key: en_hinchado_muerte_2
+    clip: {fileID: 8300000, guid: ca5e49f70c2460044aac774fbf07cd98, type: 3}
+  - key: en_hinchado_voz_1
+    clip: {fileID: 8300000, guid: ad775c4e7d1d90f4d8850450d2180385, type: 3}
+  - key: en_hinchado_voz_2
+    clip: {fileID: 8300000, guid: c9374dea29a06ca4bbed97e79240779b, type: 3}
+  - key: en_hinchado_voz_3
+    clip: {fileID: 8300000, guid: 8f2bba71d382b4d4490d174ac7e6f17a, type: 3}
+  - key: en_humano_dano_1
+    clip: {fileID: 8300000, guid: 3a6accd877d441f41987259f94a580ff, type: 3}
+  - key: en_humano_dano_2
+    clip: {fileID: 8300000, guid: 3ebd5aa00f544ef47b6c4da97a7dd576, type: 3}
+  - key: en_humano_dano_3
+    clip: {fileID: 8300000, guid: 0bf4b938dcf746e4da30abd9f0242802, type: 3}
+  - key: en_humano_muerte_1
+    clip: {fileID: 8300000, guid: 706bc3c730af4604a8f9bce70cc788fd, type: 3}
+  - key: en_humano_muerte_2
+    clip: {fileID: 8300000, guid: d33d4b4e74202a548a2c5026ceba421d, type: 3}
+  - key: en_infectado_alerta_1
+    clip: {fileID: 8300000, guid: 2bc47f983b8fbd845b064502b1c79823, type: 3}
+  - key: en_infectado_alerta_2
+    clip: {fileID: 8300000, guid: 27803ab33f17e8345bf611a1a1a146a6, type: 3}
+  - key: en_infectado_ataque_1
+    clip: {fileID: 8300000, guid: 1e006b766e1b1d4448ea7c3f5cbc5454, type: 3}
+  - key: en_infectado_ataque_2
+    clip: {fileID: 8300000, guid: cfa9036c05e71374dbd2edcb6b9f7f48, type: 3}
+  - key: en_infectado_dano_1
+    clip: {fileID: 8300000, guid: f9b9397e5b0572f4694a63e06f2c08ba, type: 3}
+  - key: en_infectado_dano_2
+    clip: {fileID: 8300000, guid: 49bd6ee0777fe1e4fafdccc9b2e494ba, type: 3}
+  - key: en_infectado_dano_3
+    clip: {fileID: 8300000, guid: 414e0334f82328647b6f2a2fc3e9db37, type: 3}
+  - key: en_infectado_muerte_1
+    clip: {fileID: 8300000, guid: a5908e81c55cd5a41beab42ac7b17de7, type: 3}
+  - key: en_infectado_muerte_2
+    clip: {fileID: 8300000, guid: 714a99f45ca118340aebdcea27478a42, type: 3}
+  - key: en_infectado_voz_1
+    clip: {fileID: 8300000, guid: 214f7978d6cf7954aa53e329a14dbc58, type: 3}
+  - key: en_infectado_voz_2
+    clip: {fileID: 8300000, guid: 28d74a83ba8df574b8340f54ca900693, type: 3}
+  - key: en_infectado_voz_3
+    clip: {fileID: 8300000, guid: 650130905ac9514448fb64bcca6b30ae, type: 3}
+  - key: en_mordida_1
+    clip: {fileID: 8300000, guid: 4d1e97020a822ca4093a05c90e625d65, type: 3}
+  - key: en_mordida_2
+    clip: {fileID: 8300000, guid: 353222dcc8185f04aa05fda312eef305, type: 3}
+  - key: en_mordida_3
+    clip: {fileID: 8300000, guid: 23651437bc8947f4a9fe554fd7fb0a3b, type: 3}
+  - key: en_patas_1
+    clip: {fileID: 8300000, guid: 520c98fa3b35005498d0dec7bfd50fcc, type: 3}
+  - key: en_patas_2
+    clip: {fileID: 8300000, guid: 6ab2be71f089a4f4ca397f34a6ca29c6, type: 3}
+  - key: en_patas_3
+    clip: {fileID: 8300000, guid: 440fb7420218fe84dac1b7dde941d8ba, type: 3}
+  - key: en_patas_4
+    clip: {fileID: 8300000, guid: e1d00043b5d991548a074a895b6f72b3, type: 3}
+  - key: en_sabueso_alerta_1
+    clip: {fileID: 8300000, guid: 86e2039d841d9db4498d4978636cbcea, type: 3}
+  - key: en_sabueso_alerta_2
+    clip: {fileID: 8300000, guid: 28ebd874d4ae48f4b98ef9e736233003, type: 3}
+  - key: en_sabueso_ataque_1
+    clip: {fileID: 8300000, guid: ceac633cdad4e874982d48db6dc92dcd, type: 3}
+  - key: en_sabueso_ataque_2
+    clip: {fileID: 8300000, guid: 087692eba31d163458438b8a7aae6d3e, type: 3}
+  - key: en_sabueso_dano_1
+    clip: {fileID: 8300000, guid: c3cb8323fe648164886f57eda55dce44, type: 3}
+  - key: en_sabueso_dano_2
+    clip: {fileID: 8300000, guid: e6a404558bd579a48a1557c01f2f482c, type: 3}
+  - key: en_sabueso_dano_3
+    clip: {fileID: 8300000, guid: efe0467c44be0cd4693f4e8f9c575bd2, type: 3}
+  - key: en_sabueso_muerte_1
+    clip: {fileID: 8300000, guid: a54c6d15dc7459b4cae319393309b036, type: 3}
+  - key: en_sabueso_muerte_2
+    clip: {fileID: 8300000, guid: d131571eadf06a547a7d28fb0b9fe226, type: 3}
+  - key: en_sabueso_voz_1
+    clip: {fileID: 8300000, guid: 9d3682a2ace70e44bb0d63ebbe4918ef, type: 3}
+  - key: en_sabueso_voz_2
+    clip: {fileID: 8300000, guid: 886c36f9e53dc14478321645d82b557b, type: 3}
+  - key: en_sabueso_voz_3
+    clip: {fileID: 8300000, guid: 88c7c247135fe00408bf95e8ac7813d3, type: 3}
+  - key: en_sapo_ataque_1
+    clip: {fileID: 8300000, guid: 3ecba020387db8d449c8f31b6fc3b480, type: 3}
+  - key: en_sapo_ataque_2
+    clip: {fileID: 8300000, guid: 4e7b3aa8910958c4ebcc3654f16ca8f0, type: 3}
+  - key: en_sapo_dano_1
+    clip: {fileID: 8300000, guid: 0b332288e1c60684e843b6792ac0cc5c, type: 3}
+  - key: en_sapo_dano_2
+    clip: {fileID: 8300000, guid: 1d921c0b50c54e84bb232bc60718feab, type: 3}
+  - key: en_sapo_dano_3
+    clip: {fileID: 8300000, guid: 6c0d61c01a0a9674eab0ed02655d4e50, type: 3}
+  - key: en_sapo_despertar_1
+    clip: {fileID: 8300000, guid: 4a3eebedfe97451489f050baa8ed43c3, type: 3}
+  - key: en_sapo_mordida_1
+    clip: {fileID: 8300000, guid: 345996800d3033d4c861ce9d07827ed6, type: 3}
+  - key: en_sapo_mordida_2
+    clip: {fileID: 8300000, guid: 99b2f720100addc4c977505ad2e7566c, type: 3}
+  - key: en_sapo_muerte_1
+    clip: {fileID: 8300000, guid: 2754a2611f176274f89b0608a2ae5b20, type: 3}
+  - key: en_sapo_paso_1
+    clip: {fileID: 8300000, guid: 1ccead3bfa247894a8a1781bc1a4b16c, type: 3}
+  - key: en_sapo_paso_2
+    clip: {fileID: 8300000, guid: c6579d445b00d874abf5aa14f45b3161, type: 3}
+  - key: en_sapo_paso_3
+    clip: {fileID: 8300000, guid: cb59cf5ffab4f0b458d7b1a231443056, type: 3}
+  - key: en_sapo_paso_4
+    clip: {fileID: 8300000, guid: cf5b9373531137f4cb761f664b4421d8, type: 3}
+  - key: en_sapo_ronquido
+    clip: {fileID: 8300000, guid: 034cea224a5b7ab4dba0f252b05f85cf, type: 3}
+  - key: en_sapo_voz_1
+    clip: {fileID: 8300000, guid: b9e379002d4af9e49851a23731a468cd, type: 3}
+  - key: en_sapo_voz_2
+    clip: {fileID: 8300000, guid: 2f6542b3aa6adab47914775ee5202cf4, type: 3}
+  - key: en_sapo_voz_3
+    clip: {fileID: 8300000, guid: f0e246420df9b7445b9b75235254acac, type: 3}
+  - key: en_tajo_1
+    clip: {fileID: 8300000, guid: 1d145a6025263fc4b8434f997e8ea0d7, type: 3}
+  - key: en_tajo_2
+    clip: {fileID: 8300000, guid: b68b3ece20cf30745b2c88787c2f592a, type: 3}
+  - key: en_tajo_3
+    clip: {fileID: 8300000, guid: d60670f0fb819184b8f20f32d8d52e3c, type: 3}
+  - key: en_tomado_alerta_1
+    clip: {fileID: 8300000, guid: 8dad54addfda59c49a3240a51f73aeaf, type: 3}
+  - key: en_tomado_alerta_2
+    clip: {fileID: 8300000, guid: ef376ca808cda5a4fa413e0168d01b3b, type: 3}
+  - key: en_tomado_ataque_1
+    clip: {fileID: 8300000, guid: f425ab56c4fbacc4490d12c2c71946b3, type: 3}
+  - key: en_tomado_ataque_2
+    clip: {fileID: 8300000, guid: 75a255c7fee4dfc4580a4c0eaae9eba5, type: 3}
+  - key: en_tomado_dano_1
+    clip: {fileID: 8300000, guid: 68ffce7c7e73ea7418210c9ab4f5e485, type: 3}
+  - key: en_tomado_dano_2
+    clip: {fileID: 8300000, guid: 460e1a4878d63a547a379f2d9aa13ca0, type: 3}
+  - key: en_tomado_dano_3
+    clip: {fileID: 8300000, guid: 5495c513764daab41949a7ade192afd5, type: 3}
+  - key: en_tomado_muerte_1
+    clip: {fileID: 8300000, guid: e8dd92b569c09da498acf9fcfc7e342a, type: 3}
+  - key: en_tomado_muerte_2
+    clip: {fileID: 8300000, guid: 52b3b22dcfd3d2a4a9f1cd093b5ec0b7, type: 3}
+  - key: en_tomado_voz_1
+    clip: {fileID: 8300000, guid: df166d84ad966794ea962c6ce13a2c97, type: 3}
+  - key: en_tomado_voz_2
+    clip: {fileID: 8300000, guid: f99a450286781e749bfc2ec3bf11b242, type: 3}
+  - key: en_tomado_voz_3
+    clip: {fileID: 8300000, guid: 5cd26a4865de88443bbfc1aeb1e8487f, type: 3}
   - key: paso_agua_1
     clip: {fileID: 8300000, guid: a494ff5ce3931974a8c14f3488ec80bf, type: 3}
   - key: paso_agua_2

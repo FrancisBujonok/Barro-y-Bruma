@@ -23,7 +23,7 @@ namespace BrumaPx.Audio
         static readonly string[] Params = { "VolMusica", "VolAmbiente", "VolEfectos", "VolInterfaz" };
         static readonly float[] Defaults = { 0.8f, 0.9f, 1f, 0.9f };
         const string MasterParam = "VolGeneral";
-        const int PoolSize = 24;
+        const int PoolSize = 32;
 
         readonly AudioMixerGroup[] _groups = new AudioMixerGroup[4];
         readonly float[] _volumes = new float[4];
@@ -36,6 +36,7 @@ namespace BrumaPx.Audio
 
         Transform _listener;
         Transform _heroWithAudio;
+        float _enemyScan;
         Transform _camera;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -134,6 +135,14 @@ namespace BrumaPx.Audio
             {
                 if (hero.GetComponent<HeroAudio>() == null) hero.gameObject.AddComponent<HeroAudio>();
                 _heroWithAudio = hero;
+            }
+            _enemyScan -= Time.deltaTime;
+            if (_enemyScan <= 0f)
+            {
+                _enemyScan = 0.5f;
+                var all = BrumaPx.Combat.EnemyBrain.All;
+                for (int i = 0; i < all.Count; i++)
+                    if (all[i] != null && all[i].GetComponent<EnemyAudio>() == null) all[i].gameObject.AddComponent<EnemyAudio>();
             }
             Vector3 pos = hero != null ? hero.position + Vector3.up * 1.5f : (_camera != null ? _camera.position : Vector3.zero);
             float yaw = _camera != null ? _camera.eulerAngles.y : 45f;

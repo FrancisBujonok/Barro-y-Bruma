@@ -26,7 +26,6 @@ namespace BrumaPx.Audio
         HeroCombat _combat;
         Health _health;
         DioramaSprite _sprite;
-        DayNightWeather _dnw;
 
         // footsteps
         string _lastClip = "";
@@ -116,7 +115,8 @@ namespace BrumaPx.Audio
             Am.Play("paso_" + Surfaces[s], Feet, v, AudioChannel.Efectos, 0.07f, 0.2f);
         }
 
-        int SurfaceAt(Vector3 p)
+        /// <summary>Surface under a point: 0 grass, 1 earth, 2 mud, 3 stone, 4 wood, 5 shallow water (enemies use it too).</summary>
+        public static int SurfaceAt(Vector3 p)
         {
             if (Underground.Current != null) return Tierra;     // basement: earth and straw
             var all = Building.All;
@@ -153,11 +153,15 @@ namespace BrumaPx.Audio
             return false;
         }
 
-        bool Raining()
+        static DayNightWeather _sky;
+
+        static bool Raining()
         {
-            if (_dnw == null) _dnw = FindFirstObjectByType<DayNightWeather>();
-            return _dnw != null && (_dnw.weather == WeatherType.Rain || _dnw.weather == WeatherType.Storm);
+            if (_sky == null) _sky = FindFirstObjectByType<DayNightWeather>();
+            return _sky != null && (_sky.weather == WeatherType.Rain || _sky.weather == WeatherType.Storm);
         }
+
+        public static string SurfaceName(int s) { return Surfaces[s]; }
 
         // ------------------------------------------------------------------------------------------ combat
 
