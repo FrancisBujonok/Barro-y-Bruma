@@ -237,6 +237,7 @@ namespace BrumaPx.Audio
         {
             if (victim == null || victim == _health || _combat == null || Am == null) return;
             if (victim.team == (_health != null ? _health.team : 0) || !_combat.IsAttacking) return;
+            if (WorldAudio.IsDoor(victim)) return;     // a door: WorldAudio plays wood, not flesh
             bool strong = _combat.IsHeavyAttack || _combat.ComboStep == 2;
             Vector3 at = victim.transform.position + Vector3.up * 0.8f;
             Am.Play(strong ? "sfx_golpe_fuerte" : "sfx_golpe_carne", at, strong ? 1f : 0.85f, AudioChannel.Efectos, 0.07f, 0.1f);

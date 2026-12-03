@@ -46,8 +46,17 @@ namespace BrumaPx.UI
 
         public static bool IsOpen { get { return _instance != null && _instance.gameObject.activeSelf; } }
 
+        /// <summary>The window opened: title, entries taken, entries that did not fit, and where the loot was (sound listens).</summary>
+        public static event System.Action<string, int, int, Vector3> Shown;
+
         public static void Show(string title, List<Entry> entries, Vector3 origin)
         {
+            if (Shown != null)
+            {
+                int got = 0, left = 0;
+                if (entries != null) foreach (var e in entries) { if (e.notFit) left++; else got++; }
+                Shown(title, got, left, origin);
+            }
             if (_instance == null && !Build()) return;
             _instance.Fill(title, entries);
             _instance._origin = origin;

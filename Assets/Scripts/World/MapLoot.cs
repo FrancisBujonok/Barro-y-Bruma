@@ -19,6 +19,9 @@ namespace BrumaPx.World
 
         static MapLoot _near;
         static int _nearFrame = -1;
+        /// <summary>The hero tried to take loot from the ground: where, and whether anything fit (sound listens).</summary>
+        public static event System.Action<Vector3, bool> Picked;
+
         bool _taken;
 
         void Update()
@@ -54,6 +57,7 @@ namespace BrumaPx.World
                 }
             }
 
+            if (Picked != null) Picked(transform.position, got.Length > 0);
             if (got.Length == 0) { MapWorld.Banner("No te cabe nada mas", 2f); return; }
             _taken = true;
             if (visual != null) visual.SetActive(false);

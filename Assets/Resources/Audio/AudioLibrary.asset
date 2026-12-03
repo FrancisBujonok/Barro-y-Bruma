@@ -252,6 +252,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: f99a450286781e749bfc2ec3bf11b242, type: 3}
   - key: en_tomado_voz_3
     clip: {fileID: 8300000, guid: 5cd26a4865de88443bbfc1aeb1e8487f, type: 3}
+  - key: loop_caldero
+    clip: {fileID: 8300000, guid: fdaab3dc85d4188478c77fccb1633afd, type: 3}
+  - key: loop_fuego
+    clip: {fileID: 8300000, guid: 801885dcc51e12443b6857e7849b4545, type: 3}
+  - key: loop_molino
+    clip: {fileID: 8300000, guid: 5170ea3cae318184bbcac222dc8baaa4, type: 3}
   - key: mus_bosque
     clip: {fileID: 8300000, guid: b65f20a657cbd14428d6bc2a7abd4d05, type: 3}
   - key: mus_capilla
@@ -308,6 +314,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 3d2d8f0fcb69ed34b9cf2c476329c162, type: 3}
   - key: paso_tierra_4
     clip: {fileID: 8300000, guid: 54982d49a6afcd0429b1a670d8afcc91, type: 3}
+  - key: sfx_armario
+    clip: {fileID: 8300000, guid: e440b24815ee58445a2bbbaa253206a1, type: 3}
   - key: sfx_bloqueo_1
     clip: {fileID: 8300000, guid: 64112862278760146b3666f6e99152d2, type: 3}
   - key: sfx_bloqueo_2
@@ -322,6 +330,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: e5a02144470787c49b686a1e1bb3b558, type: 3}
   - key: sfx_dano_3
     clip: {fileID: 8300000, guid: 732f8f977a19a8141b68c0f97a2dffad, type: 3}
+  - key: sfx_descanso
+    clip: {fileID: 8300000, guid: b8f3139b986f69d47b0a7d2de095f20e, type: 3}
   - key: sfx_desenvainar
     clip: {fileID: 8300000, guid: 47b7c643ffb83354592f9042fcdd67e5, type: 3}
   - key: sfx_envainar
@@ -366,17 +376,111 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: d01a21a5b513f2c42b3541307ba7f3e2, type: 3}
   - key: sfx_parada_2
     clip: {fileID: 8300000, guid: 75e433bdfb36e5b448e9e8c50e7fe778, type: 3}
+  - key: sfx_puerta_abrir_1
+    clip: {fileID: 8300000, guid: c4d729e615916a6468fc66b4e60c0374, type: 3}
+  - key: sfx_puerta_abrir_2
+    clip: {fileID: 8300000, guid: a14d76a1b6e61084299bcb335b39a282, type: 3}
+  - key: sfx_puerta_cerrar_1
+    clip: {fileID: 8300000, guid: ac6d483c103feb1489057a605383eca0, type: 3}
+  - key: sfx_puerta_cerrar_2
+    clip: {fileID: 8300000, guid: f0cf63ef4c17ce5428e6736f99d97373, type: 3}
+  - key: sfx_puerta_golpe_1
+    clip: {fileID: 8300000, guid: 9975f3650eaaa324ab6685912390cb32, type: 3}
+  - key: sfx_puerta_golpe_2
+    clip: {fileID: 8300000, guid: 86024f4d53aff514d894cbc791b4f017, type: 3}
+  - key: sfx_puerta_golpe_3
+    clip: {fileID: 8300000, guid: 3ce63d142c8aa77499f5fc888f6bc35a, type: 3}
+  - key: sfx_puerta_rompe
+    clip: {fileID: 8300000, guid: 6e51bd1479e31e64b996e4a2fd7bf278, type: 3}
   - key: sfx_reaparecer
     clip: {fileID: 8300000, guid: d4ce851a54b347e419916c0582ace31e, type: 3}
+  - key: sfx_recoger_1
+    clip: {fileID: 8300000, guid: 690fb8c42c4baa94d8e064911d1440f9, type: 3}
+  - key: sfx_recoger_2
+    clip: {fileID: 8300000, guid: d697456a687619d4b8933ecf07985648, type: 3}
+  - key: sfx_registrar_armario_1
+    clip: {fileID: 8300000, guid: eecabdeec4e722145a6834628cb5ea1f, type: 3}
+  - key: sfx_registrar_armario_2
+    clip: {fileID: 8300000, guid: 157246c382a58314e8b0fbac906f61b4, type: 3}
+  - key: sfx_registrar_cofre_1
+    clip: {fileID: 8300000, guid: a82f37c744065db409eeccf1bfaaa1fa, type: 3}
+  - key: sfx_registrar_cofre_2
+    clip: {fileID: 8300000, guid: 959e83085f4cbd94aaa4d917783320a6, type: 3}
+  - key: sfx_registrar_estante_1
+    clip: {fileID: 8300000, guid: 053dd38788e85264e80462271c4947e5, type: 3}
+  - key: sfx_registrar_estante_2
+    clip: {fileID: 8300000, guid: af98e9ff84b3567498484de18a5ea679, type: 3}
+  - key: sfx_registrar_madera_1
+    clip: {fileID: 8300000, guid: 0f7bde7f67dc78344be3ba9bcc80de34, type: 3}
+  - key: sfx_registrar_madera_2
+    clip: {fileID: 8300000, guid: b5a17fb87dc6e724a826994725617c02, type: 3}
+  - key: sfx_registrar_mimbre_1
+    clip: {fileID: 8300000, guid: c1148172289ffb84fb7e0a31c194d52d, type: 3}
+  - key: sfx_registrar_mimbre_2
+    clip: {fileID: 8300000, guid: 2568c59f379f8ad48aa37e6d8d05a674, type: 3}
+  - key: sfx_registrar_tela_1
+    clip: {fileID: 8300000, guid: 8d76dd1a05dac454c9a77899eb2bfb11, type: 3}
+  - key: sfx_registrar_tela_2
+    clip: {fileID: 8300000, guid: a9f41fda426bb12468cd80acf60eb872, type: 3}
   - key: sfx_rodar_1
     clip: {fileID: 8300000, guid: 494a81cc2e04d4d418f16c9ee7d68a1d, type: 3}
   - key: sfx_rodar_2
     clip: {fileID: 8300000, guid: b12524592e9fff0429801fff1b081142, type: 3}
   - key: sfx_rodar_3
     clip: {fileID: 8300000, guid: 496bf9821c11d3347bb72b694753a47f, type: 3}
+  - key: sfx_trampilla
+    clip: {fileID: 8300000, guid: 42cc09519c6ba394aba1028cd3229a98, type: 3}
   - key: sfx_trueno_1
     clip: {fileID: 8300000, guid: 319d6e539e9021d459cc8e24e72c69c6, type: 3}
   - key: sfx_trueno_2
     clip: {fileID: 8300000, guid: c0054c6e270124a479a58d099f9e4fb1, type: 3}
   - key: sfx_trueno_3
     clip: {fileID: 8300000, guid: e47345e50ec21164f8264060965a1bbd, type: 3}
+  - key: ui_botin
+    clip: {fileID: 8300000, guid: 2a2a8aec02ecf2548a307474901c2529, type: 3}
+  - key: ui_confirmar
+    clip: {fileID: 8300000, guid: 06f751a27b9b1684fbfdd3f8c6af6372, type: 3}
+  - key: ui_cursor_1
+    clip: {fileID: 8300000, guid: e883b1a595b7cca4da89d06b0496147b, type: 3}
+  - key: ui_cursor_2
+    clip: {fileID: 8300000, guid: f227ffc5ab7ebe442a47478119f208f3, type: 3}
+  - key: ui_cursor_3
+    clip: {fileID: 8300000, guid: ac3dca1021611d94eaa4399efe3781d6, type: 3}
+  - key: ui_dialogo_abrir
+    clip: {fileID: 8300000, guid: a240445c5f2f9a54f9e38b0f2eece0f8, type: 3}
+  - key: ui_dialogo_avanzar
+    clip: {fileID: 8300000, guid: 19bae3ea2ed90924cb131b3e011444c0, type: 3}
+  - key: ui_equipar
+    clip: {fileID: 8300000, guid: 1d55a33d10aaa7642860de3bf1e238e1, type: 3}
+  - key: ui_libro_abrir
+    clip: {fileID: 8300000, guid: 9d9f4792bc7d0cb4280da0c20240b336, type: 3}
+  - key: ui_libro_cerrar
+    clip: {fileID: 8300000, guid: cf8207bf6392f2f46937a7f843aa0297, type: 3}
+  - key: ui_morral_abrir
+    clip: {fileID: 8300000, guid: 8946d2eb34c4bd24696bae43e9604b9a, type: 3}
+  - key: ui_morral_cerrar
+    clip: {fileID: 8300000, guid: 8c2bb66d426cb844d81006dc48e5c6fe, type: 3}
+  - key: ui_nada
+    clip: {fileID: 8300000, guid: e6555dc212d19d041aaf103b9fe09dbb, type: 3}
+  - key: ui_no_cabe
+    clip: {fileID: 8300000, guid: 7fef483a776d8bc40893a6f1c82449ac, type: 3}
+  - key: ui_pagina_1
+    clip: {fileID: 8300000, guid: 4a0ee764d458da243921f0af3db19f4a, type: 3}
+  - key: ui_pagina_2
+    clip: {fileID: 8300000, guid: 397e079e87dc24e4e89f716f9a0c148c, type: 3}
+  - key: ui_pagina_3
+    clip: {fileID: 8300000, guid: d6af55c752083b64c9bd2c2eba77e163, type: 3}
+  - key: ui_texto_1
+    clip: {fileID: 8300000, guid: 3f682c3cbca0d224787dd80427d3f64e, type: 3}
+  - key: ui_texto_2
+    clip: {fileID: 8300000, guid: d545a72fc8351c94a8d013a5f6d6b2af, type: 3}
+  - key: ui_texto_3
+    clip: {fileID: 8300000, guid: 2d4927b563db37b42bbe1bf22b94b3ff, type: 3}
+  - key: ui_uso_beber
+    clip: {fileID: 8300000, guid: 1629defdde7c7e748bba7b1de25a83b9, type: 3}
+  - key: ui_uso_hierba
+    clip: {fileID: 8300000, guid: 9cf959be7709dc34dbc29a71996975e2, type: 3}
+  - key: ui_uso_unguento
+    clip: {fileID: 8300000, guid: b098afdaa7403324087f2b485654753d, type: 3}
+  - key: ui_uso_venda
+    clip: {fileID: 8300000, guid: 4108572e6ebdc0a4c9f51bfea66a930b, type: 3}

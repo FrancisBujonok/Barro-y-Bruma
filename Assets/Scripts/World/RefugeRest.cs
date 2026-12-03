@@ -12,6 +12,9 @@ namespace BrumaPx.World
     [RequireComponent(typeof(Refuge))]
     public sealed class RefugeRest : MonoBehaviour
     {
+        /// <summary>The hero rested at a refuge (sound listens).</summary>
+        public static event System.Action<Vector3> Rested;
+
         Refuge _refuge;
         float _cooldown;
 
@@ -33,6 +36,7 @@ namespace BrumaPx.World
             _cooldown = Time.unscaledTime + 1.5f;
 
             health.Heal(health.max);
+            if (Rested != null) Rested(hero.position);
             var combat = hero.GetComponent<HeroCombat>();
             if (combat != null)
             {

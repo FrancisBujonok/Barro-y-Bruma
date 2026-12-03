@@ -184,3 +184,10 @@ $RECYCLE.BIN/
 /art_src/**/render/
 /art_src/**/render8/
 *.blend1
+
+# === Temporales de herramientas ===
+*_done.txt
+*.part
+/Assets/Screenshots/
+/Assets/Screenshots.meta
+/tools/audio/out/
