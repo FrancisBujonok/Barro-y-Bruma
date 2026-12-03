@@ -259,10 +259,56 @@ def capilla(seed_=304):
     return finish(mx.out(1.0, 3200, 0.5, 41))
 
 
+def viol(m_seq, rng, vib=0.006):
+    """Viola arrastrada: sierra con ataque lento, vibrato tardío y cuerpo de madera. m_seq: [(midi, dur)]."""
+    parts = []
+    for m, d in m_seq:
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        if m is None:
+            parts.append(np.zeros(n))
+            continue
+        f = midi_hz(m)
+        v = 1 + vib * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.5) / 0.6, 0, 1)
+        y = osc_additive(f * v, d, saw_harm(24, 1.1))
+        y += lp(rng.standard_normal(n), 3000) * 0.04                       # el arco raspa
+        y = peak(y, 300, 3) + peak(y, 1000, 4) * 0.8 + peak(y, 2600, 5) * 0.4 + y * 0.1
+        parts.append(lp(y, 4500) * adsr(n, min(0.6, d * 0.3), 0.3, 0.9, min(0.8, d * 0.35)) * 0.35)
+    return np.concatenate(parts)
+
+
+# =============================================================================== 3b. Cenizal en ceniza (re eólico, lamento)
+def cenizal2(seed_=313):
+    rng = np.random.default_rng(seed_)
+    seed(seed_)
+    chord_d = 9.0
+    # quintas abiertas y acordes sin tercera clara: D5 - Bb - Gm(add9) - A(sus4) - D5 - F - C - D5
+    prog = [[38, 45, 50, 57], [34, 46, 53, 58], [43, 50, 55, 57], [33, 45, 50, 52],
+            [38, 45, 50, 57], [41, 48, 53, 57], [36, 48, 52, 55], [38, 45, 50, 57]]
+    dur = chord_d * len(prog)
+    mx = Mix(dur)
+    for i, ch in enumerate(prog):
+        mx.put(pad(ch[1:], chord_d + 4, rng, 0.2, attack=3.5, release=4), i * chord_d, rng.uniform(-0.2, 0.2), 0.45)
+        mx.put(drone([ch[0]], chord_d + 3, rng, 0.15), i * chord_d, 0, 0.4)
+    # toque de difuntos: campana grave, lejana, cada dos acordes
+    for i in range(0, len(prog), 2):
+        mx.put(lp(bell(38, 7.0, rng, 0.45), 1800), i * chord_d + 0.5, -0.5, 0.35)
+    # viola: lamento que baja, y más tarde intenta subir y vuelve
+    lament = [(69, 3.0), (67, 1.5), (65, 1.5), (64, 3.0), (62, 4.5), (None, 1.5), (65, 2.0), (64, 1.0), (62, 1.0), (61, 4.5)]
+    rise = [(62, 2.0), (64, 1.0), (65, 2.0), (67, 1.5), (69, 3.0), (70, 2.0), (69, 5.0)]
+    mx.put(viol(lament, rng), 1 * chord_d + 1.0, 0.2, 0.5)
+    mx.put(viol(rise, rng), 5 * chord_d + 0.5, 0.2, 0.45)
+    # laúd suelto: alguna nota que cae sola
+    for k in range(9):
+        m = int(rng.choice([50, 53, 57, 60, 62, 65]))
+        mx.put(pluck(m, 3.0, rng, 0.35, body=1.1), rng.uniform(0, dur), rng.uniform(-0.6, 0.0), 0.3)
+    return finish(mx.out(0.9, 3200, 0.42, 51))
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    for name, fn in (('mus_bosque', bosque), ('mus_marisma', marisma), ('mus_cenizal', cenizal), ('mus_capilla', capilla)):
+    for name, fn in (('mus_bosque', bosque), ('mus_marisma', marisma), ('mus_cenizal', cenizal2), ('mus_capilla', capilla)):
         if only and name not in only:
             continue
         x = fn()

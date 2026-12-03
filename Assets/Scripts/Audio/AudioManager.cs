@@ -73,6 +73,7 @@ namespace BrumaPx.Audio
             BuildListener();
             BuildPool();
             gameObject.AddComponent<AmbienceController>();
+            gameObject.AddComponent<MusicDirector>();
         }
 
         // Mixer.SetFloat does not stick in Awake, so the saved volumes go in on Start.

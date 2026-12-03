@@ -252,6 +252,14 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: f99a450286781e749bfc2ec3bf11b242, type: 3}
   - key: en_tomado_voz_3
     clip: {fileID: 8300000, guid: 5cd26a4865de88443bbfc1aeb1e8487f, type: 3}
+  - key: mus_bosque
+    clip: {fileID: 8300000, guid: b65f20a657cbd14428d6bc2a7abd4d05, type: 3}
+  - key: mus_capilla
+    clip: {fileID: 8300000, guid: 532d263eeff6d284ba26f270a1f20584, type: 3}
+  - key: mus_cenizal
+    clip: {fileID: 8300000, guid: 0c5a9c7f3af5e4d4fab227cd5df3435c, type: 3}
+  - key: mus_marisma
+    clip: {fileID: 8300000, guid: f0ff2c4beba2974409e495b46322caf8, type: 3}
   - key: paso_agua_1
     clip: {fileID: 8300000, guid: a494ff5ce3931974a8c14f3488ec80bf, type: 3}
   - key: paso_agua_2
