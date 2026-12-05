@@ -488,3 +488,13 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: b098afdaa7403324087f2b485654753d, type: 3}
   - key: ui_uso_venda
     clip: {fileID: 8300000, guid: 4108572e6ebdc0a4c9f51bfea66a930b, type: 3}
+  - key: ui_voz_aguda
+    clip: {fileID: 8300000, guid: e34018357e27a2f449906fcbed615d4c, type: 3}
+  - key: ui_voz_grave
+    clip: {fileID: 8300000, guid: 2003e7c298c2f5a4c9fc563ed2dfccb6, type: 3}
+  - key: ui_voz_media
+    clip: {fileID: 8300000, guid: 23180d94f26529445b515f82cd4b7f3c, type: 3}
+  - key: ui_voz_ronca
+    clip: {fileID: 8300000, guid: 3381c16f16c24524187493ea90f32774, type: 3}
+  - key: ui_voz_sorda
+    clip: {fileID: 8300000, guid: 7eeeb6fdd6ef2fc42b4d1e452e2b7d95, type: 3}

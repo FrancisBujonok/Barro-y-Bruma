@@ -106,11 +106,44 @@ namespace BrumaPx.Audio
             string text = _dialogue.bodyText.text ?? "";
             int len = text.Length;
             if (len < _textLen) { _textLen = 0; Play("ui_dialogo_avanzar", 0.5f); }    // next line
-            // one soft blip every two letters written (spaces do not count), at most one a frame
+            // the speaker's voice: one chip "syllable" every two letters (spaces and punctuation do not count), at
+            // most one a frame; its pitch comes from the letter, so the same line always "sounds" the same
             int before = _blipCount;
-            for (int i = _textLen; i < len; i++) if (!char.IsWhiteSpace(text[i])) _blipCount++;
-            if (_blipCount / 2 > before / 2) Play("ui_texto", 0.3f, 0.08f);
+            char last = ' ';
+            for (int i = _textLen; i < len; i++)
+                if (char.IsLetterOrDigit(text[i])) { _blipCount++; last = text[i]; }
+            if (_blipCount / 2 > before / 2) Syllable(last);
             _textLen = len;
+        }
+
+        // Minor pentatonic steps (semitones) a letter picks from.
+        static readonly int[] Steps = { 0, 3, 5, 7, 10, 12 };
+
+        struct Voice { public string key; public float pitch; public float volume; }
+
+        /// <summary>Which voice a speaker has, by the name on the box.</summary>
+        static Voice VoiceFor(string speaker)
+        {
+            string n = (speaker ?? "").ToLowerInvariant();
+            if (n.Contains("cochero")) return new Voice { key = "ui_voz_ronca", pitch = 1f, volume = 0.42f };
+            if (n.Contains("curandera")) return new Voice { key = "ui_voz_aguda", pitch = 1f, volume = 0.32f };
+            if (n.Contains("guardia")) return new Voice { key = "ui_voz_grave", pitch = 1.06f, volume = 0.36f };
+            if (n.Contains("leñador") || n.Contains("lenador")) return new Voice { key = "ui_voz_grave", pitch = 0.88f, volume = 0.38f };
+            if (n.Contains("médico") || n.Contains("medico") || n.Contains("peste")) return new Voice { key = "ui_voz_sorda", pitch = 1f, volume = 0.5f };
+            return new Voice { key = "ui_voz_media", pitch = 1f, volume = 0.34f };
+        }
+
+        void Syllable(char c)
+        {
+            var am = Am;
+            if (am == null || am.Library == null) return;
+            var v = VoiceFor(_dialogue != null && _dialogue.nameText != null ? _dialogue.nameText.text : null);
+            var clip = am.Library.Pick(v.key);
+            if (clip == null) clip = am.Library.Pick("ui_texto");
+            if (clip == null) return;
+            int semis = Steps[char.ToLowerInvariant(c) % Steps.Length] - 5;
+            var src = am.PlayClip(clip, null, v.volume, AudioChannel.Interfaz, 0f, 0.04f);
+            if (src != null) src.pitch = v.pitch * Mathf.Pow(2f, semis / 12f);
         }
 
         // ------------------------------------------------------------------------------------------ items used
