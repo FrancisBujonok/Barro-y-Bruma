@@ -52,6 +52,15 @@ namespace BrumaPx.Audio
 
         enum Place { Outside, Building, Basement, Cave }
 
+        /// <summary>
+        /// Fixed layer levels by key (amb_lluvia: 0.8, ...), for places with no hero such as the start menu. While set,
+        /// the terrain, hour and weather are not looked at; set to null to give the world back.
+        /// </summary>
+        public static System.Collections.Generic.Dictionary<string, float> Override;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Override = null; }
+
         /// <summary>For tests and the debug HUD: current volume of each layer.</summary>
         public float Level(int layer) { return _cur[layer]; }
         public string PlaceName { get { return _place.ToString(); } }
@@ -199,6 +208,16 @@ namespace BrumaPx.Audio
 
         void ComputeTargets()
         {
+            if (Override != null)
+            {
+                for (int i = 0; i < _target.Length; i++)
+                {
+                    float v;
+                    _target[i] = Override.TryGetValue(Keys[i], out v) ? v : 0f;
+                }
+                _cutoffTarget = 22000f;
+                return;
+            }
             float hour = _dnw != null ? _dnw.timeOfDay : 12f;
             float day = Smooth(5.5f, 7f, hour) * (1f - Smooth(19f, 20.5f, hour));
             float night = 1f - day;

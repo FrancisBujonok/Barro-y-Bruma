@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a78c104bb3e884542aa9ec2e6de42168, type: 3}
+  m_Name: Capitulo1
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Menu.ChapterMenuDef
+  chapter: 1
+  chapterLabel: "Cap\xEDtulo I"
+  gameScene: Cap1Prototype
+  frames:
+  - {fileID: 2800000, guid: d8643a500f5547c45a37f07538b35d0c, type: 3}
+  - {fileID: 2800000, guid: a106ba417381e2b42a84c79aa6351cd0, type: 3}
+  - {fileID: 2800000, guid: 566bbd67ce621a048aa1e10a7ef44ef2, type: 3}
+  framesPerSecond: 5
+  title: {fileID: 2800000, guid: 38b9b57ecc9edf44bb5381657a6e4d82, type: 3}
+  titleAt: {x: 22, y: 34}
+  listAt: {x: 30, y: 150}
+  shadeWidth: 240
+  rain: 1
+  rainDrops: 160
+  thunder: 1
+  thunderEvery: {x: 25, y: 60}
+  music: mus_menu_cap1
+  musicStop: mus_menu_cap1_freno
+  musicVolume: 0.75
+  ambience:
+  - key: amb_lluvia
+    level: 0.8
+  - key: amb_viento_suave
+    level: 0.6

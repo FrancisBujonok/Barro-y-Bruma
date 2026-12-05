@@ -46,6 +46,16 @@ namespace BrumaPx.Audio
         public string State { get { return _playing ? (_fadingOut ? "fading" : "playing " + (_src.clip != null ? _src.clip.name : "?")) : "silence " + Mathf.CeilToInt(_silenceLeft) + " s"; } }
         public bool Blocked { get; private set; }
 
+        /// <summary>
+        /// While true (the start menu has its own music) nothing plays and the silence does not run. When it goes
+        /// back to false the first silence starts over, as at the start of a game.
+        /// </summary>
+        public static bool Suspended;
+        bool _wasSuspended;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Suspended = false; }
+
         void Start()
         {
             var am = AudioManager.Instance;
@@ -67,6 +77,19 @@ namespace BrumaPx.Audio
         void Update()
         {
             float dt = Time.deltaTime;
+            if (Suspended)
+            {
+                if (_playing) EndPiece();
+                _wasSuspended = true;
+                return;
+            }
+            if (_wasSuspended)
+            {
+                _wasSuspended = false;
+                _silenceLeft = Random.Range(firstSilence.x, firstSilence.y);
+                _zoneKnown = false;
+                _arrivalAt = -1f;
+            }
             _zoneTimer -= dt;
             if (_zoneTimer <= 0f)
             {

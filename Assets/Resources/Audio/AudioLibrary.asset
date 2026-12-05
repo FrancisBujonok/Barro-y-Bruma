@@ -266,6 +266,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 0c5a9c7f3af5e4d4fab227cd5df3435c, type: 3}
   - key: mus_marisma
     clip: {fileID: 8300000, guid: f0ff2c4beba2974409e495b46322caf8, type: 3}
+  - key: mus_menu_cap1
+    clip: {fileID: 8300000, guid: d61baefc45d784a4f8879809531de82f, type: 3}
+  - key: mus_menu_cap1_freno
+    clip: {fileID: 8300000, guid: 4bfe6881d90ad214ebc5c6f45f09e6f6, type: 3}
   - key: paso_agua_1
     clip: {fileID: 8300000, guid: a494ff5ce3931974a8c14f3488ec80bf, type: 3}
   - key: paso_agua_2
