@@ -587,7 +587,7 @@ const D = {
   name: 'Hierro forjado y vela',
   fr: [C.k0, C.g8, C.g6],
   wood: [C.k0, C.k4, C.k1],
-  status(s, t) {
+  lantern(s, t) {
     panel(8, 8, 24, 20, C.k1, ...this.fr);
     vl(12, 11, 14, C.g6); vl(27, 11, 14, C.g6);                              // lantern bars
     rect(18, 21, 4, 5, C.g9); vl(18, 21, 5, C.bo); put(21, 25, C.g8);      // candle
@@ -606,6 +606,9 @@ const D = {
         for (let i = 0; i < wdt; i++) put(xx + i, yy, j === 0 ? out : (j < tall - 2 && i === (wdt >> 1)) ? core : mid);
       }
     }
+  },
+  status(s, t) {
+    this.lantern(s, t);
     put(8+11, 7, C.g8); put(8+12, 7, C.g8);                                  // hanging ring
     bar(35, 9, 80, 9, s.hp, s.ghost, 'hp', this.fr, { blinkLow: s.blinkLow });
     bar(35, 20, 64, 7, s.st, null, 'st', this.fr, { tired: s.tired });
@@ -667,7 +670,91 @@ const D = {
   }
 };
 
-const SKINS = { A, B, C: Cs, D };
+
+// ============================================================================================ E y F: vela de D con cuero de B
+const IRON = [C.k0, C.g8, C.g6];
+function strapBars(s, buckleIron) {
+  bar(35, 9, 80, 9, s.hp, s.ghost, 'hp', B.fr, { blinkLow: s.blinkLow });
+  for (let i = 38; i < 112; i += 3) put(i, 10, C.k3);
+  if (buckleIron) { rect(113, 8, 4, 11, C.g6); frame(113, 8, 4, 11, C.k0, C.g9, C.g6); put(115, 13, C.k0); }
+  else { rect(113, 8, 4, 11, C.k3); frame(113, 8, 4, 11, C.k0, C.p0, C.k3); put(115, 13, C.k0); }
+  bar(35, 20, 64, 7, s.st, null, 'st', B.fr, { tired: s.tired });
+  rect(97, 20, 2, 7, C.k4); put(97, 22, C.k3); put(98, 25, C.k3);           // rope end
+  vl(99, 21, 5, C.g8); vl(100, 21, 5, C.g6); put(99, 20, C.k0); put(99, 26, C.k0);  // iron ring
+}
+function ironCorners(x, y, w, h, len) {
+  for (const [a, b, dx, dy] of [[x, y, 1, 1], [x+w-1, y, -1, 1], [x, y+h-1, 1, -1], [x+w-1, y+h-1, -1, -1]]) {
+    for (let k = 1; k < len; k++) { put(a + dx*k, b + dy, C.g7); put(a + dx, b + dy*k, C.g7); }
+    put(a + dx*2, b + dy*2, C.g9);
+  }
+}
+function leatherBelt(s, t) {
+  rect(176, 236, 128, 8, C.k1); hl(176, 235, 128, C.k0); hl(176, 244, 128, C.k0);
+  for (let i = 177; i < 303; i += 3) { put(i, 237, C.k3); put(i, 242, C.k3); }
+  rect(300, 234, 5, 12, C.g6); frame(300, 234, 5, 12, C.k0, C.g9, C.g6);   // iron buckle at the end of the belt
+  BELT.forEach((b, i) => {
+    const x = 189 + i*26;
+    slot(x, 228, 24, b && b[0], b && b[1], B.fr, C.k2);
+    ironCorners(x+1, 229, 22, 22, 4);
+    tiny(KEYS[i], x+10, 254, C.k5, C.k0);
+  });
+}
+const E = {
+  name: 'Vela y correa (D con algo de B)',
+  fr: B.fr,
+  status(s, t) {
+    D.lantern(s, t);
+    hl(18, 7, 4, C.k3); put(18, 7, C.k0); put(21, 7, C.k0);               // leather tab the lantern hangs from
+    strapBars(s, true);
+  },
+  mini(s, t) { D.mini(s, t); },
+  belt: leatherBelt,
+  prompt(s, t) { B.prompt(s, t); },
+  pickup(s, t) { D.pickup(s, t); },
+  clock(s, t) { D.clock(s, t); },
+  inv(s, t) { D.inv(s, t); },
+  body(s, t) { D.body(s, t); }
+};
+const F = {
+  name: 'Vela y alforja (mitad D, mitad B)',
+  fr: B.fr,
+  status(s, t) { E.status(s, t); },
+  mini(s, t) {
+    // the relicario hangs from two leather straps; the bars sit on a stitched leather tab
+    vl(14, 192, 8, C.k3); vl(15, 192, 8, C.k1); vl(45, 192, 8, C.k3); vl(46, 192, 8, C.k1);
+    D.mini(s, t);
+    B.leather(53, 234, 56, 26);
+    bits(GL.shield, 57, 239, { '#': C.g6, 'o': C.s2 }); bar(64, 238, 42, 7, RESIST, null, 'res', IRON);
+    bits(GL.mist, 57, 249, { '#': C.v0, 'o': C.v1 }); bar(64, 248, 42, 7, BRUMA, null, 'bruma', IRON);
+  },
+  belt: leatherBelt,
+  prompt(s, t) { B.prompt(s, t); },
+  pickup(s, t) { D.pickup(s, t); },
+  clock(s, t) { B.clock(s, t); },
+  inv(s, t) {
+    const r = invGrid({ x: 120, y: 224, anchorBottom: true, cols: 6, ink: C.g9, mute: C.k5, hint: C.k5, slotFr: [C.k0, C.k3, C.k1], slotFill: C.k1,
+      chrome: (x, y, w, h) => {
+        B.leather(x, y, w, h);
+        ironCorners(x, y, w, h, 8);
+        rect(x+20, y-6, w-40, 6, C.k3); hl(x+20, y-7, w-40, C.k0); vl(x+19, y-6, 6, C.k0); vl(x+w-20, y-6, 6, C.k0);
+        for (let i = x+22; i < x+w-22; i += 3) put(i, y-4, C.k4);
+        rect(x+w/2-3, y-9, 6, 12, C.k1); rect(x+w/2-4, y-10, 8, 6, C.g6); frame(x+w/2-4, y-10, 8, 6, C.k0, C.g9, C.g6);
+      } });
+    vl(r.x + 8 + 142 + 5, r.y + 4, r.h - 8, C.k1);
+  },
+  body(s, t) {
+    bodyPanel({ chrome: (x, y, w, h) => {
+        D.woodPanel(x, y, w, h);
+        // stitched leather band inside the wooden frame
+        for (let i = x+5; i < x+w-5; i++) { put(i, y+5, C.k2); put(i, y+h-6, C.k2); }
+        for (let j = y+5; j < y+h-5; j++) { put(x+5, j, C.k2); put(x+w-6, j, C.k2); }
+        for (let i = x+7; i < x+w-7; i += 3) { put(i, y+5, C.k4); put(i, y+h-6, C.k4); }
+        for (let j = y+7; j < y+h-7; j += 3) { put(x+5, j, C.k4); put(x+w-6, j, C.k4); }
+      }, ink: C.bo, mute: C.k5, val: C.p1, line: C.k4, style: 'normal', fr: B.fr, clean: C.k5, ol: C.k0 }, t);
+  }
+};
+
+const SKINS = { E, F, D, B, A, C: Cs };
 const STATES = {
   explore: { bg: 'bg_dia', label: 'Explorando' },
   inv:     { bg: 'bg_dia', label: 'Inventario abierto' },
@@ -686,7 +773,7 @@ function render(skinKey, stateKey, t) {
   if (stateKey === 'explore') { sk.prompt(s, t); sk.pickup(s, t); }
   if (stateKey === 'inv') sk.inv(s, t);
   sk.status(s, t);
-  if (stateKey === 'inv' && skinKey === 'D') sk.mini(s, t);
+  if (stateKey === 'inv' && (skinKey === 'D' || skinKey === 'E' || skinKey === 'F')) sk.mini(s, t);
   damageFlash(s);
 }
 

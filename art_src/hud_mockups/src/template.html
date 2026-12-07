@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HUD ronda 3</title>
-<meta name="claude:search" content="Cuatro mockups del HUD de un juego de fantasía oscura en pixel art, dibujados a 480x270 y mostrados a escala entera. Se elige una dirección (cuaderno, cuero, bruma o hierro y vela) y un estado (explorar, inventario desplegable, panel del cuerpo, golpe, sigilo) y se comparan las cuatro lado a lado. Parecido a una hoja de comparación de interfaz de videojuego.">
+<meta name="claude:search" content="Seis mockups del HUD de un juego de fantasía oscura en pixel art, dibujados a 480x270 y mostrados a escala entera. Se elige una dirección (cuaderno, cuero, bruma, hierro y vela, y dos mezclas) y un estado (explorar, inventario desplegable, panel del cuerpo, golpe, sigilo) y se comparan lado a lado. Parecido a una hoja de comparación de interfaz de videojuego.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +36,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <header class="band top">
   <div>
     <h1>Barro y Bruma: HUD, tercera ronda</h1>
-    <p class="lead">Cuatro direcciones completas sobre capturas reales del juego. Cada una trae vida, aguante, ojo, cuerpo, cinturón, reloj, avisos, el inventario desplegable que reemplaza al morral en el piso y el panel del cuerpo. La figura del héroe y los íconos salen de Blender.</p>
+    <p class="lead"><b>Nuevo:</b> E y F mezclan D (vela, relicario, hierro) con el cuero de B. Siguen A a D para comparar. Las seis direcciones están completas y sobre capturas reales del juego. Cada una trae vida, aguante, ojo, cuerpo, cinturón, reloj, avisos, el inventario desplegable que reemplaza al morral en el piso y el panel del cuerpo. La figura del héroe y los íconos salen de Blender.</p>
   </div>
   <p class="check" id="check">Revisando la paleta…</p>
 </header>
@@ -83,7 +83,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .wrap{overflow-x:auto;max-width:100%}
 </style>
 <section class="band" aria-label="Comparar">
-  <h2>Las cuatro, mismo estado</h2>
+  <h2>E y F junto a D y B, mismo estado</h2>
   <p class="lead" id="cmpLead">A escala x1, el tamaño real del render. Tocá una para verla grande arriba.</p>
   <div class="wrap"><div class="grid" id="grid"></div></div>
 </section>
@@ -94,7 +94,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .common li{margin-bottom:6px}
 </style>
 <section class="band" aria-label="Lo que comparten">
-  <h2>Lo que cambia en las cuatro</h2>
+  <h2>Lo que comparten todas</h2>
   <div class="common">
     <ul>
       <li><b>Morral:</b> ya no se tiende en el piso. Tab abre una ventana desplegable con el morral (12 huecos), lo que tenés puesto (6 ranuras: cabeza, torso, brazos, piernas, arma, escudo) y el detalle del objeto. Propongo que el tiempo se ralentice como hoy, sin pausar, y que un golpe la cierre.</li>
@@ -103,7 +103,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
     </ul>
     <ul>
       <li><b>Íconos:</b> 13 objetos hechos en Blender (venda, ungüento, tónico, tintura, hierba seca, nota, llave, espada, hacha, escudo, capucha, jubón, cota de malla) a 16 y 20 px, en lugar de los cuadrados con inicial.</li>
-      <li><b>Grilla del juego:</b> todo en 480x270, escala entera, margen de 8 px, marcos de 2 px con luz arriba a la izquierda y esquinas cortadas. El grupo ojo y barras mide 107x20 px en las cuatro.</li>
+      <li><b>Grilla del juego:</b> todo en 480x270, escala entera, margen de 8 px, marcos de 2 px con luz arriba a la izquierda y esquinas cortadas. El grupo ojo y barras mide 107x20 px en todas.</li>
       <li><b>Fuera de pantalla:</b> la ayuda de teclas (a una tecla o al menú) y los paneles de texto plano de arriba a la derecha.</li>
       <li><b>Se ve sin texto:</b> el ojo, la vela o la mirilla dicen la luz; el ámbar y el rojo quedan solo para sospecha, detección, daño y vida baja.</li>
     </ul>
@@ -118,6 +118,24 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 {
 const H = window.HUD;
 const NOTES = {
+  E: { sub: 'La base es D: vela, relicario, hierro y caja de botica. De B toma el cuero donde se toca.',
+    items: [
+      ['Vida y aguante', 'La vida es la correa cosida de B, pero con hebilla de hierro en vez de latón. El aguante es la cuerda de B, que termina en una argolla de hierro.'],
+      ['Ojo', 'La vela de D, con el farol colgado de una lengüeta de cuero.'],
+      ['Cuerpo', 'El relicario de D, igual, siempre visible abajo a la izquierda.'],
+      ['Inventario', 'La caja de botica de D, que se abre con la tapa sobre el relicario.'],
+      ['Cinturón', 'El cinturón de cuero de B con sus bolsitas, pero con esquinas y hebilla de hierro. El aviso de interacción va en una etiqueta de cuero.']],
+    pro: 'Se mantiene todo lo que funcionaba en D, y el cuero le da calidez a las barras y al cinturón sin agregar piezas.',
+    con: 'El inventario sigue arriba del relicario, en el lado izquierdo, lejos del cinturón.' },
+  F: { sub: 'Mitad y mitad: la vela y el relicario de D, con la alforja de B como inventario.',
+    items: [
+      ['Vida y aguante', 'Lo mismo que E: correa con hebilla de hierro y cuerda con argolla.'],
+      ['Ojo', 'La vela de D colgada de cuero.'],
+      ['Cuerpo', 'El relicario cuelga de dos correas. Resistencia y Bruma van sobre una lengüeta de cuero cosida al lado.'],
+      ['Inventario', 'La alforja de cuero de B se abre hacia arriba desde el cinturón, con esquineros de hierro y hebilla de hierro en la solapa. Morral en 6x2.'],
+      ['Cinturón y panel del cuerpo', 'El cinturón es el de E. El panel del cuerpo es el retablo de madera de D, con una banda de cuero cosida por dentro.']],
+    pro: 'El inventario sale de donde está el cinturón, así que se entiende solo, y deja el relicario siempre a la vista.',
+    con: 'Hay más materiales a la vez (madera, hierro y cuero), y hay que cuidar que no se vea recargado.' },
   A: { sub: 'Todo parece anotado a mano en el cuaderno del héroe, el mismo del árbol de habilidades (N).',
     items: [
       ['Vida y aguante', 'Marcos de tinta sobre papel. La vida perdida queda tachada con rayas, y la barra fantasma baja después del golpe.'],
@@ -155,14 +173,14 @@ const NOTES = {
     pro: 'El cuerpo y las heridas se ven siempre, sin abrir nada, y la vela explica la luz sin palabras.',
     con: 'El relicario ocupa una esquina fija (44x62 px), y a escala real la vela es chica.' }
 };
-const skinKeys = ['A','B','C','D'], stateKeys = Object.keys(H.STATES);
-let cur = { skin: 'A', state: 'explore', scale: 0 };
-try { const sv = JSON.parse(localStorage.getItem('hud3') || 'null'); if (sv) cur = Object.assign(cur, sv); } catch (e) {}
-const save = () => { try { localStorage.setItem('hud3', JSON.stringify(cur)); } catch (e) {} };
+const skinKeys = ['E','F','D','B','A','C'], cmpKeys = ['E','F','D','B'], stateKeys = Object.keys(H.STATES);
+let cur = { skin: 'E', state: 'explore', scale: 0 };
+try { const sv = JSON.parse(localStorage.getItem('hud3b') || 'null'); if (sv) cur = Object.assign(cur, sv); } catch (e) {}
+const save = () => { try { localStorage.setItem('hud3b', JSON.stringify(cur)); } catch (e) {} };
 
 const main = H.attach(document.getElementById('main'), cur.skin, cur.state, 2);
 const grid = document.getElementById('grid');
-const cells = skinKeys.map(k => {
+const cells = cmpKeys.map(k => {
   const b = document.createElement('button');
   b.className = 'cell'; b.type = 'button';
   const c = document.createElement('canvas');
