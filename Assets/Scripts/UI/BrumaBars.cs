@@ -34,6 +34,7 @@ namespace BrumaPx.UI
 
         void Start()
         {
+            if (Hud.PixelHud.UsePixel) return;   // drawn by the pixel HUD
             if (canvasRoot == null || body == null) return;
             Build();
             body.Notice += OnNotice;

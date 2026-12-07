@@ -1,0 +1,833 @@
+using System.Collections.Generic;
+using BrumaPx.Atmosphere;
+using BrumaPx.Characters;
+using BrumaPx.Combat;
+using BrumaPx.Data;
+using BrumaPx.Player;
+using BrumaPx.World;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace BrumaPx.UI.Hud
+{
+    /// <summary>
+    /// The HUD of direction E of the third round (claude/hud-mockups.md): wrought iron, a candle and leather.
+    /// Everything is drawn on a 480 x 270 HudCanvas and shown at the same whole scale and place as the diorama, so
+    /// it lands on the game's pixel grid. Parts: candle lantern (light and enemy alert), health strap with an iron
+    /// buckle, stamina rope with an iron ring, Resistance and Bruma, notices, clock and zone, leather belt, prompt,
+    /// loot window, boss bar, the botica window (bag) and the body window (B). It creates itself when a scene with
+    /// a HeroCombat loads, and hides the old screen-resolution HUD. F1 shows the old help and coordinates lines.
+    /// </summary>
+    public sealed class PixelHud : MonoBehaviour
+    {
+        /// <summary>Old HUD scripts check this and stay quiet when it is on.</summary>
+        public static bool UsePixel = true;
+        public static PixelHud Instance { get; private set; }
+
+        static readonly string[] OldUi = { "HUD Panel", "Chunk Label", "Help Label", "Clock Label", "Hero HUD", "Message" };
+        static readonly string[] Keys = { "A", "S", "D", "F" };
+        static readonly string[] ZoneIds = { "cabeza", "torso", "hombro.d", "hombro.i", "brazo.d", "brazo.i", "antebrazo.d", "antebrazo.i",
+                                             "muslo.d", "muslo.i", "rodilla.d", "rodilla.i", "pantorrilla.d", "pantorrilla.i" };
+
+        // frames: outside, light, shadow
+        static readonly Color32[] Leather = { HudCanvas.k0, HudCanvas.k4, HudCanvas.k1 };
+        static readonly Color32[] Iron = { HudCanvas.k0, HudCanvas.g8, HudCanvas.g6 };
+        static readonly Color32[] Wood = { HudCanvas.k0, HudCanvas.k4, HudCanvas.k1 };
+        static readonly Color32[] Cell = { HudCanvas.k0, HudCanvas.k3, HudCanvas.k0 };
+
+        static readonly string[] Sun = { "..#..", ".#.#.", "#.o.#", ".#.#.", "..#.." };
+        static readonly string[] Moon = { ".##..", "#o...", "#o...", "#o...", ".##.." };
+        static readonly string[] Shield = { "#####", "#ooo#", "#ooo#", ".#o#.", "..#.." };
+        static readonly string[] Mist = { ".###.", "#ooo.", ".o###", "#ooo.", ".###." };
+
+        HudCanvas _c;
+        HudFont _f;
+        RawImage _view;
+        RectTransform _match;
+        readonly List<GameObject> _hidden = new List<GameObject>();
+        bool _showOld;
+
+        HeroCombat _combat;
+        Health _health;
+        HeroBody _body;
+        Inventory _inv;
+        Equipment _equip;
+        Armament _arms;
+        HeroVisibility _vis;
+        BoticaWindow _botica;
+        BodyPanel _bodyPanel;
+        DayNightWeather _clock;
+
+        readonly Dictionary<string, Sprite32> _icons = new Dictionary<string, Sprite32>();
+        Sprite32 _dollFront, _dollBack, _zoneFront, _zoneBack;
+        int[] _zoneToBody;
+        Vector2Int[] _frontCentre;
+
+        // state
+        float _ghost = 1f, _ghostHold, _hitFlash, _tiredBlink, _lastHp = 1f, _nextDraw;
+        bool _tired;
+        string _lastBanner = string.Empty;
+        sealed class Note { public string text; public float until; }
+        readonly List<Note> _notes = new List<Note>();
+
+        // ------------------------------------------------------------------------------------------ boot
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            SceneManager.sceneLoaded -= OnLoaded;
+            SceneManager.sceneLoaded += OnLoaded;
+            TryCreate();
+        }
+
+        static void OnLoaded(Scene s, LoadSceneMode m) { TryCreate(); }
+
+        static void TryCreate()
+        {
+            if (!UsePixel || Instance != null) return;
+            if (FindFirstObjectByType<HeroCombat>() == null) return;
+            new GameObject("Pixel HUD").AddComponent<PixelHud>();
+        }
+
+        void Awake()
+        {
+            Instance = this;
+            _c = new HudCanvas();
+            _f = new HudFont(Resources.Load<Texture2D>("Menu/menu_font"), Resources.Load<TextAsset>("Menu/menu_font"));
+            LoadArt();
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            if (_combat != null) { _combat.Announce -= OnAnnounce; _combat.Exhausted -= OnExhausted; }
+            if (_health != null) _health.Damaged -= OnDamaged;
+            if (_body != null) _body.Notice -= OnAnnounce;
+            if (_c != null && _c.Texture != null) Destroy(_c.Texture);
+        }
+
+        void Start()
+        {
+            _combat = FindFirstObjectByType<HeroCombat>();
+            if (_combat == null) { Destroy(gameObject); return; }
+            var hero = _combat.gameObject;
+            _health = _combat.health != null ? _combat.health : hero.GetComponent<Health>();
+            _body = hero.GetComponent<HeroBody>();
+            _inv = hero.GetComponent<Inventory>();
+            _equip = hero.GetComponent<Equipment>();
+            _arms = hero.GetComponent<Armament>();
+            _vis = hero.GetComponent<HeroVisibility>();
+            _botica = hero.GetComponent<BoticaWindow>();
+            if (_botica == null) _botica = hero.AddComponent<BoticaWindow>();
+            _bodyPanel = FindFirstObjectByType<BodyPanel>();
+            _clock = FindFirstObjectByType<DayNightWeather>();
+
+            _combat.Announce += OnAnnounce;
+            _combat.Exhausted += OnExhausted;
+            if (_health != null) { _health.Damaged += OnDamaged; _lastHp = _ghost = Hp01(); }
+            if (_body != null) _body.Notice += OnAnnounce;
+
+            BuildView();
+            HideOldUi();
+        }
+
+        void LoadArt()
+        {
+            foreach (var t in Resources.LoadAll<Texture2D>("Hud"))
+            {
+                if (t.name.StartsWith("icon_")) _icons[t.name.Substring(5)] = new Sprite32(t);
+                else if (t.name == "doll_front_l") _dollFront = new Sprite32(t);
+                else if (t.name == "doll_back_l") _dollBack = new Sprite32(t);
+                else if (t.name == "doll_front_l_zonas") _zoneFront = new Sprite32(t);
+                else if (t.name == "doll_back_l_zonas") _zoneBack = new Sprite32(t);
+            }
+            if (_zoneFront != null)
+            {
+                // where each zone sits on the front figure, for the leader line of the body window
+                var sum = new Vector2[ZoneIds.Length];
+                var n = new int[ZoneIds.Length];
+                for (int y = 0; y < _zoneFront.h; y++)
+                    for (int x = 0; x < _zoneFront.w; x++)
+                    {
+                        var p = _zoneFront.At(x, y);
+                        int z = Mathf.RoundToInt(p.r / 16f) - 1;
+                        if (p.a < 128 || z < 0 || z >= ZoneIds.Length) continue;
+                        sum[z] += new Vector2(x, y); n[z]++;
+                    }
+                _frontCentre = new Vector2Int[ZoneIds.Length];
+                for (int z = 0; z < ZoneIds.Length; z++)
+                    _frontCentre[z] = n[z] > 0 ? Vector2Int.RoundToInt(sum[z] / n[z]) : new Vector2Int(48, 48);
+            }
+        }
+
+        void BuildView()
+        {
+            var rig = FindFirstObjectByType<BrumaPx.Rendering.PixelDioramaRig>();
+            RawImage output = rig != null ? rig.output : null;
+            Transform parent;
+            if (output != null)
+            {
+                _match = output.rectTransform;
+                parent = output.transform.parent;
+            }
+            else
+            {
+                var go = new GameObject("Pixel HUD Canvas", typeof(Canvas));
+                go.transform.SetParent(transform, false);
+                var cv = go.GetComponent<Canvas>();
+                cv.renderMode = RenderMode.ScreenSpaceOverlay;
+                cv.sortingOrder = 10;
+                parent = go.transform;
+            }
+            var v = new GameObject("Pixel HUD View", typeof(RectTransform), typeof(RawImage));
+            v.transform.SetParent(parent, false);
+            if (output != null) v.transform.SetSiblingIndex(output.transform.GetSiblingIndex() + 1);
+            _view = v.GetComponent<RawImage>();
+            _view.texture = _c.Texture;
+            _view.raycastTarget = false;
+            var rt = _view.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            FitView();
+        }
+
+        void FitView()
+        {
+            var rt = _view.rectTransform;
+            if (_match != null)
+            {
+                rt.anchoredPosition = _match.anchoredPosition;
+                rt.sizeDelta = _match.sizeDelta;
+                return;
+            }
+            int scale = Mathf.Max(1, Mathf.Min(Screen.width / HudCanvas.W, Screen.height / HudCanvas.H));
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(HudCanvas.W * scale, HudCanvas.H * scale);
+        }
+
+        void HideOldUi()
+        {
+            foreach (var cv in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (!cv.isRootCanvas) continue;
+                foreach (var name in OldUi)
+                {
+                    var t = cv.transform.Find(name);
+                    if (t != null && t.gameObject.activeSelf) { t.gameObject.SetActive(false); _hidden.Add(t.gameObject); }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------ events and state
+
+        void OnAnnounce(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            AddNote(text, 3f);
+        }
+
+        void AddNote(string text, float seconds)
+        {
+            for (int i = 0; i < _notes.Count; i++) if (_notes[i].text == text) { _notes[i].until = Time.unscaledTime + seconds; return; }
+            _notes.Add(new Note { text = text, until = Time.unscaledTime + seconds });
+            while (_notes.Count > 3) _notes.RemoveAt(0);
+        }
+
+        void OnExhausted() { _tired = true; _tiredBlink = 0.35f; }
+
+        void OnDamaged(float amount, Vector2 dir)
+        {
+            _hitFlash = 0.12f;
+            _ghostHold = 0.45f;
+        }
+
+        float Hp01() { return _health != null ? Mathf.Clamp01(_health.Current / Mathf.Max(1f, _health.max)) : 1f; }
+
+        void Update()
+        {
+            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
+            {
+                _showOld = !_showOld;
+                foreach (var go in _hidden) if (go != null && (go.name == "Help Label" || go.name == "Chunk Label")) go.SetActive(_showOld);
+            }
+
+            float dt = Time.unscaledDeltaTime;
+            float hp = Hp01();
+            if (hp >= _ghost) _ghost = hp;
+            else if (_ghostHold > 0f) _ghostHold -= dt;
+            else _ghost = Mathf.Max(hp, _ghost - 90f / 76f * dt);
+            _lastHp = hp;
+            if (_hitFlash > 0f) _hitFlash -= dt;
+            if (_tiredBlink > 0f) _tiredBlink -= dt;
+            if (_tired && _combat != null && _combat.Stamina01 >= 0.25f) _tired = false;
+
+            string banner = MapWorld.BannerText;
+            if (banner.Length > 0 && banner != _lastBanner && banner != MapWorld.ZoneName) AddNote(banner, 3.5f);
+            _lastBanner = banner;
+            for (int i = _notes.Count - 1; i >= 0; i--) if (Time.unscaledTime > _notes[i].until) _notes.RemoveAt(i);
+        }
+
+        void LateUpdate()
+        {
+            if (_view == null) return;
+            FitView();
+            if (Time.unscaledTime < _nextDraw) return;
+            _nextDraw = Time.unscaledTime + 1f / 30f;
+            Draw(Time.unscaledTime);
+            _c.Apply();
+        }
+
+        // ------------------------------------------------------------------------------------------ the whole picture
+
+        void Draw(float t)
+        {
+            _c.Clear();
+            if (_combat == null) return;
+            bool bodyOpen = _bodyPanel != null && _bodyPanel.IsOpen;
+            bool bagOpen = _botica != null && _botica.IsOpen;
+
+            if (bodyOpen) { DrawBodyWindow(t); return; }
+
+            DrawBelt();
+            DrawClock();
+            DrawBoss();
+            if (!bagOpen)
+            {
+                DrawResist();
+                DrawNotes();
+                if (LootWindow.PixelVisible) DrawLoot();
+                else DrawPrompt();
+            }
+            else DrawBotica(t);
+            DrawStatus(t);
+            if (_hitFlash > 0f) _c.Frame(0, 0, HudCanvas.W, HudCanvas.H, HudCanvas.alr, HudCanvas.alr, HudCanvas.alr);
+        }
+
+        int Text(string s, int x, int y, Color32 c, Color32 ol) { return _f.Draw(_c, s, x, y, c, ol); }
+        int TextR(string s, int xr, int y, Color32 c, Color32 ol) { return _f.Draw(_c, s, xr - _f.Measure(s), y, c, ol); }
+        int TextC(string s, int xc, int y, Color32 c, Color32 ol) { return _f.Draw(_c, s, xc - _f.Measure(s) / 2, y, c, ol); }
+
+        static Dictionary<char, Color32> Map(Color32 hash, Color32 o)
+        {
+            return new Dictionary<char, Color32> { { '#', hash }, { 'o', o } };
+        }
+
+        // ------------------------------------------------------------------------------------------ status group (107 x 20)
+
+        string EyeState()
+        {
+            string light = "lit";
+            if (_vis != null) light = _vis.State == VisibilityState.Hidden ? "hidden" : _vis.State == VisibilityState.Dim ? "dim" : "lit";
+            bool sus = false;
+            Vector3 hp = _combat.transform.position;
+            foreach (var e in EnemyBrain.All)
+            {
+                if (e == null || e.Dormant || !e.isActiveAndEnabled) continue;
+                if ((e.transform.position - hp).sqrMagnitude > 30f * 30f) continue;
+                var s = e.Current;
+                if (s == EnemyBrain.State.Chase || s == EnemyBrain.State.Attack) return "seen";
+                if (s == EnemyBrain.State.Investigate || s == EnemyBrain.State.Search) sus = true;
+            }
+            return sus ? "sus" : light;
+        }
+
+        void DrawStatus(float t)
+        {
+            string e = EyeState();
+            // candle in an iron lantern, hanging from a leather tab
+            _c.Panel(8, 8, 24, 20, HudCanvas.k1, Iron);
+            _c.VL(12, 11, 14, HudCanvas.g6); _c.VL(27, 11, 14, HudCanvas.g6);
+            _c.Rect(18, 21, 4, 5, HudCanvas.g9); _c.VL(18, 21, 5, HudCanvas.bo); _c.Put(21, 25, HudCanvas.g8);
+            _c.Rect(15, 25, 10, 2, HudCanvas.g7); _c.HL(15, 25, 10, HudCanvas.g8);
+            int f = (int)(t * 8f) % 3;
+            if (e == "hidden")
+            {
+                _c.Put(20, 19 - f % 2, HudCanvas.g7); _c.Put(19, 17, HudCanvas.g7); _c.Put(20, 15 + f % 2, HudCanvas.g6); _c.Put(20, 20, HudCanvas.k0);
+            }
+            else
+            {
+                Color32 core = HudCanvas.bo;
+                Color32 mid = e == "sus" ? HudCanvas.amb : e == "seen" ? HudCanvas.alr : HudCanvas.p1;
+                Color32 outer = e == "sus" ? HudCanvas.amb : e == "seen" ? HudCanvas.alr : HudCanvas.rv;
+                int tall = e == "dim" ? 3 : 6;
+                if (e != "dim")
+                    for (int j = 12; j < 22; j++)
+                        for (int i = 13; i < 27; i++)
+                        {
+                            float d = Mathf.Abs(i - 19.5f) + Mathf.Abs(j - 17f);
+                            if (d < 7f && HudCanvas.Bay(i, j) < 5f - d / 2f) _c.Put(i, j, e == "lit" ? HudCanvas.p0 : mid);
+                        }
+                for (int j = 0; j < tall; j++)
+                {
+                    int yy = 20 - j, wdt = j == tall - 1 ? 1 : (j < 2 || tall < 4) ? 2 : 3;
+                    int xx = 19 + ((j == tall - 1 && f == 1) ? 1 : 0) - (wdt == 3 ? 1 : 0);
+                    for (int i = 0; i < wdt; i++) _c.Put(xx + i, yy, j == 0 ? outer : (j < tall - 2 && i == (wdt >> 1)) ? core : mid);
+                }
+            }
+            _c.HL(18, 7, 4, HudCanvas.k3); _c.Put(18, 7, HudCanvas.k0); _c.Put(21, 7, HudCanvas.k0);
+
+            // health: stitched strap with an iron buckle
+            float hp = Hp01();
+            bool low = hp < 0.25f && hp > 0f && ((int)(t * 4f) & 1) == 0;
+            Bar(35, 9, 80, 9, hp, _ghost, 0, Leather, low, false, false);
+            for (int i = 38; i < 112; i += 3) _c.Put(i, 10, HudCanvas.k3);
+            _c.Rect(113, 8, 4, 11, HudCanvas.g6); _c.Frame(113, 8, 4, 11, HudCanvas.k0, HudCanvas.g9, HudCanvas.g6); _c.Put(115, 13, HudCanvas.k0);
+
+            // stamina: rope ending in an iron ring
+            Bar(35, 20, 64, 7, _combat.Stamina01, -1f, 1, Leather, false, _tired, _tiredBlink > 0f);
+            _c.Rect(97, 20, 2, 7, HudCanvas.k4); _c.Put(97, 22, HudCanvas.k3); _c.Put(98, 25, HudCanvas.k3);
+            _c.VL(99, 21, 5, HudCanvas.g8); _c.VL(100, 21, 5, HudCanvas.g6); _c.Put(99, 20, HudCanvas.k0); _c.Put(99, 26, HudCanvas.k0);
+        }
+
+        /// <summary>
+        /// Bar after docs/hud-guidelines.md section 5: sunk well, ghost, bevelled fill with grain, frame on top.
+        /// kind: 0 health, 1 stamina, 2 resistance, 3 Bruma.
+        /// </summary>
+        void Bar(int x, int y, int w, int h, float val, float ghost, int kind, Color32[] fr, bool blinkLow, bool tired, bool tiredBlink)
+        {
+            int ix = x + 2, iy = y + 2, iw = w - 4, ih = h - 4;
+            _c.Rect(ix, iy, iw, ih, HudCanvas.k0);
+            _c.HL(ix, iy, iw, HudCanvas.k1); _c.VL(ix, iy, ih, HudCanvas.k1);
+            for (int j = Mathf.Max(0, ih - 2); j < ih; j++) for (int i = 0; i < iw; i++) if (HudCanvas.Bay(i, j) < 1) _c.Put(ix + i, iy + j, HudCanvas.k1);
+            Color32 l, b, s;
+            if (kind == 0) { l = HudCanvas.rv; b = HudCanvas.r2; s = HudCanvas.r1; }
+            else if (tired) { l = HudCanvas.g8; b = HudCanvas.g7; s = HudCanvas.g6; }
+            else if (kind == 3) { l = HudCanvas.v1; b = HudCanvas.v1; s = HudCanvas.v0; }
+            else { l = HudCanvas.s2; b = HudCanvas.s1; s = HudCanvas.s0; }
+            int L = Mathf.RoundToInt(Mathf.Clamp01(val) * iw);
+            int G = ghost < 0f ? L : Mathf.RoundToInt(Mathf.Clamp01(ghost) * iw);
+            if (G > L) _c.Rect(ix + L, iy, G - L, ih, kind == 0 ? HudCanvas.g9 : HudCanvas.g8);
+            for (int i = 0; i < L; i++)
+                for (int j = 0; j < ih; j++)
+                {
+                    Color32 c = j == 0 ? l : j == ih - 1 ? s : b;
+                    if (ih > 2 && j == ih / 2 && i % 4 == 3) c = s;
+                    if (i == L - 1) c = l;
+                    _c.Put(ix + i, iy + j, c);
+                }
+            Color32 light = blinkLow ? HudCanvas.alr : tiredBlink ? HudCanvas.amb : fr[1];
+            _c.Frame(x, y, w, h, fr[0], light, fr[2]);
+        }
+
+        void DrawResist()
+        {
+            if (_body == null) return;
+            _c.Bits(Shield, 8, 37, Map(HudCanvas.g6, HudCanvas.s2));
+            Bar(15, 36, 44, 7, _body.Resistance01, -1f, 2, Iron, false, false, false);
+            _c.Bits(Mist, 8, 46, Map(HudCanvas.v0, HudCanvas.v1));
+            Bar(15, 45, 44, 7, _body.Overall01, -1f, 3, Iron, false, false, false);
+            if (_body.OpenWounds > 0 && ((int)(Time.unscaledTime * 4f) & 1) == 0)
+            {
+                // a red notch on the rope of the Bruma bar: a wound is open
+                _c.Rect(61, 46, 3, 5, HudCanvas.alr); _c.Frame(60, 45, 5, 7, HudCanvas.k0, HudCanvas.alr, HudCanvas.r1);
+            }
+        }
+
+        void DrawNotes()
+        {
+            int y = 60;
+            for (int i = 0; i < _notes.Count; i++)
+            {
+                Text(_f.Fit(_notes[i].text, 230), 8, y, HudCanvas.g9, HudCanvas.k0);
+                y += 12;
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------ clock, boss, belt, prompt
+
+        void WoodPanel(int x, int y, int w, int h)
+        {
+            _c.Panel(x, y, w, h, HudCanvas.k1, Wood);
+            for (int j = y + 4; j < y + h - 3; j += 5)
+                for (int i = x + 3; i < x + w - 3; i++) if ((i * 7 + j * 3) % 11 < 6) _c.Put(i, j, HudCanvas.k2);
+            IronCorners(x, y, w, h, 7);
+        }
+
+        void IronCorners(int x, int y, int w, int h, int len)
+        {
+            int[,] c = { { x, y, 1, 1 }, { x + w - 1, y, -1, 1 }, { x, y + h - 1, 1, -1 }, { x + w - 1, y + h - 1, -1, -1 } };
+            for (int n = 0; n < 4; n++)
+            {
+                int a = c[n, 0], b = c[n, 1], dx = c[n, 2], dy = c[n, 3];
+                for (int k = 1; k < len; k++) { _c.Put(a + dx * k, b + dy, HudCanvas.g7); _c.Put(a + dx, b + dy * k, HudCanvas.g7); }
+                _c.Put(a + dx * 2, b + dy * 2, HudCanvas.g9);
+            }
+        }
+
+        void DrawClock()
+        {
+            float h = _clock != null ? _clock.timeOfDay : 12f;
+            bool night = h < 6f || h >= 20f;
+            int hh = Mathf.FloorToInt(h) % 24, mm = Mathf.FloorToInt((h - Mathf.Floor(h)) * 60f);
+            WoodPanel(426, 8, 46, 15);
+            _c.Bits(night ? Moon : Sun, 430, 13, Map(HudCanvas.g8, night ? HudCanvas.g9 : HudCanvas.p1));
+            Text(hh.ToString("00") + ":" + mm.ToString("00"), 438, 12, HudCanvas.bo, HudCanvas.None);
+            string zone = MapWorld.ZoneName;
+            if (!string.IsNullOrEmpty(zone)) TextR(_f.Fit(zone, 150), 472, 29, HudCanvas.g9, HudCanvas.k0);
+        }
+
+        void DrawBoss()
+        {
+            var boss = BossMarker.Nearest(_combat.transform.position);
+            if (boss == null) return;
+            TextC(boss.title, 240, 10, HudCanvas.p1, HudCanvas.k0);
+            Bar(160, 22, 160, 9, boss.Fraction, -1f, 0, Iron, false, false, false);
+            _c.Rect(156, 24, 3, 5, HudCanvas.g7); _c.Put(156, 24, HudCanvas.g9);
+            _c.Rect(321, 24, 3, 5, HudCanvas.g7); _c.Put(321, 24, HudCanvas.g9);
+        }
+
+        void Slot(int x, int y, int size, string icon, int n, Color32[] fr, Color32 fill, bool sel, string fallback)
+        {
+            _c.Panel(x, y, size, size, fill, new[] { fr[0], sel ? HudCanvas.bo : fr[1], fr[2] });
+            int s = size >= 24 ? 20 : 16;
+            Sprite32 sp = Icon(icon, s);
+            if (sp != null) _c.Blit(sp, x + (size - s) / 2, y + (size - s) / 2, icon == "cofia_malla" ? (System.Func<Color32, int, int, Color32>)Greyed : null);
+            else if (!string.IsNullOrEmpty(fallback)) _c.Tiny(fallback, x + size / 2 - 1, y + size / 2 - 2, HudCanvas.g9, HudCanvas.k0);
+            if (n > 1) { string cnt = n.ToString(); _c.Tiny(cnt, x + size - 2 - HudCanvas.TinyW(cnt), y + size - 7, HudCanvas.bo, HudCanvas.k0); }
+            if (sel)
+            {
+                _c.Put(x - 1, y - 1, HudCanvas.bo); _c.Put(x + size, y - 1, HudCanvas.bo);
+                _c.Put(x - 1, y + size, HudCanvas.bo); _c.Put(x + size, y + size, HudCanvas.bo);
+            }
+        }
+
+        static Color32 Greyed(Color32 c, int x, int y)
+        {
+            if (c.r == HudCanvas.k0.r && c.g == HudCanvas.k0.g && c.b == HudCanvas.k0.b) return c;
+            float l = 0.3f * c.r + 0.59f * c.g + 0.11f * c.b;
+            return l < 60f ? HudCanvas.g6 : l < 100f ? HudCanvas.g7 : l < 150f ? HudCanvas.g8 : HudCanvas.g9;
+        }
+
+        static string IconName(string id)
+        {
+            switch (id)
+            {
+                case "hierba_seca": return "hierbas";
+                case "capucha_cuero": return "capucha";
+                case "cofia_malla": return "capucha";
+                case "jubon_cuero": return "jubon";
+                case "cota_malla": return "malla";
+                case "arma_ligera": return "espada";
+                case "arma_pesada": return "hacha";
+                default: return id;
+            }
+        }
+
+        Sprite32 Icon(string id, int size)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            Sprite32 s;
+            return _icons.TryGetValue(IconName(id) + "_" + size, out s) ? s : null;
+        }
+
+        static string Initial(string name) { return string.IsNullOrEmpty(name) ? "" : name.Substring(0, 1).ToUpperInvariant(); }
+
+        void DrawBelt()
+        {
+            _c.Rect(176, 236, 128, 8, HudCanvas.k1); _c.HL(176, 235, 128, HudCanvas.k0); _c.HL(176, 244, 128, HudCanvas.k0);
+            for (int i = 177; i < 303; i += 3) { _c.Put(i, 237, HudCanvas.k3); _c.Put(i, 242, HudCanvas.k3); }
+            _c.Rect(300, 234, 5, 12, HudCanvas.g6); _c.Frame(300, 234, 5, 12, HudCanvas.k0, HudCanvas.g9, HudCanvas.g6);
+            for (int i = 0; i < Inventory.BeltSize; i++)
+            {
+                int x = 189 + i * 26;
+                var st = _inv != null ? _inv.GetBelt(i) : null;
+                bool has = st != null && st.item != null && st.count > 0;
+                Slot(x, 228, 24, has ? st.item.Id : null, has ? st.count : 0, Leather, HudCanvas.k2, false, has ? Initial(st.item.DisplayName) : null);
+                IronCorners(x + 1, 229, 22, 22, 4);
+                _c.Tiny(Keys[i], x + 10, 254, HudCanvas.k5, HudCanvas.k0);
+            }
+        }
+
+        void Keybox(string k, int x, int y)
+        {
+            _c.Panel(x, y, 9, 11, HudCanvas.g7, Iron);
+            _c.Tiny(k, x + 3, y + 3, HudCanvas.k0, HudCanvas.None);
+        }
+
+        void DrawPrompt()
+        {
+            string p = MapLoot.Prompt();
+            if (string.IsNullOrEmpty(p)) return;
+            p = p.Replace("[Interactuar] ", "").Replace("[Interactuar]", "").Trim();
+            if (p.Length == 0) return;
+            p = char.ToUpperInvariant(p[0]) + p.Substring(1);
+            int w = _f.Measure(p) + 22, x = 240 - w / 2, y = 208;
+            _c.Panel(x, y, w, 15, HudCanvas.k2, Leather);
+            Keybox("E", x + 3, y + 2);
+            Text(p, x + 15, y + 4, HudCanvas.g9, HudCanvas.None);
+        }
+
+        void DrawLoot()
+        {
+            var entries = LootWindow.PixelEntries;
+            string title = LootWindow.PixelTitle ?? string.Empty;
+            int w = Mathf.Max(4 * 24 + 14, _f.Measure(title) + 16);
+            string line;
+            var got = new List<string>(); var left = new List<string>();
+            if (entries != null) foreach (var e in entries) (e.notFit ? left : got).Add(e.name + (e.count > 1 ? " x" + e.count : ""));
+            if (entries == null || entries.Count == 0) line = "No hay nada.";
+            else if (left.Count > 0) line = "No te cabe: " + string.Join(", ", left.ToArray());
+            else line = "Tomaste: " + string.Join(", ", got.ToArray());
+            w = Mathf.Max(w, Mathf.Min(260, _f.Measure(line) + 16));
+            int x = 240 - w / 2, y = 150, h = 62;
+            _c.Panel(x, y, w, h, HudCanvas.k2, Leather);
+            for (int i = x + 4; i < x + w - 4; i += 3) { _c.Put(i, y + 3, HudCanvas.k4); _c.Put(i, y + h - 4, HudCanvas.k4); }
+            IronCorners(x, y, w, h, 6);
+            Text(_f.Fit(title, w - 16), x + 8, y + 7, HudCanvas.bo, HudCanvas.None);
+            int sx = x + w / 2 - (4 * 24 - 2) / 2;
+            for (int i = 0; i < 4; i++)
+            {
+                bool has = entries != null && i < entries.Count;
+                var e = has ? entries[i] : default(LootWindow.Entry);
+                Slot(sx + i * 24, y + 20, 22, has ? e.id : null, has ? e.count : 0, Cell, HudCanvas.k1, false, has ? Initial(e.name) : null);
+                if (has && e.notFit)
+                    for (int k = 3; k < 19; k++) { _c.Put(sx + i * 24 + k, y + 20 + k, HudCanvas.alr); _c.Put(sx + i * 24 + 21 - k, y + 20 + k, HudCanvas.alr); }
+            }
+            Text(_f.Fit(line, w - 16), x + 8, y + 47, left.Count > 0 ? HudCanvas.p1 : HudCanvas.k5, HudCanvas.None);
+        }
+
+        // ------------------------------------------------------------------------------------------ the botica (bag)
+
+        void DrawBotica(float t)
+        {
+            if (_inv == null) return;
+            int cols = BoticaWindow.Columns, rows = _botica.Rows, cap = _inv.BagCapacity;
+            int gw = cols * 24 - 2, gh = rows * 24 - 2;
+            int w = 8 + gw + 12 + 70 + 8, dy = 18 + Mathf.Max(gh, 46) + 6, h = dy + 11 * 3 + 16;
+            int x = 8, y = 68;
+            // the lid stands open above the box, hinged with iron; it lifts over the first moments
+            int lift = Mathf.Clamp(Mathf.RoundToInt(_botica.OpenAge / 0.12f * 10f), 2, 10);
+            for (int k = 0; k < lift; k++)
+            {
+                int yy = y - lift + k;
+                _c.HL(x + 6 + k, yy, w - 12 - 2 * k, k == 0 ? HudCanvas.k0 : (k % 3 != 0 ? HudCanvas.k2 : HudCanvas.k1));
+                _c.Put(x + 5 + k, yy, HudCanvas.k0); _c.Put(x + w - 7 - k, yy, HudCanvas.k0);
+            }
+            WoodPanel(x, y, w, h);
+            _c.Rect(x + 20, y - 2, 6, 4, HudCanvas.g7); _c.Rect(x + w - 26, y - 2, 6, 4, HudCanvas.g7);
+            _c.Put(x + 21, y - 1, HudCanvas.g9); _c.Put(x + w - 25, y - 1, HudCanvas.g9);
+            int sp = x + 8 + gw + 5, spH = 18 + Mathf.Max(gh, 46) + 2;
+            _c.VL(sp, y + 3, spH, HudCanvas.k0); _c.VL(sp + 1, y + 3, spH, HudCanvas.k3);
+            _c.HL(x + 3, y + 3 + spH, w - 6, HudCanvas.k0); _c.HL(x + 3, y + 4 + spH, w - 6, HudCanvas.k3);
+
+            Text("Morral", x + 8, y + 6, HudCanvas.bo, HudCanvas.None);
+            string fill = _inv.Bag.Count + "/" + cap;
+            _c.Tiny(fill, x + 8 + gw - HudCanvas.TinyW(fill), y + 7, HudCanvas.k5, HudCanvas.None);
+            for (int i = 0; i < cap; i++)
+            {
+                int sx = x + 8 + (i % cols) * 24, sy = y + 18 + (i / cols) * 24;
+                var st = i < _inv.Bag.Count ? _inv.Bag[i] : null;
+                bool has = st != null && st.item != null;
+                Slot(sx, sy, 22, has ? st.item.Id : null, has ? st.count : 0, Cell, HudCanvas.k0, i == _botica.Cursor, has ? Initial(st.item.DisplayName) : null);
+            }
+
+            int ex = x + 8 + gw + 12;
+            Text("Puesto", ex, y + 6, HudCanvas.bo, HudCanvas.None);
+            string[] letters = { "C", "T", "B", "P", "A", "E" };
+            for (int i = 0; i < 6; i++)
+            {
+                string id = null, nameForInitial = null;
+                if (i < 4 && _equip != null) { var a = _equip.Worn((ArmorSlot)i); if (a != null) { id = a.Id; nameForInitial = a.DisplayName; } }
+                if (i == 4 && _arms != null && _arms.Weapon != null) { id = _arms.Weapon.Id; nameForInitial = _arms.Weapon.DisplayName; }
+                if (i == 5 && _arms != null && _arms.Shield != null) { id = _arms.Shield.Id; nameForInitial = _arms.Shield.DisplayName; }
+                int sx = ex + (i % 3) * 24, sy = y + 18 + (i / 3) * 24;
+                Slot(sx, sy, 22, id, 1, Cell, HudCanvas.k0, false, id != null ? Initial(nameForInitial) : null);
+                if (id == null) _c.Tiny(letters[i], sx + 9, sy + 8, HudCanvas.k3, HudCanvas.None);
+            }
+            if (_equip != null && _equip.Busy) Text(_f.Fit(_equip.BusyText, 70), ex, y + 18 + 48 + 4, HudCanvas.p1, HudCanvas.None);
+
+            int ty = y + dy, tw = w - 16;
+            var sel = _botica.Cursor < _inv.Bag.Count ? _inv.Bag[_botica.Cursor] : null;
+            if (sel != null && sel.item != null)
+            {
+                int nw = Text(_f.Fit(sel.item.DisplayName, tw - 20), x + 8, ty, HudCanvas.bo, HudCanvas.None);
+                if (sel.count > 1) _c.Tiny("x" + sel.count, x + 12 + nw, ty + 1, HudCanvas.k5, HudCanvas.None);
+                Text(_f.Fit(sel.item.EffectLine, tw), x + 8, ty + 11, HudCanvas.k5, HudCanvas.None);
+                Text(_f.Fit(sel.item.Description, tw), x + 8, ty + 22, HudCanvas.k5, HudCanvas.None);
+            }
+            else
+            {
+                Text("Hueco libre", x + 8, ty, HudCanvas.bo, HudCanvas.None);
+                Text("A S D F: guardar ese bolsillo aquí", x + 8, ty + 11, HudCanvas.k5, HudCanvas.None);
+            }
+            string flash = _botica.Flash;
+            if (flash.Length > 0) Text(_f.Fit(flash, tw), x + 8, ty + 35, HudCanvas.p1, HudCanvas.None);
+            else Text(_f.Fit("Z: usar  A S D F: cinturón  Tab: cerrar", tw), x + 8, ty + 35, HudCanvas.k5, HudCanvas.None);
+        }
+
+        // ------------------------------------------------------------------------------------------ the body window (B)
+
+        int BodyIndex(int mapZone)
+        {
+            if (_body == null) return -1;
+            if (_zoneToBody == null)
+            {
+                _zoneToBody = new int[ZoneIds.Length];
+                for (int z = 0; z < ZoneIds.Length; z++) _zoneToBody[z] = _body.IndexOf(ZoneIds[z]);
+            }
+            return mapZone >= 0 && mapZone < _zoneToBody.Length ? _zoneToBody[mapZone] : -1;
+        }
+
+        void DrawDoll(Sprite32 doll, Sprite32 zones, int x, int y, int selected, float t)
+        {
+            if (doll == null) return;
+            bool blink = ((int)(t * 4f) & 1) == 0;
+            _c.Blit(doll, x, y, (c, i, j) =>
+            {
+                if (zones == null || _body == null) return c;
+                var zp = zones.At(i, j);
+                if (zp.a < 128) return c;
+                int bi = BodyIndex(Mathf.RoundToInt(zp.r / 16f) - 1);
+                if (bi < 0) return c;
+                Color32 o = c;
+                float lvl = _body.Level(bi);
+                var stage = _body.Stage(bi);
+                if (stage != BrumaStage.Clean && zp.b <= lvl / 100f * 255f + 30f)
+                {
+                    float lum = 0.3f * c.r + 0.59f * c.g + 0.11f * c.b;
+                    if (stage == BrumaStage.Taken) o = HudCanvas.v0;
+                    else if (stage == BrumaStage.Infected) o = lum < 70f ? HudCanvas.v0 : HudCanvas.v1;
+                    else if (HudCanvas.Bay(x + i, y + j) < 8) o = HudCanvas.v1;
+                }
+                bool band = zp.g > 128;
+                var wound = _body.Wound(bi);
+                if (band && wound == WoundState.Bandaged) o = HudCanvas.Bay(x + i, y + j) < 12 ? HudCanvas.bo : HudCanvas.g9;
+                if (band && wound == WoundState.Cleaned) o = HudCanvas.r2;
+                if (band && wound == WoundState.Open) o = blink ? HudCanvas.alr : HudCanvas.r1;
+                bool outline = c.r == HudCanvas.k0.r && c.g == HudCanvas.k0.g && c.b == HudCanvas.k0.b;
+                if (outline && bi == selected && blink) o = HudCanvas.bo;
+                return o;
+            });
+        }
+
+        static string Signed(int v) { return (v > 0 ? "+" : string.Empty) + v + " %"; }
+
+        void DrawBodyWindow(float t)
+        {
+            if (_body == null || _body.Count == 0) return;
+            int x = 56, y = 18, w = 368, h = 234;
+            _c.Dith(0, 0, HudCanvas.W, HudCanvas.H, HudCanvas.k0, 11);
+            WoodPanel(x, y, w, h);
+            int sel = Mathf.Clamp(_bodyPanel.Selected, 0, _body.Count - 1);
+            var zone = _body.Zone(sel);
+
+            Text("Cuerpo", x + 10, y + 8, HudCanvas.bo, HudCanvas.None);
+            TextR("Pausa", x + 144, y + 8, HudCanvas.k5, HudCanvas.None);
+            DrawDoll(_dollFront, _zoneFront, x + 2, y + 22, sel, t);
+            DrawDoll(_dollBack, _zoneBack, x + 58, y + 22, sel, t);
+            TextC("Frente", x + 47, y + 110, HudCanvas.k5, HudCanvas.None);
+            TextC("Espalda", x + 109, y + 110, HudCanvas.k5, HudCanvas.None);
+
+            // leader from the selected zone on the front figure to the column on the right
+            int mz = System.Array.IndexOf(ZoneIds, zone.id);
+            if (mz >= 0 && _frontCentre != null)
+            {
+                var p = _frontCentre[mz];
+                int lx = x + 2 + p.x, ly = y + 22 + p.y;
+                _c.HL(lx + 2, ly, x + 152 - lx - 2, HudCanvas.k4);
+                int top = y + 14;
+                _c.VL(x + 152, Mathf.Min(top, ly), Mathf.Abs(ly - top) + 1, HudCanvas.k4);
+                _c.HL(x + 152, top, 4, HudCanvas.k4);
+            }
+
+            int cx = x + 160, xr = x + w - 10;
+            float level = _body.Level(sel);
+            var stage = _body.Stage(sel);
+            int cw = Text(zone.displayName, cx, y + 10, HudCanvas.bo, HudCanvas.None);
+            cw += Text(BodyStatInfo.StageName(stage), cx + cw + 8, y + 10, stage == BrumaStage.Clean ? HudCanvas.g8 : HudCanvas.v1, HudCanvas.k0) + 8;
+            _c.Tiny(Mathf.RoundToInt(level) + "%", cx + cw + 6, y + 11, HudCanvas.bo, HudCanvas.None);
+
+            int ry = y + 26;
+            var fx = zone.effects;
+            if (fx == null || fx.Length == 0) { Text("Esta zona no quita nada.", cx, ry, HudCanvas.k5, HudCanvas.None); ry += 11; }
+            for (int e = 0; fx != null && e < fx.Length && e < 3; e++)
+            {
+                string label = BodyStatInfo.Label(fx[e].stat);
+                if (level < fx[e].startsAt)
+                {
+                    Text(_f.Fit(label, 130), cx, ry, HudCanvas.g7, HudCanvas.None);
+                    TextR("desde " + Mathf.RoundToInt(fx[e].startsAt) + " %", xr, ry, HudCanvas.g7, HudCanvas.None);
+                }
+                else
+                {
+                    int now = Mathf.RoundToInt(fx[e].atFull * 100f * HeroBody.Strength(fx[e], level));
+                    Text(_f.Fit(label, 150), cx, ry, HudCanvas.k5, HudCanvas.None);
+                    TextR(Signed(now), xr, ry, HudCanvas.p1, HudCanvas.None);
+                }
+                ry += 11;
+            }
+            ArmorDef piece = _equip != null ? _equip.PieceCovering(zone.id) : null;
+            if (piece == null) Text("Sin prenda sobre esta zona", cx, ry, HudCanvas.g7, HudCanvas.None);
+            else { Text(_f.Fit(piece.DisplayName, 140), cx, ry, HudCanvas.k5, HudCanvas.None); TextR("frena " + Mathf.RoundToInt(_body.Cover(sel) * 100f) + " %", xr, ry, HudCanvas.p1, HudCanvas.None); }
+
+            int wy = y + 74;
+            Text("Heridas", cx, wy, HudCanvas.bo, HudCanvas.None);
+            int shown = 0;
+            for (int i = 0; i < _body.Count && shown < 3; i++)
+            {
+                var ws = _body.Wound(i);
+                if (ws == WoundState.None) continue;
+                int yy = wy + 12 + shown * 11;
+                Color32 c = ws == WoundState.Open ? (((int)(t * 4f) & 1) == 0 ? HudCanvas.alr : HudCanvas.r1) : ws == WoundState.Cleaned ? HudCanvas.r2 : HudCanvas.bo;
+                _c.Rect(cx, yy + 1, 5, 5, c); _c.Frame(cx - 1, yy, 7, 7, HudCanvas.k0, c, c);
+                Text(ws == WoundState.Open ? "Abierta" : ws == WoundState.Cleaned ? "Limpia" : "Vendada", cx + 10, yy, HudCanvas.bo, HudCanvas.None);
+                TextR(_body.Zone(i).displayName, xr, yy, HudCanvas.k5, HudCanvas.None);
+                shown++;
+            }
+            if (shown == 0) Text("Sin heridas.", cx, wy + 12, HudCanvas.k5, HudCanvas.None);
+
+            int ty = y + 122;
+            Text("Todo el cuerpo", cx, ty, HudCanvas.bo, HudCanvas.None);
+            int lines = 0, hidden = 0;
+            for (int s = 0; s < BodyStatInfo.Count; s++)
+            {
+                int pct = Mathf.RoundToInt((_body.Mult((BodyStat)s) - 1f) * 100f);
+                if (pct == 0) continue;
+                if (lines >= 4) { hidden++; continue; }
+                Text(BodyStatInfo.Label((BodyStat)s), cx, ty + 12 + lines * 11, HudCanvas.k5, HudCanvas.None);
+                TextR(Signed(pct), xr, ty + 12 + lines * 11, HudCanvas.p1, HudCanvas.None);
+                lines++;
+            }
+            if (lines == 0) Text("Todavía no perdiste nada.", cx, ty + 12, HudCanvas.k5, HudCanvas.None);
+            if (hidden > 0) TextR("y " + hidden + " más", xr, ty, HudCanvas.k5, HudCanvas.None);
+
+            Text("Resistencia", cx, y + 182, HudCanvas.k5, HudCanvas.None);
+            Bar(cx + 62, y + 180, 136, 9, _body.Resistance01, -1f, 2, Iron, false, false, false);
+            Text("Bruma", cx, y + 196, HudCanvas.k5, HudCanvas.None);
+            Bar(cx + 62, y + 194, 136, 9, _body.Overall01, -1f, 3, Iron, false, false, false);
+            if (_body.PalliateLeft > 0f) TextR("Paliativo " + Mathf.CeilToInt(_body.PalliateLeft) + " s", xr, y + 208, HudCanvas.k5, HudCanvas.None);
+
+            // stage legend
+            string[] names = { "Limpia", "Expuesta", "Infectada", "Tomada" };
+            for (int i = 0; i < 4; i++)
+            {
+                int lx = x + 12 + (i % 2) * 68, ly = y + 126 + (i / 2) * 13;
+                if (i == 0) _c.Rect(lx + 1, ly + 1, 5, 5, HudCanvas.k5);
+                else if (i == 1) { _c.Rect(lx + 1, ly + 1, 5, 5, HudCanvas.k5); _c.Dith(lx + 1, ly + 1, 5, 5, HudCanvas.v1, 8); }
+                else _c.Rect(lx + 1, ly + 1, 5, 5, i == 2 ? HudCanvas.v1 : HudCanvas.v0);
+                _c.Frame(lx, ly, 7, 7, HudCanvas.k0, HudCanvas.k0, HudCanvas.k0);
+                Text(names[i], lx + 10, ly, HudCanvas.bo, HudCanvas.None);
+            }
+
+            // treatment on the selected zone
+            int bandages = _inv != null ? _inv.CountWhere(i => i.ClosesWound) : 0;
+            int salves = _inv != null ? _inv.CountWhere(i => i.Disinfects) : 0;
+            int cures = _inv != null ? _inv.CountWhere(i => i.Effect == ItemEffect.CureZone) : 0;
+            Action("1", "Vendar", bandages, _body.CanBandage(sel), x + 12, y + 160);
+            Action("2", "Ungüento", salves, _body.CanSalve(sel), x + 12, y + 172);
+            Action("3", "Curar", cures, _body.CanCure(sel), x + 12, y + 184);
+            string flash = _bodyPanel.FlashText;
+            if (!string.IsNullOrEmpty(flash)) Text(_f.Fit(flash, 136), x + 12, y + 198, HudCanvas.p1, HudCanvas.None);
+            Text("Flechas: zona     B: cerrar", x + 12, y + h - 18, HudCanvas.k5, HudCanvas.None);
+        }
+
+        void Action(string key, string label, int count, bool can, int x, int y)
+        {
+            bool on = can && count > 0;
+            Keybox(key, x, y - 2);
+            Text(label, x + 13, y, on ? HudCanvas.bo : HudCanvas.g7, HudCanvas.None);
+            _c.Tiny("x" + count, x + 70, y + 1, on ? HudCanvas.bo : HudCanvas.g7, HudCanvas.None);
+        }
+    }
+}

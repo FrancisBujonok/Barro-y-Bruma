@@ -55,6 +55,7 @@ namespace BrumaPx.Player
 
         void Update()
         {
+            if (BrumaPx.UI.Hud.PixelHud.UsePixel) return;   // the pixel HUD's botica window replaces the cloth
             if (inventory == null || combat == null || health == null) return;
             bool held = DioramaInput.BagHeld();
             if (!held) _needRelease = false;

@@ -18,13 +18,18 @@ namespace BrumaPx.UI
             public Color tint;
             public int count;
             public bool notFit;
+            /// <summary>Id of the item or piece, so the pixel HUD can show its icon (may be empty).</summary>
+            public string id;
 
-            public Entry(string name, Color tint, int count, bool notFit)
+            public Entry(string name, Color tint, int count, bool notFit) : this(name, tint, count, notFit, null) { }
+
+            public Entry(string name, Color tint, int count, bool notFit, string id)
             {
                 this.name = name;
                 this.tint = tint;
                 this.count = count;
                 this.notFit = notFit;
+                this.id = id;
             }
         }
 
@@ -44,7 +49,29 @@ namespace BrumaPx.UI
         float _until;
         Vector3 _origin;
 
-        public static bool IsOpen { get { return _instance != null && _instance.gameObject.activeSelf; } }
+        public static bool IsOpen { get { return Hud.PixelHud.UsePixel ? PixelVisible : _instance != null && _instance.gameObject.activeSelf; } }
+
+        // with the pixel HUD on, the window is only data that PixelHud draws
+        public static string PixelTitle { get; private set; }
+        public static List<Entry> PixelEntries { get; private set; }
+        static float _pxUntil;
+        static Vector3 _pxOrigin;
+
+        public static bool PixelVisible
+        {
+            get
+            {
+                if (Time.unscaledTime > _pxUntil) return false;
+                var hero = DioramaHeroCache.Hero;
+                if (hero != null)
+                {
+                    Vector3 d = hero.position - _pxOrigin;
+                    d.y = 0f;
+                    if (d.sqrMagnitude > WalkAway * WalkAway) { _pxUntil = 0f; return false; }
+                }
+                return true;
+            }
+        }
 
         /// <summary>The window opened: title, entries taken, entries that did not fit, and where the loot was (sound listens).</summary>
         public static event System.Action<string, int, int, Vector3> Shown;
@@ -56,6 +83,14 @@ namespace BrumaPx.UI
                 int got = 0, left = 0;
                 if (entries != null) foreach (var e in entries) { if (e.notFit) left++; else got++; }
                 Shown(title, got, left, origin);
+            }
+            if (Hud.PixelHud.UsePixel)
+            {
+                PixelTitle = title;
+                PixelEntries = entries != null ? new List<Entry>(entries) : new List<Entry>();
+                _pxOrigin = origin;
+                _pxUntil = Time.unscaledTime + Seconds;
+                return;
             }
             if (_instance == null && !Build()) return;
             _instance.Fill(title, entries);

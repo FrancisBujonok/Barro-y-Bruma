@@ -55,12 +55,19 @@ namespace BrumaPx.UI
         readonly StringBuilder _sb = new StringBuilder();
 
         public bool IsOpen { get { return _open; } }
+        /// <summary>The zone picked with the arrows (the pixel HUD draws the window from it).</summary>
+        public int Selected { get { return _selected; } }
+        /// <summary>The last treatment message while it is still shown, else empty.</summary>
+        public string FlashText { get { return !string.IsNullOrEmpty(_flash) && Time.unscaledTime < _flashUntil ? _flash : string.Empty; } }
+
+        bool _pixel;   // the pixel HUD draws the window; this class keeps the logic
 
         void Start()
         {
             if (canvasRoot == null || body == null || body.Count == 0) return;
             _inventory = body.GetComponent<Inventory>();
             _equipment = body.GetComponent<Equipment>();
+            if (Hud.PixelHud.UsePixel) { _pixel = true; return; }
             BuildPanel();
         }
 
@@ -71,7 +78,7 @@ namespace BrumaPx.UI
 
         void Update()
         {
-            if (_panel == null || combat == null || health == null) return;
+            if ((_panel == null && !_pixel) || combat == null || health == null) return;
 
             if (!_open)
             {
@@ -91,7 +98,7 @@ namespace BrumaPx.UI
             if (treat >= 0) Treat(treat);
             Vector2Int step = DioramaInput.MenuStep();
             if (step != Vector2Int.zero) MoveSelection(step);
-            Refresh();
+            if (!_pixel) Refresh();
         }
 
         bool Talking()
@@ -105,11 +112,14 @@ namespace BrumaPx.UI
             Inventory.MenuOpen = true;
             combat.InputLocked = true;
             Time.timeScale = 0f;
-            _panel.SetActive(true);
-            _panel.transform.SetAsLastSibling();
+            if (_panel != null)
+            {
+                _panel.SetActive(true);
+                _panel.transform.SetAsLastSibling();
+            }
             int worst = body.WorstZone;
             _selected = worst >= 0 ? worst : Mathf.Max(0, body.IndexOf("torso"));
-            Refresh();
+            if (!_pixel) Refresh();
         }
 
         void Close()
@@ -437,15 +447,15 @@ namespace BrumaPx.UI
 
         void MoveSelection(Vector2Int step)
         {
-            if (_zones.Count == 0) return;
+            if (body == null || body.Count == 0) return;
             Vector2 dir = new Vector2(step.x, step.y).normalized;
-            Vector2 here = _zones[_selected].spot;
+            Vector2 here = body.Zone(_selected).center;
             int best = -1;
             float bestScore = float.MaxValue;
-            for (int i = 0; i < _zones.Count; i++)
+            for (int i = 0; i < body.Count; i++)
             {
                 if (i == _selected) continue;
-                Vector2 d = _zones[i].spot - here;
+                Vector2 d = body.Zone(i).center - here;
                 float dist = d.magnitude;
                 if (dist < 0.0001f) continue;
                 float dot = Vector2.Dot(d / dist, dir);

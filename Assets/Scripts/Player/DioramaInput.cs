@@ -89,6 +89,17 @@ namespace BrumaPx.Player
             return DebugBag || (k != null && k.tabKey.isPressed);
         }
 
+        /// <summary>Test hook for BagPressed (consumed on read).</summary>
+        public static bool DebugBagToggle;
+
+        /// <summary>Tab pressed this frame: opens or closes the bag window of the pixel HUD.</summary>
+        public static bool BagPressed()
+        {
+            var k = Keyboard.current;
+            bool real = k != null && k.tabKey.wasPressedThisFrame;
+            return Consume(ref DebugBagToggle) || real;
+        }
+
         /// <summary>N: opens or closes the notebook.</summary>
         public static bool NotebookPressed()
         {

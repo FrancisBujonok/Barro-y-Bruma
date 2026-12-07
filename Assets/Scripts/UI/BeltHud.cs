@@ -27,6 +27,7 @@ namespace BrumaPx.UI
 
         void Start()
         {
+            if (Hud.PixelHud.UsePixel) return;   // drawn by the pixel HUD
             if (inventory == null || canvasRoot == null) return;
             Build();
             inventory.Changed += Refresh;

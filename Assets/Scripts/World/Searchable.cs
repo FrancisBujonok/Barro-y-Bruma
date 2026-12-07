@@ -93,7 +93,7 @@ namespace BrumaPx.World
             if (content.armor != null)
             {
                 bool ok = eq != null && eq.Add(content.armor);
-                shown.Add(new LootWindow.Entry(content.armor.name, new Color32(0x6B, 0x2A, 0x24, 255), 1, !ok));
+                shown.Add(new LootWindow.Entry(string.IsNullOrEmpty(content.armor.DisplayName) ? content.armor.name : content.armor.DisplayName, new Color32(0x6B, 0x2A, 0x24, 255), 1, !ok, content.armor.Id));
                 if (!ok) left.armor = content.armor;
             }
             foreach (var kv in content.items)
@@ -101,10 +101,10 @@ namespace BrumaPx.World
                 if (kv.Key == null || kv.Value <= 0) continue;
                 int notFit = inv != null ? inv.Add(kv.Key, kv.Value) : kv.Value;
                 int got = kv.Value - notFit;
-                if (got > 0) shown.Add(new LootWindow.Entry(kv.Key.DisplayName, kv.Key.Tint, got, false));
+                if (got > 0) shown.Add(new LootWindow.Entry(kv.Key.DisplayName, kv.Key.Tint, got, false, kv.Key.Id));
                 if (notFit > 0)
                 {
-                    shown.Add(new LootWindow.Entry(kv.Key.DisplayName, kv.Key.Tint, notFit, true));
+                    shown.Add(new LootWindow.Entry(kv.Key.DisplayName, kv.Key.Tint, notFit, true, kv.Key.Id));
                     left.items.Add(new KeyValuePair<ItemDef, int>(kv.Key, notFit));
                 }
             }

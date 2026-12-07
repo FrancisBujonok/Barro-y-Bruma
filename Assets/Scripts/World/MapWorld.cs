@@ -78,6 +78,11 @@ namespace BrumaPx.World
         static string _banner = string.Empty;
         static float _bannerUntil;
 
+        /// <summary>The banner while it is shown (the pixel HUD turns it into a notice), else empty.</summary>
+        public static string BannerText { get { return Time.unscaledTime < _bannerUntil ? _banner : string.Empty; } }
+        /// <summary>The name of the place the hero is in (empty until he reaches one).</summary>
+        public static string ZoneName { get { return Current != null ? Current._zoneName : string.Empty; } }
+
         /// <summary>The world being played (for loot rolls from furniture).</summary>
         public static MapWorld Current { get; private set; }
 
@@ -1462,6 +1467,8 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             float scale = Mathf.Max(1f, Screen.height / 540f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
             float w = Screen.width / scale, h = Screen.height / scale;
+
+            if (BrumaPx.UI.Hud.PixelHud.UsePixel) return;   // banner, boss bar and prompt are drawn by the pixel HUD
 
             if (Time.unscaledTime < _bannerUntil && _banner.Length > 0)
                 Shadowed(new Rect(0f, 28f, w, 40f), _banner, new Color(0.86f, 0.82f, 0.7f));
