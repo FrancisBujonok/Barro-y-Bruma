@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUD ronda 3</title>
+<meta name="claude:search" content="Cuatro mockups del HUD de un juego de fantasía oscura en pixel art, dibujados a 480x270 y mostrados a escala entera. Se elige una dirección (cuaderno, cuero, bruma o hierro y vela) y un estado (explorar, inventario desplegable, panel del cuerpo, golpe, sigilo) y se comparan las cuatro lado a lado. Parecido a una hoja de comparación de interfaz de videojuego.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a review sheet for picking one HUD direction
+   IDEA the game screen itself, pinned up next to its notes like a design wall in a studio
+   PICTURE the live 480x270 canvas at whole-number scale, animated, with the four directions side by side below
+   COLOUR the game's own darkest brown as ground, bone ink, rust for the active choice
+   TYPE Alegreya Sans for the page; the game's own pixel font inside the canvases
+   LAYOUT viewer and its notes on top (notes beside it on wide screens, below on narrow), comparison grid after */
+:root{color-scheme:dark;--bg:#141210;--panel:#1d1a17;--line:#3d332b;--ink:#e6e2d4;--mute:#9a968c;--acc:#b24a36;--acc2:#c4bfb2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:24px max(16px,3vw)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.01em;margin:0 0 6px;font-weight:700}
+h2{font-size:22px;margin:0 0 10px;font-weight:700}
+p{margin:0 0 10px}
+.lead{color:var(--mute);max-width:70ch}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+.check{font-size:14px;color:var(--mute)}
+.check b{color:var(--ink);font-weight:500}
+</style>
+<header class="band top">
+  <div>
+    <h1>Barro y Bruma: HUD, tercera ronda</h1>
+    <p class="lead">Cuatro direcciones completas sobre capturas reales del juego. Cada una trae vida, aguante, ojo, cuerpo, cinturón, reloj, avisos, el inventario desplegable que reemplaza al morral en el piso y el panel del cuerpo. La figura del héroe y los íconos salen de Blender.</p>
+  </div>
+  <p class="check" id="check">Revisando la paleta…</p>
+</header>
+
+<style>
+.view{display:grid;grid-template-columns:minmax(0,auto) minmax(260px,1fr);gap:24px;align-items:start}
+@media(max-width:1180px){.view{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.bar button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:2px solid var(--line);padding:8px 12px;min-height:44px;cursor:pointer;border-radius:0}
+.bar button:hover{border-color:var(--mute)}
+.bar button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.bar button[aria-pressed=true]{border-color:var(--acc);background:#2a1d18}
+.bar .k{display:inline-block;min-width:1.3em;font-weight:700;color:var(--acc2)}
+.stage{overflow-x:auto;background:#0c0b0a;border:2px solid var(--line);padding:0;width:max-content;max-width:100%}
+.scale{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:8px}
+.scale button{min-height:36px;padding:4px 10px}
+.notes{background:var(--panel);border:2px solid var(--line);padding:18px 20px}
+.notes h2{margin-bottom:4px}
+.notes .sub{color:var(--mute);margin-bottom:12px}
+.notes ul{margin:0 0 12px;padding-left:18px}
+.notes li{margin-bottom:6px}
+.notes h3{font-size:16px;margin:14px 0 6px}
+.pro{color:#c4bfb2}.con{color:#d2ac88}
+</style>
+<section class="band" aria-label="Visor">
+  <div class="view">
+    <div>
+      <div class="bar" id="skins" role="group" aria-label="Dirección"></div>
+      <div class="bar" id="states" role="group" aria-label="Estado"></div>
+      <div class="stage"><canvas id="main" aria-label="Mockup del HUD"></canvas></div>
+      <div class="scale bar" id="scales"><span>Escala</span></div>
+    </div>
+    <aside class="notes" id="notes"></aside>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,max-content);gap:16px}
+@media(max-width:1010px){.grid{grid-template-columns:max-content}}
+.cell{background:var(--panel);border:2px solid var(--line);padding:8px;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
+.cell:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.cell[aria-pressed=true]{border-color:var(--acc)}
+.cell span{display:block;font-size:15px;margin-top:6px}
+.wrap{overflow-x:auto;max-width:100%}
+</style>
+<section class="band" aria-label="Comparar">
+  <h2>Las cuatro, mismo estado</h2>
+  <p class="lead" id="cmpLead">A escala x1, el tamaño real del render. Tocá una para verla grande arriba.</p>
+  <div class="wrap"><div class="grid" id="grid"></div></div>
+</section>
+
+<style>
+.common{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px 32px}
+.common ul{margin:0;padding-left:18px}
+.common li{margin-bottom:6px}
+</style>
+<section class="band" aria-label="Lo que comparten">
+  <h2>Lo que cambia en las cuatro</h2>
+  <div class="common">
+    <ul>
+      <li><b>Morral:</b> ya no se tiende en el piso. Tab abre una ventana desplegable con el morral (12 huecos), lo que tenés puesto (6 ranuras: cabeza, torso, brazos, piernas, arma, escudo) y el detalle del objeto. Propongo que el tiempo se ralentice como hoy, sin pausar, y que un golpe la cierre.</li>
+      <li><b>Cuerpo siempre a la vista:</b> la figura chica del héroe muestra la Bruma por zona (violeta que avanza) y las heridas (roja abierta, vendas blancas). Resistencia y Bruma van al lado, con íconos en vez de palabras.</li>
+      <li><b>Panel del cuerpo (B):</b> frente y espalda, la zona elegida con su contorno parpadeando, lo que esa zona te quita, las heridas y el total del cuerpo.</li>
+    </ul>
+    <ul>
+      <li><b>Íconos:</b> 13 objetos hechos en Blender (venda, ungüento, tónico, tintura, hierba seca, nota, llave, espada, hacha, escudo, capucha, jubón, cota de malla) a 16 y 20 px, en lugar de los cuadrados con inicial.</li>
+      <li><b>Grilla del juego:</b> todo en 480x270, escala entera, margen de 8 px, marcos de 2 px con luz arriba a la izquierda y esquinas cortadas. El grupo ojo y barras mide 107x20 px en las cuatro.</li>
+      <li><b>Fuera de pantalla:</b> la ayuda de teclas (a una tecla o al menú) y los paneles de texto plano de arriba a la derecha.</li>
+      <li><b>Se ve sin texto:</b> el ojo, la vela o la mirilla dicen la luz; el ámbar y el rojo quedan solo para sospecha, detección, daño y vida baja.</li>
+    </ul>
+  </div>
+  <p class="lead" style="margin-top:16px">Los fondos son capturas del juego tal como sale el render (la luz del juego no está ajustada a la paleta); el chequeo de paleta de arriba cuenta solo los píxeles del HUD. Los datos son de ejemplo.</p>
+</section>
+
+<script>window.HUD_FONT = /*FONT*/;</script>
+<script>window.HUD_IMG = /*IMG*/;</script>
+<script>/*HUDJS*/</script>
+<script>
+{
+const H = window.HUD;
+const NOTES = {
+  A: { sub: 'Todo parece anotado a mano en el cuaderno del héroe, el mismo del árbol de habilidades (N).',
+    items: [
+      ['Vida y aguante', 'Marcos de tinta sobre papel. La vida perdida queda tachada con rayas, y la barra fantasma baja después del golpe.'],
+      ['Ojo', 'Un dibujo de tinta que se cierra a oscuras, queda a medias en penumbra y se abre expuesto. En sospecha se pinta de ámbar y lanza rayas; detectado, de rojo.'],
+      ['Cuerpo', 'Ficha de papel debajo de las barras con el boceto del héroe y sus zonas.'],
+      ['Inventario', 'El cuaderno se despliega hacia abajo desde las barras: página izquierda el morral, derecha lo puesto y el detalle, con cada objeto pegado con cinta.'],
+      ['Cinturón', 'Cuatro etiquetas de papel colgadas de un cordel.']],
+    pro: 'Se conecta con el cuaderno y la investigación de la Bruma. Se lee muy bien de noche.',
+    con: 'De día el papel claro se funde con la niebla clara, y el cuaderno abierto tapa bastante del lado izquierdo.' },
+  B: { sub: 'El equipo del viajero: lo que se toca y se ajusta con las manos.',
+    items: [
+      ['Vida y aguante', 'La vida es una correa cosida que termina en una hebilla de latón. El aguante es una cuerda con un nudo al final.'],
+      ['Ojo', 'Una mirilla de hierro con compuertas: cerradas si estás oculto, a medias en penumbra, abiertas si te ven bien.'],
+      ['Cuerpo', 'Parche de cuero repujado con la figura. La Bruma lo quema en violeta.'],
+      ['Inventario', 'La alforja se abre hacia arriba desde el cinturón, con la solapa doblada y su hebilla. Morral en 6x2.'],
+      ['Cinturón', 'Un cinturón de verdad con cuatro bolsitas remachadas.']],
+    pro: 'Es la más física y medieval, y el inventario sale de donde está el cinturón, así que se entiende solo.',
+    con: 'Son tonos oscuros, y sobre fondos oscuros pierden contraste. En el parche de cuero la figura se lee menos que en las otras.' },
+  C: { sub: 'Sin adornos: las piezas flotan sobre manchas de niebla tramada, clara de día y oscura de noche o en pausa.',
+    items: [
+      ['Vida y aguante', 'Barras sobrias. En el borde del relleno se deshacen en tramado, como si la niebla se las comiera.'],
+      ['Ojo', 'El mismo ojo de tinta, claro sobre oscuro.'],
+      ['Cuerpo', 'La figura del héroe hecha de niebla, abajo a la izquierda, se mece despacio. La Bruma brilla en violeta.'],
+      ['Inventario', 'Una lista vertical que entra desde la derecha, con nombres completos y cantidades. El detalle flota al lado de lo elegido.'],
+      ['Cinturón', 'Cuatro huecos oscuros con la letra abajo.']],
+    pro: 'Es la que menos tapa el diorama, y en la lista se lee el objeto sin conocer el ícono.',
+    con: 'Tiene menos personalidad propia. Además, la niebla cambia de tono con la hora y hay que probarla en todas las zonas.' },
+  D: { sub: 'Hierro forjado, madera y una vela: el cuerpo a la vista en un relicario.',
+    items: [
+      ['Vida y aguante', 'Barras con marco de hierro, remaches y remates forjados.'],
+      ['Ojo', 'Una vela en un farol. Apagada y con humo cuando estás oculto, llama chica en penumbra y llama alta con resplandor expuesto. Se vuelve ámbar con la sospecha y roja al detectarte.'],
+      ['Cuerpo', 'Un relicario de madera con la figura completa, siempre visible abajo a la izquierda. Es la que más muestra el cuerpo.'],
+      ['Inventario', 'Una caja de botica que se abre levantando la tapa, encima del relicario.'],
+      ['Cinturón', 'Cajoncitos de madera con esquinas de hierro.']],
+    pro: 'El cuerpo y las heridas se ven siempre, sin abrir nada, y la vela explica la luz sin palabras.',
+    con: 'El relicario ocupa una esquina fija (44x62 px), y a escala real la vela es chica.' }
+};
+const skinKeys = ['A','B','C','D'], stateKeys = Object.keys(H.STATES);
+let cur = { skin: 'A', state: 'explore', scale: 0 };
+try { const sv = JSON.parse(localStorage.getItem('hud3') || 'null'); if (sv) cur = Object.assign(cur, sv); } catch (e) {}
+const save = () => { try { localStorage.setItem('hud3', JSON.stringify(cur)); } catch (e) {} };
+
+const main = H.attach(document.getElementById('main'), cur.skin, cur.state, 2);
+const grid = document.getElementById('grid');
+const cells = skinKeys.map(k => {
+  const b = document.createElement('button');
+  b.className = 'cell'; b.type = 'button';
+  const c = document.createElement('canvas');
+  const sp = document.createElement('span');
+  sp.textContent = k + '. ' + H.SKINS[k].name;
+  b.append(c, sp); grid.append(b);
+  const v = H.attach(c, k, cur.state, 1);
+  b.addEventListener('click', () => { cur.skin = k; sync(); document.getElementById('main').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  return { b, v, k };
+});
+
+function makeButtons(id, list, label, key) {
+  const el = document.getElementById(id);
+  list.forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.k = k;
+    if (key === 'skin') b.innerHTML = '<span class="k">' + k + '</span> ' + H.SKINS[k].name;
+    else b.textContent = H.STATES[k].label;
+    b.addEventListener('click', () => { cur[key] = k; sync(); });
+    el.append(b);
+  });
+}
+makeButtons('skins', skinKeys, 'Dirección', 'skin');
+makeButtons('states', stateKeys, 'Estado', 'state');
+const scEl = document.getElementById('scales');
+[['Ajustar', 0], ['x1', 1], ['x2', 2], ['x3', 3]].forEach(([l, v]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.dataset.k = v;
+  b.addEventListener('click', () => { cur.scale = v; sync(); });
+  scEl.append(b);
+});
+
+function fitScale() {
+  if (cur.scale) return cur.scale;
+  const box = document.querySelector('.view > div').clientWidth;
+  return Math.max(1, Math.min(3, Math.floor((box - 4) / H.W)));
+}
+function sync() {
+  main.skin = cur.skin; main.state = cur.state;
+  const s = fitScale();
+  main.canvas.style.width = (H.W*s) + 'px'; main.canvas.style.height = (H.H*s) + 'px';
+  document.querySelectorAll('#skins button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === cur.skin));
+  document.querySelectorAll('#states button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === cur.state));
+  document.querySelectorAll('#scales button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k) === String(cur.scale)));
+  cells.forEach(c => { c.v.state = cur.state; c.b.setAttribute('aria-pressed', c.k === cur.skin); });
+  document.getElementById('cmpLead').textContent = 'Estado: ' + H.STATES[cur.state].label.toLowerCase() + '. A escala x1, el tamaño real del render. Tocá una para verla grande arriba.';
+  const n = NOTES[cur.skin], nt = document.getElementById('notes');
+  nt.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = cur.skin + '. ' + H.SKINS[cur.skin].name; nt.append(h);
+  const p = document.createElement('p'); p.className = 'sub'; p.textContent = n.sub; nt.append(p);
+  const ul = document.createElement('ul');
+  n.items.forEach(([a, b]) => { const li = document.createElement('li'); const bb = document.createElement('b'); bb.textContent = a + ': '; li.append(bb, b); ul.append(li); });
+  nt.append(ul);
+  const h3a = document.createElement('h3'); h3a.textContent = 'A favor'; nt.append(h3a);
+  const pa = document.createElement('p'); pa.className = 'pro'; pa.textContent = n.pro; nt.append(pa);
+  const h3b = document.createElement('h3'); h3b.textContent = 'En contra'; nt.append(h3b);
+  const pb = document.createElement('p'); pb.className = 'con'; pb.textContent = n.con; nt.append(pb);
+  save();
+}
+const ro = new ResizeObserver(() => { if (!cur.scale) sync(); });
+ro.observe(document.querySelector('.view'));
+
+H.loadImages().then(() => {
+  // palette check over every direction and state
+  let bad = 0, px = 0;
+  const probe = H.attach(document.createElement('canvas'), 'A', 'explore', 1); H.views.pop();
+  skinKeys.forEach(k => stateKeys.forEach(st => { probe.skin = k; probe.state = st; H.paint(probe, 0.3); bad += probe.bad; px += probe.hudPixels; }));
+  document.getElementById('check').innerHTML = bad === 0
+    ? 'Paleta: <b>0 píxeles fuera</b> de los 27 colores en ' + (skinKeys.length*stateKeys.length) + ' pantallas (' + px.toLocaleString('es-AR') + ' píxeles de HUD).'
+    : 'Paleta: <b>' + bad + ' píxeles fuera</b> de la paleta.';
+  sync();
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = performance.now();
+  let last = 0;
+  function loop(now) {
+    if (now - last > 80) {
+      last = now;
+      const t = reduce ? 1.0 : (now - t0) / 1000;
+      H.paint(main, t);
+      cells.forEach(c => H.paint(c.v, t));
+    }
+    if (!reduce) requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+});
+}
+</script>
+</body>
+</html>
