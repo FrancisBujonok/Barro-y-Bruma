@@ -75,6 +75,7 @@ namespace BrumaPx.Audio
             gameObject.AddComponent<AmbienceController>();
             gameObject.AddComponent<MusicDirector>();
             gameObject.AddComponent<BossMusic>();
+            gameObject.AddComponent<VillageAudio>();
             gameObject.AddComponent<WorldAudio>();
             gameObject.AddComponent<UiAudio>();
         }

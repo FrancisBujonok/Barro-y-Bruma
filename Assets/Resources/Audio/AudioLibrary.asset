@@ -358,6 +358,16 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6b70a0ad9e02ce048a22f556973b1d77, type: 3}
   - key: sfx_espada_pesada_2
     clip: {fileID: 8300000, guid: 3799845aa5374be4698cd2c832d164ad, type: 3}
+  - key: sfx_gallina_1
+    clip: {fileID: 8300000, guid: 7777612c8b990ea4eb314eadce41c190, type: 3}
+  - key: sfx_gallina_2
+    clip: {fileID: 8300000, guid: 28422767c6245d24998744bfc64d8cc0, type: 3}
+  - key: sfx_gallina_3
+    clip: {fileID: 8300000, guid: 35a71158ce5a2394c943b6ba9e198a31, type: 3}
+  - key: sfx_gallina_4
+    clip: {fileID: 8300000, guid: 3b1f972b5466a884091376683b8af2e7, type: 3}
+  - key: sfx_gallo
+    clip: {fileID: 8300000, guid: a1089587a98b650428b2252b72fae0f6, type: 3}
   - key: sfx_golpe_carne_1
     clip: {fileID: 8300000, guid: 0602e6db8b4e5a14a897136ab8e4db82, type: 3}
   - key: sfx_golpe_carne_2
@@ -386,6 +396,16 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: d01a21a5b513f2c42b3541307ba7f3e2, type: 3}
   - key: sfx_parada_2
     clip: {fileID: 8300000, guid: 75e433bdfb36e5b448e9e8c50e7fe778, type: 3}
+  - key: sfx_perro_1
+    clip: {fileID: 8300000, guid: 68ae925303c11ab419eb8d5b15869fdb, type: 3}
+  - key: sfx_perro_2
+    clip: {fileID: 8300000, guid: bbdd2198149f7dd418f8ff95dabf726e, type: 3}
+  - key: sfx_postigo_1
+    clip: {fileID: 8300000, guid: c142dbfe73c30db46bba1daf7c5feeea, type: 3}
+  - key: sfx_postigo_2
+    clip: {fileID: 8300000, guid: cd682a95f549bde4ba54d0e04c243129, type: 3}
+  - key: sfx_pozo
+    clip: {fileID: 8300000, guid: e1ac7f203da4656459387de5010797a3, type: 3}
   - key: sfx_puerta_abrir_1
     clip: {fileID: 8300000, guid: c4d729e615916a6468fc66b4e60c0374, type: 3}
   - key: sfx_puerta_abrir_2
@@ -446,6 +466,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: c0054c6e270124a479a58d099f9e4fb1, type: 3}
   - key: sfx_trueno_3
     clip: {fileID: 8300000, guid: e47345e50ec21164f8264060965a1bbd, type: 3}
+  - key: sfx_yunque_1
+    clip: {fileID: 8300000, guid: 4cfdadb20a238344381285f351c6d27d, type: 3}
+  - key: sfx_yunque_2
+    clip: {fileID: 8300000, guid: fd5c6624aa21b5d41b6583471f1e4c5a, type: 3}
+  - key: sfx_yunque_3
+    clip: {fileID: 8300000, guid: 9489a90389102314b83ea6f0eb36b44d, type: 3}
   - key: ui_botin
     clip: {fileID: 8300000, guid: 2a2a8aec02ecf2548a307474901c2529, type: 3}
   - key: ui_confirmar
