@@ -12,7 +12,8 @@ namespace BrumaPx.Audio
     ///   (also any open ground at night), or forest and plain by day.
     /// - A long timer starts a piece: the first after a few minutes of play, then every 5 to 9 minutes.
     /// - Arriving at a marked place (Cenizal, a chapel, ruins) can play its theme at once, at most every 15 minutes.
-    /// - Never during a fight, in the cave, underground or while the hero is down: a piece that is playing fades
+    /// - Never during a fight (the Rey Sapo has its own music: BossMusic), in the cave, underground or while the
+    ///   hero is down: a piece that is playing fades
     ///   out in 3 s, and the timer waits.
     /// </summary>
     public sealed class MusicDirector : MonoBehaviour
@@ -164,6 +165,7 @@ namespace BrumaPx.Audio
 
         bool IsBlocked()
         {
+            if (BossMusic.Active) return true;      // the boss fight has its own music
             if (Underground.Current != null || DayNightWeather.CaveDarknessTarget > 0.5f) return true;
             var hero = DioramaHeroCache.Hero;
             if (hero == null) return true;

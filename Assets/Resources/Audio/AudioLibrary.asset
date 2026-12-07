@@ -264,6 +264,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 532d263eeff6d284ba26f270a1f20584, type: 3}
   - key: mus_cenizal
     clip: {fileID: 8300000, guid: 0c5a9c7f3af5e4d4fab227cd5df3435c, type: 3}
+  - key: mus_jefe_sapo
+    clip: {fileID: 8300000, guid: ff18741c45feac94a87f44cb6b168cd5, type: 3}
+  - key: mus_jefe_sapo_fin
+    clip: {fileID: 8300000, guid: 39b9af2580d3ed044a1cbfc155594e5c, type: 3}
+  - key: mus_jefe_sapo_furia
+    clip: {fileID: 8300000, guid: ab61c8fedd57e1f448a9fa38ecd7e79a, type: 3}
   - key: mus_marisma
     clip: {fileID: 8300000, guid: f0ff2c4beba2974409e495b46322caf8, type: 3}
   - key: mus_menu_cap1
