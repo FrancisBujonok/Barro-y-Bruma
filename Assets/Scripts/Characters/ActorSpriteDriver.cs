@@ -72,7 +72,18 @@ namespace BrumaPx.Characters
             else _sprite.SetLayers(config.set.layers);
             _lastPos = transform.position;
             _spriteRenderer = go.GetComponent<MeshRenderer>();
+            if (_health != null) _health.Damaged += OnDamaged;
             SetUpExtras();
+        }
+
+        void OnDestroy()
+        {
+            if (_health != null) _health.Damaged -= OnDamaged;
+        }
+
+        void OnDamaged(float amount, Vector2 dir)
+        {
+            if (_sprite != null && amount > 0f) _sprite.Flash();
         }
 
         void SetUpExtras()

@@ -18,6 +18,7 @@ Shader "BrumaPx/Diorama/PPSprite"
         _DepthBias ("Pull towards the camera (world units)", Float) = 0.6
         _LightHeight ("Height where lamp light is read", Float) = 0.9
         _BrumaReach ("Share of a zone the Bruma covers at 100", Range(0.2, 1)) = 0.95
+        _Flash ("Hit flash (1 = bone white)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -44,6 +45,7 @@ Shader "BrumaPx/Diorama/PPSprite"
             float _DepthBias;
             float _LightHeight;
             float _BrumaReach;
+            float _Flash;    // set per sprite by DioramaSprite.Flash() when it takes a blow
             float4 _Grid;    // x columns, y rows, z cell width in texels, w cell height (0 = square)
             float4 _Feet;    // xy: feet inside the cell, texels from the left and from the bottom
             float4 _Frame;   // x column, y row (row 0 is the top row of the sheet)
@@ -159,6 +161,10 @@ Shader "BrumaPx/Diorama/PPSprite"
                 }
 
                 col = PP_Atmos(col, i.feetWS + float3(0.0, _LightHeight, 0.0), lat);
+                // hit flash: the body turns bone white (its darker parts a pale grey, so it keeps its shape);
+                // after the fog and the night, so it reads at any hour. The outline stays dark.
+                if (_Flash > 0.5 && c.a >= 0.5)
+                    col = dot(c.rgb, float3(0.3, 0.59, 0.11)) > 0.16 ? PP_Hex(0xE6E2D4) : PP_Hex(0xC4BFB2);
                 return float4(col, 1.0);
             }
             ENDHLSL

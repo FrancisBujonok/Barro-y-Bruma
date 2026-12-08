@@ -29,6 +29,23 @@ namespace BrumaPx.Characters
         static readonly int FrameId = Shader.PropertyToID("_Frame");
         static readonly int WoundId = Shader.PropertyToID("_ZoneWound");
         static readonly int BrumaId = Shader.PropertyToID("_ZoneBruma");
+        static readonly int FlashId = Shader.PropertyToID("_Flash");
+
+        // hit flash: two short white blinks (real time, so a hit stop does not stretch them)
+        const float FlashOn = 0.07f, FlashGap = 0.05f;
+        float _flashStart = -10f;
+
+        /// <summary>Makes the sprite blink bone white twice (call it when the owner takes a blow).</summary>
+        public void Flash() { _flashStart = Time.unscaledTime; }
+
+        bool FlashLit
+        {
+            get
+            {
+                float t = Time.unscaledTime - _flashStart;
+                return (t >= 0f && t < FlashOn) || (t >= FlashOn + FlashGap && t < 2f * FlashOn + FlashGap);
+            }
+        }
 
         static Mesh _quad;
 
@@ -186,6 +203,7 @@ namespace BrumaPx.Characters
             _block.SetVector(FrameId, new Vector4(frame, row, 0f, 0f));
             _block.SetFloatArray(WoundId, _wound);
             _block.SetFloatArray(BrumaId, _bruma);
+            _block.SetFloat(FlashId, FlashLit ? 1f : 0f);
             _renderer.SetPropertyBlock(_block);
         }
 

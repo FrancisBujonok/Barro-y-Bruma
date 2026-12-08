@@ -69,6 +69,7 @@ namespace BrumaPx.Characters
             if (_config.Active.ClipsHaveSheets) _sprite.UseClipSheets();
             if (_equipment != null) _equipment.Changed += Rebuild;
             _armament.Changed += Rebuild;
+            if (_health != null) _health.Damaged += OnDamaged;
             Rebuild();
         }
 
@@ -76,6 +77,12 @@ namespace BrumaPx.Characters
         {
             if (_equipment != null) _equipment.Changed -= Rebuild;
             if (_armament != null) _armament.Changed -= Rebuild;
+            if (_health != null) _health.Damaged -= OnDamaged;
+        }
+
+        void OnDamaged(float amount, Vector2 dir)
+        {
+            if (_sprite != null && amount > 0f) _sprite.Flash();
         }
 
         /// <summary>Works out the stack of layers from what is worn and held.</summary>
@@ -150,7 +157,7 @@ namespace BrumaPx.Characters
             else if (_combat.IsHurt && _sprite.HasClip("hurt" + s))
                 Hold("hurt" + s, _combat.HurtProgress);
             else if (dodging && _sprite.HasClip("roll" + s))
-                Hold("roll" + s, _combat.DodgeProgress);   // the whole roll, getting up included, over the dodge
+                HoldTimed("roll" + s, _combat.DodgeProgress, RollTiming);   // the whole roll, getting up included
             else if (_combat.IsAttacking)
             {
                 string clip = (_combat.IsHeavyAttack ? "heavy" : "light") + (_combat.ComboStep + 1);
@@ -176,6 +183,27 @@ namespace BrumaPx.Characters
             }
             else _sprite.Play(_sprite.HasClip("idle" + s) ? "idle" + s : "idle", 1f, sheathed != _wasSheathed);
             _wasSheathed = sheathed;
+        }
+
+        // Share of the dodge time each frame of the 10-frame roll gets (tools/blender/hero_clips.py roll()):
+        // load, dive, shoulder, two tucked turns, legs opening, squashed landing, skid, rise, settle. The dive and
+        // the turn go fast; the landing and getting up are held, which is what gives the roll its weight.
+        static readonly float[] RollTiming = { 0.7f, 0.7f, 0.6f, 0.55f, 0.55f, 0.65f, 1.25f, 1.1f, 1.0f, 1.2f };
+
+        /// <summary>Like Hold, but each frame lasts its own share of the action (weights, any scale).</summary>
+        void HoldTimed(string clip, float progress, float[] weights)
+        {
+            int n = _sprite.FramesOf(clip);
+            if (weights == null || weights.Length != n) { Hold(clip, progress); return; }
+            float total = 0f;
+            for (int i = 0; i < n; i++) total += weights[i];
+            float at = Mathf.Clamp01(progress) * total, sum = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                sum += weights[i];
+                if (at < sum) { _sprite.Hold(clip, i); return; }
+            }
+            _sprite.Hold(clip, n - 1);
         }
 
         void Hold(string clip, float progress)
