@@ -364,3 +364,256 @@ def start_report(jobs):
 
     bpy.app.timers.register(tick, first_interval=0.1)
     return len(jobs)
+
+
+# ---- production render -------------------------------------------------------------------------------
+
+RENDER_DIR = os.path.join(LAYER_DIR, "render")
+
+
+def start_render(clips, names=None, views=8):
+    """Renders every layer of every frame in the background. Resumable: a frame whose bones file exists is
+    skipped. Writes layers/render/_done.txt at the end (or ERROR and the traceback)."""
+    os.makedirs(RENDER_DIR, exist_ok=True)
+    done = os.path.join(RENDER_DIR, "_done.txt")
+    if os.path.exists(done):
+        os.remove(done)
+    names = names or list(clips.keys())
+    jobs = [(n, d, i) for n in names for d in range(views) for i in range(len(clips[n]))]
+    st = {'jobs': jobs, 'k': 0, 't0': time.time(), 'err': None, 'clips': clips, 'skipped': 0}
+    bpy.app.driver_namespace['LAYER_RENDER'] = st
+
+    def tick():
+        try:
+            while st['k'] < len(jobs):
+                n, d, i = jobs[st['k']]
+                tag = "%s_d%d_f%d" % (n, d, i + 1)
+                st['k'] += 1
+                if os.path.exists(os.path.join(RENDER_DIR, "bones_%s.json" % tag)):
+                    st['skipped'] += 1
+                    continue
+                render_layers_frame(st['clips'][n], i, d, tag, RENDER_DIR)
+                return 0.01
+            with open(done, 'w') as fh:
+                fh.write("%d frames (%d already there) in %.0f s\n" % (len(jobs), st['skipped'], time.time() - st['t0']))
+            return None
+        except Exception:
+            import traceback
+            st['err'] = traceback.format_exc()
+            with open(done, 'w') as fh:
+                fh.write("ERROR\n" + st['err'])
+            return None
+
+    bpy.app.timers.register(tick, first_interval=0.1)
+    return len(jobs)
+
+
+# ---- export for Unity --------------------------------------------------------------------------------
+#
+# Assets/Resources/HeroCapas/
+#   _meta.json                  views, zones, layers (id, item), clips (name, frames, w, h, feetX, feetY, layers)
+#   <layer>/<clip>.bytes        PNG, one cell per frame (columns) and view (rows), top row first:
+#                               R = top colour + 1 (0 = nothing), G = covered sub-pixels, B = sub-pixels of the top
+#                               colour, A = sub-pixels of the base's top colour this layer hides (0 for the base)
+#   <layer>/<clip>_prof.bytes   PNG, depth of the optional layers: R = high byte, G = low byte (65535 = nothing)
+#   base/<clip>_zonas.bytes     PNG, body zones of the base (same format as the old _zonas sheets)
+# Every layer of a clip shares the same crop, so the cells line up.
+
+UNITY_LAYERS = os.path.join(ROOT, r"Assets\Resources\HeroCapas")
+REF_DIR = os.path.join(LAYER_DIR, "_ref")
+ITEM = {'base': '', 'espada': 'arma_ligera', 'vaina': 'arma_ligera'}
+DEPTH_MIN, DEPTH_SPAN = -4.0, 8.0          # metres along the camera mapped to 0..65534
+SUB = 16                                   # sub-pixels per final pixel (4 x 4)
+
+
+def quant_depth(d):
+    q = np.round((d - DEPTH_MIN) / DEPTH_SPAN * 65534.0)
+    q = np.clip(q, 0, 65534).astype(np.int64)
+    return np.where(np.isfinite(d), q, 65535)
+
+
+def compose_packed(layers):
+    """The exact stacking Unity does, in integers. layers: list of (id, data HxWx4 uint8, depth HxW int or None),
+    the base first. Returns (colour index HxW, -1 = empty; owner HxW, index into layers, -1 = empty)."""
+    H, W = layers[0][1].shape[:2]
+    base = layers[0]
+    opt = layers[1:]
+    # optional layers sort by depth (nearest first, stable on ties); the base always goes last
+    if opt:
+        Dq = np.stack([o[2] for o in opt])                             # O,H,W
+        order = np.argsort(Dq, axis=0, kind='stable') + 1
+    else:
+        order = np.zeros((0, H, W), np.int64)
+    order = np.concatenate([order, np.zeros((1, H, W), np.int64)], 0)  # L,H,W (0 = base)
+    L = order.shape[0]
+    Dn = np.int64(SUB) ** L
+    top = np.stack([l[1][..., 0].astype(np.int64) - 1 for l in layers])
+    cov = np.stack([l[1][..., 1].astype(np.int64) for l in layers])
+    cnt = np.stack([l[1][..., 2].astype(np.int64) for l in layers])
+    hid = sum(l[1][..., 3].astype(np.int64) for l in opt) if opt else np.zeros((H, W), np.int64)
+    left = np.full((H, W), Dn, np.int64)
+    covered = np.zeros((H, W), np.int64)
+    best = np.zeros((H, W), np.int64)
+    col = np.full((H, W), -1, np.int64)
+    owner = np.full((H, W), -1, np.int64)
+    for r in range(L):
+        k = order[r]
+        t = np.take_along_axis(top, k[None], 0)[0]
+        c = np.take_along_axis(cov, k[None], 0)[0]
+        n = np.take_along_axis(cnt, k[None], 0)[0]
+        score = np.where(k == 0, np.maximum(n - hid, 0) * Dn, n * left)
+        m = (t >= 0) & (score > best)
+        best[m] = score[m]
+        col[m] = t[m]
+        owner[m] = k[m]
+        covered += c * left
+        left = left * (SUB - c) // SUB
+    empty = covered * 2 < SUB * Dn
+    col[empty] = -1
+    owner[empty] = -1
+    col = clean_isolated(col)
+    owner[col < 0] = -1
+    return col, owner
+
+
+def start_export(clips, names=None, layers=None, views=8):
+    """Builds the Unity files from layers/render, one view of one clip per tick. Also writes, for each clip,
+    the stacked picture of all these layers (layers/_ref/<clip>.png and <clip>_zonas.png) to check Unity
+    against, bit for bit. Writes HeroCapas/_meta.json and layers/_ref/_done.txt at the end."""
+    names = names or list(clips.keys())
+    layers = layers or layer_names()
+    os.makedirs(REF_DIR, exist_ok=True)
+    done = os.path.join(REF_DIR, "_done.txt")
+    if os.path.exists(done):
+        os.remove(done)
+    fwd = cam_forward()
+    st = {'q': [(n, d) for n in names for d in range(views)], 'k': 0, 'cells': {}, 'meta': [], 'err': None,
+          't0': time.time()}
+    bpy.app.driver_namespace['LAYER_EXPORT'] = st
+
+    def load_view(n, d):
+        for i in range(len(clips[n])):
+            tag = "%s_d%d_f%d" % (n, d, i + 1)
+            base_a = px_load(os.path.join(RENDER_DIR, "%s__base.png" % tag))
+            base_pos = px_load(os.path.join(RENDER_DIR, "pos_%s__base.png" % tag))
+            base_idx = palette_index_hi(base_a)
+            with open(os.path.join(RENDER_DIR, "bones_%s.json" % tag)) as fh:
+                bones = json.load(fh)
+            for L in layers:
+                p = os.path.join(RENDER_DIR, "%s__%s.png" % (tag, L))
+                if L == 'base':
+                    a, pos = base_a, base_pos
+                elif os.path.exists(p):
+                    a, pos = px_load(p), px_load(os.path.join(RENDER_DIR, "pos_%s__%s.png" % (tag, L)))
+                else:
+                    continue
+                top, cover, count, depth = layer_cells(a, pos, fwd)
+                data = np.zeros(top.shape + (4,), np.uint8)
+                data[..., 0] = top + 1
+                data[..., 1] = cover
+                data[..., 2] = count
+                if L != 'base':
+                    btop = st['cells'][(n, d, i, 'base')][0][..., 0].astype(np.int64) - 1
+                    data[..., 3] = base_hidden(a, base_idx, btop)
+                    dq = quant_depth(np.where(cover > 0, depth, np.inf))
+                else:
+                    dq = None
+                    z = zones_np(base_pos, bones)
+                    z[cover == 0] = 0
+                    st['cells'][(n, d, i, 'zones')] = z
+                st['cells'][(n, d, i, L)] = (data, dq)
+
+    def finish_clip(n):
+        nf = len(clips[n])
+        present = [L for L in layers if any((n, d, i, L) in st['cells'] for d in range(views) for i in range(nf))]
+        x0, y0, x1, y1 = CELL, CELL, 0, 0
+        for key, val in st['cells'].items():
+            if key[0] != n or key[3] == 'zones':
+                continue
+            ys, xs = np.nonzero(val[0][..., 1])
+            if len(xs):
+                x0, x1 = min(x0, xs.min()), max(x1, xs.max() + 1)
+                y0, y1 = min(y0, ys.min()), max(y1, ys.max() + 1)
+        # room for the outline (1) and one empty pixel (1) on every side
+        x0, y0 = max(0, x0 - 2), max(0, y0 - 2)
+        x1, y1 = min(CELL, x1 + 2), min(CELL, y1 + 2)
+        w, h = int(x1 - x0), int(y1 - y0)
+        sheets = {L: np.zeros((views * h, nf * w, 4), np.uint8) for L in present}
+        depths = {L: np.full((views * h, nf * w), 65535, np.int64) for L in present if L != 'base'}
+        zs = np.zeros((views * h, nf * w, 4), np.uint8)
+        for d in range(views):
+            for i in range(nf):
+                ys, xs = slice(d * h, (d + 1) * h), slice(i * w, (i + 1) * w)
+                for L in present:
+                    v = st['cells'].get((n, d, i, L))
+                    if v is None:
+                        continue
+                    sheets[L][ys, xs] = v[0][y0:y1, x0:x1]
+                    if L != 'base':
+                        depths[L][ys, xs] = v[1][y0:y1, x0:x1]
+                zs[ys, xs] = st['cells'][(n, d, i, 'zones')][y0:y1, x0:x1]
+        for L in present:
+            os.makedirs(os.path.join(UNITY_LAYERS, L), exist_ok=True)
+            save_bytes(sheets[L], os.path.join(UNITY_LAYERS, L, n + ".bytes"))
+            if L != 'base':
+                dd = np.zeros((views * h, nf * w, 4), np.uint8)
+                dd[..., 0] = depths[L] >> 8
+                dd[..., 1] = depths[L] & 255
+                dd[..., 3] = 255
+                save_bytes(dd, os.path.join(UNITY_LAYERS, L, n + "_prof.bytes"))
+        save_bytes(zs, os.path.join(UNITY_LAYERS, 'base', n + "_zonas.bytes"))
+        # reference: everything stacked
+        col, owner = compose_packed([(L, sheets[L], depths.get(L)) for L in present])
+        img = outline(col.astype(np.int32))
+        px_save(img, os.path.join(REF_DIR, n + ".png"))
+        zr = zs.copy()
+        zr[(owner != 0)] = 0
+        px_save(zr, os.path.join(REF_DIR, n + "_zonas.png"))
+        st['meta'].append({'name': n, 'frames': nf, 'w': w, 'h': h, 'feetX': int(FEET[0] - x0),
+                           'feetY': int(FEET[1] - (CELL - y1)), 'layers': present})
+        for key in [k for k in st['cells'] if k[0] == n]:
+            del st['cells'][key]
+
+    def tick():
+        try:
+            if st['k'] >= len(st['q']):
+                # exporting only some clips keeps the others (and their layers) in _meta.json
+                old, clips_out, layer_ids = os.path.join(UNITY_LAYERS, "_meta.json"), list(st['meta']), list(layers)
+                if os.path.exists(old):
+                    with open(old) as fh:
+                        prev = json.load(fh)
+                    mine = set(c['name'] for c in clips_out)
+                    clips_out = [c for c in prev.get('clips', []) if c['name'] not in mine] + clips_out
+                    for l in prev.get('layers', []):
+                        if l['id'] not in layer_ids:
+                            layer_ids.append(l['id'])
+                meta = {'views': views, 'zones': ZONE_IDS, 'depthMin': DEPTH_MIN, 'depthSpan': DEPTH_SPAN,
+                        'layers': [{'id': L, 'item': ITEM.get(L, L)} for L in layer_ids], 'clips': clips_out}
+                with open(os.path.join(UNITY_LAYERS, "_meta.json"), 'w') as fh:
+                    json.dump(meta, fh, indent=1)
+                with open(done, 'w') as fh:
+                    fh.write("%d clips in %.0f s\n" % (len(st['meta']), time.time() - st['t0']))
+                return None
+            n, d = st['q'][st['k']]
+            load_view(n, d)
+            st['k'] += 1
+            if d == views - 1:
+                finish_clip(n)
+            return 0.01
+        except Exception:
+            import traceback
+            st['err'] = traceback.format_exc()
+            with open(done, 'w') as fh:
+                fh.write("ERROR\n" + st['err'])
+            return None
+
+    bpy.app.timers.register(tick, first_interval=0.1)
+    return len(st['q'])
+
+
+def save_bytes(arr, path):
+    """Writes a PNG under a .bytes name (Unity imports it as raw data, not as a texture)."""
+    tmp = os.path.join(LAYER_DIR, "_tmp_save.png")      # outside Assets, so Unity never imports it
+    os.makedirs(LAYER_DIR, exist_ok=True)
+    px_save(arr, tmp)
+    os.replace(tmp, path)
