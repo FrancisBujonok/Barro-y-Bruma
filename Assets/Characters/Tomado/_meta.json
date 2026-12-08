@@ -5,18 +5,18 @@
    "name": "idle",
    "frames": 4,
    "dirs": 8,
-   "w": 26,
-   "h": 52,
-   "feetX": 13,
+   "w": 28,
+   "h": 50,
+   "feetX": 14,
    "feetY": 4
   },
   {
    "name": "walk",
    "frames": 8,
    "dirs": 8,
-   "w": 27,
-   "h": 53,
-   "feetX": 13,
+   "w": 28,
+   "h": 51,
+   "feetX": 14,
    "feetY": 5
   },
   {
@@ -33,9 +33,9 @@
    "frames": 6,
    "dirs": 8,
    "w": 110,
-   "h": 77,
+   "h": 75,
    "feetX": 55,
-   "feetY": 29
+   "feetY": 28
   }
  ]
 }

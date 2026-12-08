@@ -265,5 +265,22 @@ def dog_clips():
     return c
 
 
+# Seen straight from the front or the back (views 0 and 4) a dog is only its chest or its rump: it read as a
+# column. Those two views are rendered turned a little (a sprite cheat), so the flank and the length show.
+CHEAT = {0: 38, 4: -38}
+
+
 def tweak(g):
     g['CLIPS'] = dog_clips()
+    base = g.get('apply_straight', g['apply'])
+    g['apply_straight'] = base
+
+    def apply(state, d=0):
+        D = base(state, d)
+        turn = CHEAT.get(d % 8, 0)
+        if turn:
+            rig = g['RIG']
+            rig.matrix_world = Matrix.Rotation(math.radians(turn), 4, 'Z') @ rig.matrix_world
+            bpy.context.view_layer.update()
+        return D
+    g['apply'] = apply

@@ -6,7 +6,7 @@
    "frames": 4,
    "dirs": 8,
    "w": 40,
-   "h": 37,
+   "h": 36,
    "feetX": 20,
    "feetY": 7
   },
@@ -15,16 +15,16 @@
    "frames": 8,
    "dirs": 8,
    "w": 40,
-   "h": 39,
+   "h": 37,
    "feetX": 20,
-   "feetY": 8
+   "feetY": 7
   },
   {
    "name": "attack",
    "frames": 8,
    "dirs": 8,
    "w": 62,
-   "h": 49,
+   "h": 47,
    "feetX": 31,
    "feetY": 9
   },
@@ -33,7 +33,7 @@
    "frames": 6,
    "dirs": 8,
    "w": 54,
-   "h": 48,
+   "h": 46,
    "feetX": 27,
    "feetY": 14
   }

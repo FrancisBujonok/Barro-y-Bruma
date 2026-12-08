@@ -13,7 +13,7 @@ def mats():
     pm('T_Piel', ['3d332b', '7a6650', 'b08a6a', 'd2ac88'])
     pm('T_Boca', ['141210', '141210', '2a2420', '2a2420'])
     pm('T_Brillo', ['2c2738', '5b5170', '5b5170', 'c4bfb2'])
-    pm('T_Hilo', ['5b5170', '5b5170', '5b5170', 'c4bfb2'])
+    pm('T_Hilo', ['2c2738', '5b5170', '5b5170', '5b5170'])   # all Bruma violet: lit, they read white
     pm('T_Camisa', ['2a2420', '6e6c66', '9a968c', 'c4bfb2'])
     pm('T_Chaleco', ['141210', '2a2420', '3d332b', '594a3c'])
     pm('T_Calzas', ['141210', '2a2420', '2f3436', '4f5a5c'])
@@ -56,20 +56,25 @@ def build_head(seed=91):
     bm = bmesh.new()
     ellipsoid(bm, (0, -0.104, 1.518), (0.022, 0.014, 0.026), 6, 5)
     to_bone(new_obj('T_BrilloBoca', bm, 'T_Brillo', parent_rig=True), 'head')
-    # violet threads out of both eyes: thick enough to survive the pixels, drifting down and out
+    # violet threads out of both eyes (2026-12-08: they read too little from the front). From the sprite camera a
+    # thread pointing forward shortens to a dot, so now they fall: one down the cheek to the collar, one hanging
+    # in front of the chest, one out to the side. Longer and thicker, so each survives as a 1 px line.
     bm = bmesh.new()
     for s in (-1, 1):
         eye = Vector((0.036 * s, -0.12, 1.577))
-        for k in range(3):
-            # mostly forward and out, so the top-down camera sees them crossing the face and leaving it
-            d = Vector((s * rnd.uniform(0.25, 0.8), -rnd.uniform(0.7, 1.0), rnd.uniform(-0.25, 0.15))).normalized()
+        for start, steps, reach in (((s * 0.55, -0.45, -0.70), 9, 0.046),     # down the cheek
+                                    ((s * 0.15, -0.85, -0.50), 10, 0.048),    # out and down in front of the chest
+                                    ((s * 1.00, -0.25, -0.05), 7, 0.045)):    # out to the side
+            d = Vector(start).normalized()
             pts = [eye]
             p = eye.copy()
-            for j in range(6):
-                d = (d + Vector((s * rnd.uniform(0.0, 0.25), rnd.uniform(-0.15, 0.1), rnd.uniform(-0.12, 0.08)))).normalized()
-                p = p + d * rnd.uniform(0.04, 0.055)
+            for j in range(steps):
+                # gravity bends them down a little more at each step, with a small drift
+                d = (d + Vector((s * rnd.uniform(-0.05, 0.12), rnd.uniform(-0.06, 0.06), -0.16))).normalized()
+                p = p + d * reach * rnd.uniform(0.9, 1.1)
                 pts.append(p.copy())
-            tube(bm, pts, [0.017, 0.016, 0.014, 0.012, 0.009, 0.006, 0.004], 4)
+            radii = [0.021 - 0.0015 * j for j in range(len(pts))]
+            tube(bm, pts, [max(0.006, r) for r in radii], 4)
     to_bone(new_obj('T_Hilos', bm, 'T_Hilo', parent_rig=True), 'head')
     # short dark hair
     bm = bmesh.new()
