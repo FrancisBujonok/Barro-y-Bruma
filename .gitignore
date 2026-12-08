@@ -183,6 +183,7 @@ $RECYCLE.BIN/
 # Los renders a 4x son intermedios: se regeneran desde los .blend y pesan cientos de MB.
 /art_src/**/render/
 /art_src/**/render8/
+/art_src/**/layers/
 *.blend1
 
 # === Temporales de herramientas ===
