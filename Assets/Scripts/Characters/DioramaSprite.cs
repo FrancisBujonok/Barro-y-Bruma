@@ -59,6 +59,14 @@ namespace BrumaPx.Characters
         readonly float[] _wound = new float[MaxZones];
         readonly float[] _bruma = new float[MaxZones];
 
+        // Sheets made at run time for some clips (the layered hero): they win over the clip's own sheet.
+        Texture[] _clipSheet, _clipZones;
+        Vector2Int[] _clipSize;
+        Vector2[] _clipFeet;
+
+        /// <summary>Called with the clip index when a clip is about to be drawn and has no run-time sheet yet.</summary>
+        public System.Action<int> clipSheetMissing;
+
         public string ClipName { get { return _clip >= 0 && set != null ? set.clips[_clip].name : string.Empty; } }
         /// <summary>Frame of the clip shown last (the footsteps follow it).</summary>
         public int CurrentFrame { get; private set; }
@@ -148,6 +156,49 @@ namespace BrumaPx.Characters
             ApplyMaterials();
         }
 
+        /// <summary>Gives a clip a sheet made at run time (with its zones, cell size and feet).</summary>
+        public void SetClipSheet(int clipIndex, Texture sheet, Texture zones, Vector2Int size, Vector2 feet)
+        {
+            if (set == null || clipIndex < 0 || clipIndex >= set.clips.Count) return;
+            int n = set.clips.Count;
+            if (_clipSheet == null || _clipSheet.Length != n)
+            {
+                _clipSheet = new Texture[n];
+                _clipZones = new Texture[n];
+                _clipSize = new Vector2Int[n];
+                _clipFeet = new Vector2[n];
+            }
+            _clipSheet[clipIndex] = sheet;
+            _clipZones[clipIndex] = zones;
+            _clipSize[clipIndex] = size;
+            _clipFeet[clipIndex] = feet;
+        }
+
+        /// <summary>Forgets every run-time sheet (they belong to whoever made them, who destroys them).</summary>
+        public void ClearClipSheets()
+        {
+            if (_clipSheet == null) return;
+            System.Array.Clear(_clipSheet, 0, _clipSheet.Length);
+            System.Array.Clear(_clipZones, 0, _clipZones.Length);
+        }
+
+        /// <summary>Forgets the run-time sheet of one clip (it goes back to its own sheet).</summary>
+        public void ClearClipSheet(int clipIndex)
+        {
+            if (_clipSheet == null || clipIndex < 0 || clipIndex >= _clipSheet.Length) return;
+            _clipSheet[clipIndex] = null;
+            _clipZones[clipIndex] = null;
+        }
+
+        /// <summary>True when the clip has a run-time sheet.</summary>
+        public bool HasClipSheet(int clipIndex)
+        {
+            return set != null && _clipSheet != null && _clipSheet.Length == set.clips.Count && clipIndex >= 0 &&
+                   clipIndex < _clipSheet.Length && _clipSheet[clipIndex] != null;
+        }
+
+        public int ClipIndexOf(string clipName) { return set != null ? set.ClipIndex(clipName) : -1; }
+
         /// <summary>Wound per zone: 0 none, 1 open, 2 cleaned, 3 bandaged. Bruma per zone: 0 to 1.</summary>
         public void SetZone(int zoneNumber, float wound, float bruma01)
         {
@@ -170,7 +221,13 @@ namespace BrumaPx.Characters
             if (_clip < 0) return;
 
             var clip = set.clips[_clip];
-            bool own = clip.sheet != null;
+            if (clipSheetMissing != null && !HasClipSheet(_clip)) clipSheetMissing(_clip);
+            bool runtime = HasClipSheet(_clip);
+            Texture sheet = runtime ? _clipSheet[_clip] : clip.sheet;
+            Texture zones = runtime ? _clipZones[_clip] : clip.zoneSheet;
+            Vector2Int size = runtime ? _clipSize[_clip] : clip.size;
+            Vector2 feet = runtime ? _clipFeet[_clip] : clip.feet;
+            bool own = sheet != null;
             if (!own && _texture == null) return;
             int frame;
             if (_held >= 0) frame = _held;
@@ -188,10 +245,10 @@ namespace BrumaPx.Characters
             _renderer.GetPropertyBlock(_block);
             if (own)
             {
-                _block.SetTexture(MainTexId, clip.sheet);
-                _block.SetTexture(ZoneTexId, clip.zoneSheet != null ? clip.zoneSheet : Texture2D.blackTexture);
-                _block.SetVector(GridId, new Vector4(clip.frames, views, clip.size.x, clip.size.y));
-                _block.SetVector(FeetId, new Vector4(clip.feet.x, clip.feet.y, 0f, 0f));
+                _block.SetTexture(MainTexId, sheet);
+                _block.SetTexture(ZoneTexId, zones != null ? zones : Texture2D.blackTexture);
+                _block.SetVector(GridId, new Vector4(clip.frames, views, size.x, size.y));
+                _block.SetVector(FeetId, new Vector4(feet.x, feet.y, 0f, 0f));
             }
             else
             {

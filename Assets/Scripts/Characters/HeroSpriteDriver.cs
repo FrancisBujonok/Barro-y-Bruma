@@ -29,6 +29,17 @@ namespace BrumaPx.Characters
         bool _wasSheathed;
         readonly List<CharacterLayerSet.Layer> _layers = new List<CharacterLayerSet.Layer>();
 
+        // Layered Blender hero: one stacked sheet per clip for what he wears, made when first needed.
+        HeroLayerStack _stack;
+        string _gearKey;
+        Coroutine _warm;
+        readonly List<string> _items = new List<string>();
+        readonly List<string> _wanted = new List<string>();
+        readonly List<string> _wearing = new List<string>();
+        readonly Dictionary<string, HeroLayerStack.Result> _stacked = new Dictionary<string, HeroLayerStack.Result>();
+        readonly List<HeroLayerStack.Result> _retired = new List<HeroLayerStack.Result>();   // previous gear, still on screen
+        readonly HashSet<int> _noLayers = new HashSet<int>();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
@@ -66,7 +77,12 @@ namespace BrumaPx.Characters
             _zoneBodyIndex = new int[ids.Length];
             for (int i = 0; i < ids.Length; i++) _zoneBodyIndex[i] = _body != null ? _body.IndexOf(ids[i]) : -1;
 
-            if (_config.Active.ClipsHaveSheets) _sprite.UseClipSheets();
+            if (_config.Active.ClipsHaveSheets)
+            {
+                _sprite.UseClipSheets();
+                if (_config.layeredHero) _stack = HeroLayerStack.Load(_config.layerFolder);
+                if (_stack != null) _sprite.clipSheetMissing = StackClip;
+            }
             if (_equipment != null) _equipment.Changed += Rebuild;
             _armament.Changed += Rebuild;
             if (_health != null) _health.Damaged += OnDamaged;
@@ -78,6 +94,7 @@ namespace BrumaPx.Characters
             if (_equipment != null) _equipment.Changed -= Rebuild;
             if (_armament != null) _armament.Changed -= Rebuild;
             if (_health != null) _health.Damaged -= OnDamaged;
+            ForgetStacks();
         }
 
         void OnDamaged(float amount, Vector2 dir)
@@ -90,7 +107,11 @@ namespace BrumaPx.Characters
         {
             if (_sprite == null) return;
             var set = _config.Active;
-            if (set.ClipsHaveSheets) return;   // the Blender hero: one picture per clip, no layers to stack
+            if (set.ClipsHaveSheets)           // the Blender hero: whole sheets, or layers stacked per clip
+            {
+                if (_stack != null) RebuildStacks();
+                return;
+            }
             _layers.Clear();
 
             bool headgear = _equipment != null && _equipment.Worn(ArmorSlot.Cabeza) != null;
@@ -110,6 +131,119 @@ namespace BrumaPx.Characters
             if (_armament.Weapon != null) set.CollectFor(_armament.Weapon.Id, _layers);
             if (_armament.Shield != null) set.CollectFor(_armament.Shield.Id, _layers);
             _sprite.SetLayers(_layers);
+        }
+
+        // ---- layered Blender hero -------------------------------------------------------------------------
+
+        /// <summary>What is worn changed: works out the layers and, if they are new, drops the old sheets.</summary>
+        void RebuildStacks()
+        {
+            _items.Clear();
+            if (_armament.Weapon != null) _items.Add(_armament.Weapon.Id);
+            if (_armament.Shield != null) _items.Add(_armament.Shield.Id);
+            if (_equipment != null)
+                for (int s = 0; s < ArmorSlotInfo.Count; s++)
+                {
+                    ArmorDef piece = _equipment.Worn((ArmorSlot)s);
+                    if (piece != null) _items.Add(piece.Id);
+                }
+            _stack.LayersFor(_items, _wanted);
+            string key = string.Join("|", _wanted);
+            if (key == _gearKey) return;
+            // The sheets of the old gear stay on screen until the new ones replace them, clip by clip.
+            if (_warm != null) { StopCoroutine(_warm); _warm = null; }
+            _retired.AddRange(_stacked.Values);
+            _stacked.Clear();
+            _noLayers.Clear();
+            _gearKey = key;
+            _wearing.Clear();
+            _wearing.AddRange(_wanted);
+            _warm = StartCoroutine(WarmUp());
+        }
+
+        // Stacks the other clips in the background: the files are read here, the vote runs on a worker thread
+        // (it is most of the work) and the textures are made back here, so changing gear never stalls the game.
+        System.Collections.IEnumerator WarmUp()
+        {
+            var clips = _sprite.set.clips;
+            int first = Mathf.Max(0, _sprite.ClipIndexOf(_sprite.ClipName));   // the clip on screen goes first
+            var done = new bool[clips.Count];
+            for (int n = 0; n < clips.Count; n++)
+            {
+                int i = (first + n) % clips.Count;
+                if (n > 0) yield return null;
+                if (done[i] || _noLayers.Contains(i)) continue;
+                done[i] = true;
+                string source = SourceOf(clips[i]);
+                if (source == null) { _noLayers.Add(i); continue; }
+                if (!_stacked.ContainsKey(source))
+                {
+                    var job = _stack.Prepare(source, _wearing);
+                    if (job == null) { Accept(i, source, null); continue; }
+                    var task = System.Threading.Tasks.Task.Run(() => HeroLayerStack.Vote(job));
+                    while (!task.IsCompleted) yield return null;
+                    if (task.IsFaulted) Debug.LogException(task.Exception);
+                    if (_stacked.ContainsKey(source)) { Accept(i, source, _stacked[source]); continue; }   // made meanwhile
+                    Accept(i, source, task.IsFaulted ? null : HeroLayerStack.Finish(job));
+                }
+                else Accept(i, source, _stacked[source]);
+            }
+            // Every clip now shows the new gear (or its whole sheet): the old sheets can go.
+            foreach (var r in _retired) r.Destroy();
+            _retired.Clear();
+            _warm = null;
+        }
+
+        /// <summary>The sprite is about to draw a clip with no stacked sheet. Only a clip with nothing else to show
+        /// (no whole sheet) is stacked at once; the others keep their whole sheet until the warm-up gets there.</summary>
+        void StackClip(int index)
+        {
+            if (_stack == null || _gearKey == null || _noLayers.Contains(index)) return;
+            if (_sprite.set.clips[index].sheet != null) return;
+            string source = SourceOf(_sprite.set.clips[index]);
+            if (source == null) { _noLayers.Add(index); return; }
+            HeroLayerStack.Result r;
+            if (!_stacked.TryGetValue(source, out r)) r = _stack.Compose(source, _wearing);
+            Accept(index, source, r);
+        }
+
+        // Checks a stacked sheet against the clip and hands it to the sprite; a bad one leaves the whole sheet.
+        void Accept(int index, string source, HeroLayerStack.Result r)
+        {
+            var clip = _sprite.set.clips[index];
+            if (r == null || r.sheet == null || r.sheet.width != r.size.x * clip.frames ||
+                r.sheet.height != r.size.y * Mathf.Max(1, clip.directions))
+            {
+                Debug.LogWarning("Héroe por capas: no se pudo armar '" + source + "'; queda la hoja entera.");
+                if (r != null && !_stacked.ContainsValue(r)) r.Destroy();
+                _noLayers.Add(index);
+                _sprite.ClearClipSheet(index);    // never leave it on a sheet of the old gear
+                return;
+            }
+            _stacked[source] = r;
+            _sprite.SetClipSheet(index, r.sheet, r.zones, r.size, r.feet);
+        }
+
+        // The layered clip a clip draws from: its own name, or for a reversed clip (draw) the clip with its sheet.
+        string SourceOf(CharacterLayerSet.Clip clip)
+        {
+            if (_stack.HasClip(clip.name)) return clip.name;
+            if (!clip.reverse || clip.sheet == null) return null;
+            foreach (var other in _sprite.set.clips)
+                if (!other.reverse && other.sheet == clip.sheet && _stack.HasClip(other.name)) return other.name;
+            return null;
+        }
+
+        void ForgetStacks()
+        {
+            if (_warm != null) { StopCoroutine(_warm); _warm = null; }
+            if (_sprite != null) _sprite.ClearClipSheets();
+            foreach (var r in _stacked.Values) r.Destroy();
+            _stacked.Clear();
+            foreach (var r in _retired) r.Destroy();
+            _retired.Clear();
+            _noLayers.Clear();
+            _gearKey = null;
         }
 
         void Update()
