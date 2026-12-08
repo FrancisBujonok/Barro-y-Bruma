@@ -1,0 +1,318 @@
+{
+ "views": 8,
+ "zones": [
+  "cabeza",
+  "torso",
+  "hombro.d",
+  "hombro.i",
+  "brazo.d",
+  "brazo.i",
+  "antebrazo.d",
+  "antebrazo.i",
+  "muslo.d",
+  "muslo.i",
+  "rodilla.d",
+  "rodilla.i",
+  "pantorrilla.d",
+  "pantorrilla.i"
+ ],
+ "depthMin": -4.0,
+ "depthSpan": 8.0,
+ "layers": [
+  {
+   "id": "base",
+   "item": ""
+  },
+  {
+   "id": "espada",
+   "item": "arma_ligera"
+  },
+  {
+   "id": "vaina",
+   "item": "arma_ligera"
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "frames": 4,
+   "w": 54,
+   "h": 52,
+   "feetX": 27,
+   "feetY": 6,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "walk",
+   "frames": 8,
+   "w": 57,
+   "h": 53,
+   "feetX": 29,
+   "feetY": 7,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "sprint",
+   "frames": 6,
+   "w": 58,
+   "h": 53,
+   "feetX": 29,
+   "feetY": 6,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "roll",
+   "frames": 10,
+   "w": 78,
+   "h": 77,
+   "feetX": 39,
+   "feetY": 26,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "hurt",
+   "frames": 3,
+   "w": 56,
+   "h": 54,
+   "feetX": 28,
+   "feetY": 6,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "death",
+   "frames": 6,
+   "w": 116,
+   "h": 85,
+   "feetX": 58,
+   "feetY": 36,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "idle_s",
+   "frames": 4,
+   "w": 30,
+   "h": 51,
+   "feetX": 15,
+   "feetY": 5,
+   "layers": [
+    "base",
+    "vaina"
+   ]
+  },
+  {
+   "name": "walk_s",
+   "frames": 8,
+   "w": 38,
+   "h": 53,
+   "feetX": 19,
+   "feetY": 7,
+   "layers": [
+    "base",
+    "vaina"
+   ]
+  },
+  {
+   "name": "sprint_s",
+   "frames": 6,
+   "w": 56,
+   "h": 53,
+   "feetX": 28,
+   "feetY": 6,
+   "layers": [
+    "base",
+    "vaina"
+   ]
+  },
+  {
+   "name": "roll_s",
+   "frames": 10,
+   "w": 78,
+   "h": 77,
+   "feetX": 39,
+   "feetY": 26,
+   "layers": [
+    "base",
+    "vaina"
+   ]
+  },
+  {
+   "name": "hurt_s",
+   "frames": 3,
+   "w": 38,
+   "h": 54,
+   "feetX": 19,
+   "feetY": 6,
+   "layers": [
+    "base",
+    "vaina"
+   ]
+  },
+  {
+   "name": "sheathe",
+   "frames": 6,
+   "w": 54,
+   "h": 53,
+   "feetX": 27,
+   "feetY": 6,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "light1",
+   "frames": 5,
+   "w": 80,
+   "h": 60,
+   "feetX": 40,
+   "feetY": 7,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "light2",
+   "frames": 5,
+   "w": 77,
+   "h": 76,
+   "feetX": 38,
+   "feetY": 8,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "light3",
+   "frames": 6,
+   "w": 90,
+   "h": 61,
+   "feetX": 45,
+   "feetY": 8,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "heavy1",
+   "frames": 6,
+   "w": 80,
+   "h": 79,
+   "feetX": 40,
+   "feetY": 11,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "heavy2",
+   "frames": 6,
+   "w": 88,
+   "h": 71,
+   "feetX": 44,
+   "feetY": 8,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "heavy3",
+   "frames": 8,
+   "w": 80,
+   "h": 94,
+   "feetX": 40,
+   "feetY": 20,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "guard",
+   "frames": 3,
+   "w": 56,
+   "h": 67,
+   "feetX": 28,
+   "feetY": 7,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "guard_walk",
+   "frames": 8,
+   "w": 42,
+   "h": 66,
+   "feetX": 21,
+   "feetY": 6,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "block",
+   "frames": 3,
+   "w": 42,
+   "h": 67,
+   "feetX": 21,
+   "feetY": 7,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  },
+  {
+   "name": "parry",
+   "frames": 5,
+   "w": 86,
+   "h": 67,
+   "feetX": 43,
+   "feetY": 7,
+   "layers": [
+    "base",
+    "espada",
+    "vaina"
+   ]
+  }
+ ]
+}
