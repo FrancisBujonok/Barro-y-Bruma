@@ -73,18 +73,6 @@ MonoBehaviour:
     reverse: 0
     hitFrom: 0
     hitTo: 0
-  - name: roll
-    frames: 7
-    directions: 8
-    fps: 8
-    loop: 0
-    sheet: {fileID: 2800000, guid: 7e696bf6689e6d34883f7782b9e2985b, type: 3}
-    size: {x: 54, y: 60}
-    feet: {x: 27, y: 14}
-    zoneSheet: {fileID: 2800000, guid: 4358cf666c86b084ea6a35fcfff91171, type: 3}
-    reverse: 0
-    hitFrom: 0
-    hitTo: 0
   - name: hurt
     frames: 3
     directions: 8
@@ -145,18 +133,6 @@ MonoBehaviour:
     reverse: 0
     hitFrom: 0
     hitTo: 0
-  - name: roll_s
-    frames: 7
-    directions: 8
-    fps: 8
-    loop: 0
-    sheet: {fileID: 2800000, guid: 1c0f36dd5c5bf8846aa7d4eb57b61066, type: 3}
-    size: {x: 54, y: 59}
-    feet: {x: 27, y: 13}
-    zoneSheet: {fileID: 2800000, guid: 0a802955ff3c7094ca46a0a1ed7588f0, type: 3}
-    reverse: 0
-    hitFrom: 0
-    hitTo: 0
   - name: hurt_s
     frames: 3
     directions: 8
@@ -204,18 +180,6 @@ MonoBehaviour:
     zoneSheet: {fileID: 2800000, guid: 622ff30177fed274e8a1fe15d290d70e, type: 3}
     reverse: 0
     hitFrom: 2
-    hitTo: 4
-  - name: light3
-    frames: 6
-    directions: 8
-    fps: 10
-    loop: 0
-    sheet: {fileID: 2800000, guid: 37f9f2797b5a74b43bb713f2575c2c3b, type: 3}
-    size: {x: 86, y: 59}
-    feet: {x: 43, y: 7}
-    zoneSheet: {fileID: 2800000, guid: 26bd0bd68befe1e4ea691dec816342b4, type: 3}
-    reverse: 0
-    hitFrom: 3
     hitTo: 4
   - name: heavy1
     frames: 6
@@ -301,6 +265,42 @@ MonoBehaviour:
     reverse: 0
     hitFrom: 2
     hitTo: 3
+  - name: roll
+    frames: 10
+    directions: 8
+    fps: 8
+    loop: 0
+    sheet: {fileID: 2800000, guid: 7e696bf6689e6d34883f7782b9e2985b, type: 3}
+    size: {x: 78, y: 77}
+    feet: {x: 39, y: 26}
+    zoneSheet: {fileID: 2800000, guid: 4358cf666c86b084ea6a35fcfff91171, type: 3}
+    reverse: 0
+    hitFrom: 0
+    hitTo: 0
+  - name: roll_s
+    frames: 10
+    directions: 8
+    fps: 8
+    loop: 0
+    sheet: {fileID: 2800000, guid: 1c0f36dd5c5bf8846aa7d4eb57b61066, type: 3}
+    size: {x: 78, y: 77}
+    feet: {x: 39, y: 26}
+    zoneSheet: {fileID: 2800000, guid: 0a802955ff3c7094ca46a0a1ed7588f0, type: 3}
+    reverse: 0
+    hitFrom: 0
+    hitTo: 0
+  - name: light3
+    frames: 6
+    directions: 8
+    fps: 10
+    loop: 0
+    sheet: {fileID: 2800000, guid: 37f9f2797b5a74b43bb713f2575c2c3b, type: 3}
+    size: {x: 86, y: 59}
+    feet: {x: 43, y: 7}
+    zoneSheet: {fileID: 2800000, guid: 26bd0bd68befe1e4ea691dec816342b4, type: 3}
+    reverse: 0
+    hitFrom: 3
+    hitTo: 4
   - name: draw
     frames: 6
     directions: 8

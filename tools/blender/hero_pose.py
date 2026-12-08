@@ -12,8 +12,9 @@
 #   sw    (blade_dir, edge_dir): where the blade points and where its edge faces (armature space).
 #         Solved on the right hand bone after the arm IK.
 #   gripL True: the left hand goes to the grip, under the right hand (two-handed blows).
-#   rig   {fwd, up, pitch, roll, yaw, piv}: whole-body offsets (metres, degrees). pitch tips him
+#   rig   {fwd, up, pitch, roll, yaw, piv, sq}: whole-body offsets (metres, degrees). pitch tips him
 #         forward about piv, roll leans him to his left, yaw turns him (degrees, + = to his left).
+#         sq squashes him about the feet (+0.1 = 10 % shorter and a little wider; negative stretches).
 #   sword 'hand' (default), 'sheath', or a float s in 0..1: sheathed sword pulled out by s.
 import bpy, math, json, os
 from mathutils import Matrix, Vector, Euler, Quaternion
@@ -131,8 +132,10 @@ def rig_matrix(state, d):
     pitch = Matrix.Rotation(math.radians(r.get('pitch', 0)), 4, 'X')    # + = tip forward (towards -Y)
     roll = Matrix.Rotation(math.radians(r.get('roll', 0)), 4, 'Y')
     yaw = Matrix.Rotation(math.radians(r.get('yaw', 0)), 4, 'Z')
+    sq = r.get('sq', 0.0)
+    squash = Matrix.Diagonal((1 + 0.6 * sq, 1 + 0.6 * sq, 1 - sq, 1))
     return (Matrix.Rotation(math.radians(45 * d), 4, 'Z') @ T((0, -r.get('fwd', 0), r.get('up', 0)))
-            @ T(piv) @ pitch @ T(-piv) @ roll @ yaw @ Matrix.Diagonal((1.14, 1, 1, 1)))
+            @ T(piv) @ pitch @ T(-piv) @ roll @ yaw @ squash @ Matrix.Diagonal((1.14, 1, 1, 1)))
 
 
 def apply(state, d=0):

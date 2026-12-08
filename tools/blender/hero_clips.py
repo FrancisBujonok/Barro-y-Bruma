@@ -103,32 +103,60 @@ def sprint(armed=True, n=6):
 
 
 def roll(armed=True):
+    """A Souls-like roll with weight (2026-12-08): he loads on his legs, dives with the body stretched, lands on
+    the shoulder, turns tucked, lands squashed, brakes with a skid and stands. The cloak and scarf lag behind the
+    turn and overshoot when he stops. 10 frames; HeroSpriteDriver gives each its own share of the dodge time
+    (ROLL_TIMING), so the dive and the turn are quick and the landing and getting up are held."""
     tuck = {'b': {'kn.R': (-95, 0, 0), 'an.R': (120, 0, 0), 'kn.L': (-85, 0, 0), 'an.L': (115, 0, 0),
                   'waist': (35, 0, 0), 'chest': (25, 0, 0), 'neck': (20, 0, 0),
                   'el.L': (-60, -10, 0), 'wr.L': (-70, 0, 0)}}
-    crouch = {'b': {'kn.R': (-55, 0, 0), 'an.R': (80, 0, 0), 'kn.L': (-30, 0, 0), 'an.L': (70, 0, 0),
-                    'waist': (25, 0, 0), 'chest': (10, 0, 0), 'neck': (-10, 0, 0),
-                    'el.L': (-40, -10, 0), 'wr.L': (-40, 0, 0)}, 'pl': (0, 0, -0.18)}
+    load = {'b': {'kn.R': (-60, 0, 0), 'an.R': (85, 0, 0), 'kn.L': (-38, 0, 0), 'an.L': (76, 0, 0), 'to.L': (-10, 0, 0),
+                  'waist': (16, 0, 0), 'chest': (6, 0, 0), 'neck': (-8, 0, 0),
+                  'el.L': (-45, -8, 0), 'wr.L': (-30, 0, 0)}, 'pl': (0, 0.02, -0.22)}
+    dive = {'b': {'kn.R': (26, 0, 0), 'an.R': (12, 0, 0), 'to.R': (22, 0, 0),        # back leg still pushing
+                  'kn.L': (-72, 0, 0), 'an.L': (88, 0, 0),
+                  'waist': (18, 0, 0), 'chest': (8, 0, 0), 'neck': (-28, 0, 0),
+                  'el.L': (-105, -12, 0), 'wr.L': (-8, 0, 0)}, 'pl': (0, -0.04, -0.10)}
+    land = {'b': {'kn.R': (-82, 0, 0), 'an.R': (104, 0, 0), 'kn.L': (-58, 0, 0), 'an.L': (96, 0, 0), 'to.L': (-12, 0, 0),
+                  'waist': (32, 0, 0), 'chest': (14, 0, 0), 'neck': (-8, 0, 0),
+                  'el.L': (-25, -48, 0), 'wr.L': (-20, 0, 0)}, 'pl': (0, 0.0, -0.30)}
+    skid = {'b': {'kn.R': (-48, 0, 0), 'an.R': (62, 0, 0), 'kn.L': (-22, -4, 0), 'an.L': (42, 0, 0), 'to.L': (-14, 0, 0),
+                  'waist': (16, 0, 0), 'chest': (6, 0, 0), 'neck': (-6, 0, 0),
+                  'el.L': (-30, -34, 0), 'wr.L': (-36, 0, 0)}, 'pl': (0, 0.03, -0.16)}
+    rise = M(KNEES, {'b': {'waist': (8, 0, 0), 'kn.R': (-14, 0, 0), 'an.R': (22, 0, 0), 'el.L': (-14, -14, 0)},
+                     'pl': (0, 0, -0.07)})
     if armed:
         tuck = M(tuck, {'ikR': (-0.24, -0.30, 0.80), 'sw': ((-0.25, 0.95, -0.15), (0, 0, 1))})
-        crouch = M(crouch, {'ikR': (-0.28, -0.22, 0.80), 'sw': ((-0.15, 0.25, -0.95), (-1, 0, 0))})
+        load = M(load, {'ikR': (-0.28, -0.24, 0.82), 'sw': ((-0.15, 0.30, -0.94), (-1, 0, 0))})
+        dive = M(dive, {'ikR': (-0.22, -0.40, 0.92), 'sw': ((-0.20, 0.92, -0.30), (0, 0, 1))})   # blade kept back
+        land = M(land, {'ikR': (-0.30, -0.22, 0.78), 'sw': ((-0.30, 0.60, -0.74), (-1, 0, 0))})
+        skid = M(skid, {'ikR': (-0.30, -0.18, 0.86), 'sw': ((-0.25, 0.10, -0.96), (-1, 0, 0))})
+        rise = M(rise, READY_SWORD)
+        settle = M(KNEES, LEFT_RELAXED, READY_SWORD, {'b': {'chest': (0, 0, 4)}})
     else:
-        tuck = M(tuck, {'b': {'el.R': (-60, 10, 0), 'wr.R': (-70, 0, 0)}, 'sword': 'sheath'})
-        crouch = M(crouch, {'b': {'el.R': (-30, 15, 0), 'wr.R': (-30, 0, 0)}, 'sword': 'sheath'})
+        sh = {'sword': 'sheath'}
+        tuck = M(tuck, {'b': {'el.R': (-60, 10, 0), 'wr.R': (-70, 0, 0)}}, sh)
+        load = M(load, {'b': {'el.R': (-50, 8, 0), 'wr.R': (-30, 0, 0)}}, sh)
+        dive = M(dive, {'b': {'el.R': (-100, 12, 0), 'wr.R': (-8, 0, 0)}}, sh)
+        land = M(land, {'b': {'el.R': (-25, 46, 0), 'wr.R': (-20, 0, 0)}}, sh)
+        skid = M(skid, {'b': {'el.R': (-24, 30, 0), 'wr.R': (-30, 0, 0)}}, sh)
+        rise = M(rise, {'b': {'el.R': (-12, 12, 0), 'wr.R': (-18, 0, 0)}}, sh)
+        settle = M(KNEES, LEFT_RELAXED, RIGHT_RELAXED, sh)
+    half = {'b': {'kn.R': (35, 0, 0), 'an.R': (-30, 0, 0), 'kn.L': (25, 0, 0), 'an.L': (-25, 0, 0),
+                  'waist': (-6, 0, 0), 'el.L': (20, -10, 0)}}     # legs opening to land
     piv = (0, -0.12, 0.66)
-    tk = {'pl': (0, 0, -0.35), 'cloak': (-55, 0, 0)}
-    frames = [
-        M(crouch, {'rig': {'pitch': 10, 'up': 0.0}, 'cloak': (-10, 0, 0)}),
-        M(tuck, tk, {'rig': {'pitch': 75, 'piv': piv, 'up': -0.16}}),
-        M(tuck, tk, {'rig': {'pitch': 155, 'piv': piv, 'up': -0.20}}),
-        M(tuck, tk, {'rig': {'pitch': 235, 'piv': piv, 'up': -0.20}}),
-        M(tuck, tk, {'rig': {'pitch': 310, 'piv': piv, 'up': -0.16}}),
-        M(crouch, {'rig': {'pitch': 15}, 'cloak': (-15, 0, 0)}),
-        M(KNEES, {'b': {'waist': (10, 0, 0), 'kn.R': (-15, 0, 0), 'an.R': (25, 0, 0)}, 'pl': (0, 0, -0.06)},
-          {'b': {'el.R': (-10, 8, 0), 'wr.R': (-20, 0, 0), 'el.L': (-10, -8, 0)}} if not armed else READY_SWORD,
-          {'sword': 'sheath'} if not armed else {}),
+    return [
+        M(load, {'rig': {'pitch': 3, 'fwd': -0.02, 'sq': 0.06}, 'cloak': (6, 0, 0)}),
+        M(dive, {'rig': {'pitch': 30, 'fwd': 0.08, 'up': 0.06, 'sq': -0.07}, 'cloak': (30, 0, 2)}),
+        M(tuck, {'pl': (0, 0, -0.30), 'rig': {'pitch': 108, 'piv': piv, 'up': -0.12}, 'cloak': (62, 0, 4)}),
+        M(tuck, {'pl': (0, 0, -0.35), 'rig': {'pitch': 178, 'piv': piv, 'up': -0.21}, 'cloak': (78, 0, 2)}),
+        M(tuck, {'pl': (0, 0, -0.35), 'rig': {'pitch': 252, 'piv': piv, 'up': -0.21}, 'cloak': (48, 0, -2)}),
+        M(tuck, half, {'pl': (0, 0, -0.30), 'rig': {'pitch': 322, 'piv': piv, 'up': -0.14}, 'cloak': (14, 0, -4)}),
+        M(land, {'rig': {'pitch': 4, 'sq': 0.14}, 'cloak': (-38, 0, -2)}),
+        M(skid, {'rig': {'pitch': -6, 'fwd': 0.03, 'sq': 0.04}, 'cloak': (-22, 0, 0)}),
+        M(rise, {'rig': {'pitch': 2}, 'cloak': (10, 0, 0)}),
+        M(settle, {'cloak': (3, 0, 0)}),
     ]
-    return frames
 
 
 def hurt(armed=True):
@@ -238,11 +266,13 @@ def light3():
         M(GUARD_LEGS, st, {'ikR': (-0.32, 0.18, 1.14), 'sw': (nrm((-0.05, -1.0, 0.08)), (1, 0, 0)),
                            'b': {'waist': (-6, 0, -22), 'chest': (-4, 0, -20), 'el.L': (-50, -25, 0), 'wr.L': (-50, 0, 0)}, 'pl': (0, 0.03, -0.07)}),
         M(lunge_legs, st, {'ikR': (-0.16, -0.40, 1.16), 'sw': (nrm((0.0, -1.0, 0.0)), (1, 0, 0)),
-                           'b': {'waist': (14, 0, 8), 'chest': (8, 0, 10), 'el.L': (30, -20, 0)}}),
+                           'b': {'waist': (14, 0, 8), 'chest': (8, 0, 10), 'el.L': (6, -62, 0), 'wr.L': (-6, 0, 0)}}),
         M(lunge_legs, st, {'ikR': (-0.08, -0.58, 1.18), 'sw': (nrm((0.0, -1.0, 0.0)), (1, 0, 0)),
-                           'b': {'waist': (18, 0, 14), 'chest': (10, 0, 14), 'el.L': (45, -25, 0)}, 'pl': (0, -0.13, -0.12)}),
+                           'b': {'waist': (18, 0, 14), 'chest': (10, 0, 14), 'el.L': (14, -76, 0), 'wr.L': (-4, 0, 0)},
+                           'pl': (0, -0.13, -0.12), 'cloak': (14, 0, 0)}),
         M(lunge_legs, st, {'ikR': (-0.12, -0.50, 1.14), 'sw': (nrm((0.0, -1.0, -0.1)), (1, 0, 0)),
-                           'b': {'waist': (16, 0, 12), 'chest': (8, 0, 12), 'el.L': (35, -22, 0)}, 'pl': (0, -0.12, -0.12)}),
+                           'b': {'waist': (16, 0, 12), 'chest': (8, 0, 12), 'el.L': (10, -66, 0), 'wr.L': (-8, 0, 0)},
+                           'pl': (0, -0.12, -0.12), 'cloak': (10, 0, 0)}),
         M(GUARD_LEGS, st, READY_SWORD, {'b': {'waist': (6, 0, 2)}, 'pl': (0, -0.05, -0.05)}),
     ]
 

@@ -360,6 +360,11 @@ def build_sheets(clips, smear=None, views=8, names=None):
     smear = smear or {}
     meta = {"views": views, "zones": ZONE_IDS, "clips": []}
     names = names or list(clips.keys())
+    # rebuilding only some clips keeps the others in _meta.json
+    old_meta = os.path.join(UNITY_DIR, "_meta.json")
+    if os.path.exists(old_meta):
+        with open(old_meta) as fh:
+            meta["clips"] = [c for c in json.load(fh).get("clips", []) if c["name"] not in names]
     for name in names:
         n = len(clips[name])
         cells, zcells = {}, {}
