@@ -15,6 +15,15 @@ LAYER_DIR = os.path.join(SRC, "layers")
 LAYERS = {
     'espada': ['Blade', 'Grip', 'Guard', 'Pommel', 'Smear'],
     'vaina': ['Scabbard', 'Chape', 'Blade_S', 'Grip_S', 'Guard_S', 'Pommel_S'],
+    # armour (hero_armor_build.py): the layer id is the ArmorDef id
+    'capucha_cuero': ['A_CapuchaCuero'],
+    'cofia_malla': ['A_CofiaMalla'],
+    'jubon_cuero': ['A_JubonCuero'],
+    'cota_malla': ['A_CotaMalla'],
+    'mangas_cuero': ['A_MangasCuero'],
+    'mangas_malla': ['A_MangasMalla'],
+    'polainas_cuero': ['A_PolainasCuero'],
+    'grebas_malla': ['A_GrebasMalla'],
 }
 # Pulled towards the camera when stacking (metres): armour sits on the clothes, so on a tie it must win.
 BIAS = {'base': 0.0, 'espada': 0.0, 'vaina': 0.0}
@@ -421,7 +430,7 @@ def start_render(clips, names=None, views=8):
 
 UNITY_LAYERS = os.path.join(ROOT, r"Assets\Resources\HeroCapas")
 REF_DIR = os.path.join(LAYER_DIR, "_ref")
-ITEM = {'base': '', 'espada': 'arma_ligera', 'vaina': 'arma_ligera'}
+ITEM = {'base': '', 'espada': 'arma_ligera', 'vaina': 'arma_ligera'}     # the armour layers are their own item
 DEPTH_MIN, DEPTH_SPAN = -4.0, 8.0          # metres along the camera mapped to 0..65534
 SUB = 16                                   # sub-pixels per final pixel (4 x 4)
 
@@ -617,3 +626,85 @@ def save_bytes(arr, path):
     os.makedirs(LAYER_DIR, exist_ok=True)
     px_save(arr, tmp)
     os.replace(tmp, path)
+
+
+# ---- preview of combinations (the same stacking as the game) -----------------------------------------
+
+PREV_DIR = os.path.join(LAYER_DIR, "_prev")
+
+
+def start_preview(clips, picks, combos, out_png, rerender=True):
+    """picks: [(clip, frame index, view)]. combos: [[layer ids worn besides the base]]. Renders every layer of
+    every pick (background), then writes one image: a row per combo, a column per pick, at game size."""
+    os.makedirs(PREV_DIR, exist_ok=True)
+    st = {'k': 0, 'err': None, 'done': False}
+    bpy.app.driver_namespace['LAYER_PREVIEW'] = st
+    fwd = cam_forward()
+
+    def tick():
+        try:
+            if rerender and st['k'] < len(picks):
+                n, i, d = picks[st['k']]
+                render_layers_frame(clips[n], i, d, "%s_d%d_f%d" % (n, d, i + 1), PREV_DIR)
+                st['k'] += 1
+                return 0.01
+            cells = []
+            for (n, i, d) in picks:
+                tag = "%s_d%d_f%d" % (n, d, i + 1)
+                base_a = px_load(os.path.join(PREV_DIR, "%s__base.png" % tag))
+                base_idx = palette_index_hi(base_a)
+                got = {}
+                for L in layer_names():
+                    p = os.path.join(PREV_DIR, "%s__%s.png" % (tag, L))
+                    if not os.path.exists(p):
+                        continue
+                    a = px_load(p)
+                    top, cover, count, depth = layer_cells(a, px_load(os.path.join(PREV_DIR, "pos_%s__%s.png" % (tag, L))), fwd)
+                    data = np.zeros(top.shape + (4,), np.uint8)
+                    data[..., 0] = top + 1
+                    data[..., 1] = cover
+                    data[..., 2] = count
+                    if L != 'base':
+                        data[..., 3] = base_hidden(a, base_idx, got['base'][0][..., 0].astype(np.int64) - 1)
+                        dq = quant_depth(np.where(cover > 0, depth, np.inf))
+                    else:
+                        dq = None
+                    got[L] = (data, dq)
+                cells.append(got)
+            imgs = []
+            for combo in combos:
+                row = []
+                for got in cells:
+                    order = ['base'] + [L for L in layer_names() if L in combo and L in got]
+                    col, owner = compose_packed([(L, got[L][0], got[L][1]) for L in order])
+                    row.append(outline(col.astype(np.int32)))
+                imgs.append(row)
+            # crop every column to what any combo draws, 1 pixel apart
+            cols = []
+            for c in range(len(picks)):
+                a = np.zeros((CELL, CELL), bool)
+                for r in imgs:
+                    a |= r[c][..., 3] > 0
+                ys, xs = np.nonzero(a)
+                cols.append((ys.min(), ys.max() + 1, xs.min(), xs.max() + 1))
+            H = max(c[1] - c[0] for c in cols)
+            rows = []
+            for r in imgs:
+                parts = []
+                for c, im in zip(cols, r):
+                    y0, y1, x0, x1 = c
+                    part = np.zeros((H, x1 - x0 + 2, 4), np.uint8)
+                    part[H - (y1 - y0):, 1:1 + x1 - x0] = im[y0:y1, x0:x1]
+                    parts.append(part)
+                rows.append(np.concatenate(parts, 1))
+                rows.append(np.zeros((2, rows[-1].shape[1], 4), np.uint8))
+            px_save(np.concatenate(rows, 0), out_png)
+            st['done'] = True
+            return None
+        except Exception:
+            import traceback
+            st['err'] = traceback.format_exc()
+            return None
+
+    bpy.app.timers.register(tick, first_interval=0.1)
+    return len(picks)
