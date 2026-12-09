@@ -30,6 +30,38 @@
   {
    "id": "vaina",
    "item": "arma_ligera"
+  },
+  {
+   "id": "capucha_cuero",
+   "item": "capucha_cuero"
+  },
+  {
+   "id": "cofia_malla",
+   "item": "cofia_malla"
+  },
+  {
+   "id": "jubon_cuero",
+   "item": "jubon_cuero"
+  },
+  {
+   "id": "cota_malla",
+   "item": "cota_malla"
+  },
+  {
+   "id": "mangas_cuero",
+   "item": "mangas_cuero"
+  },
+  {
+   "id": "mangas_malla",
+   "item": "mangas_malla"
+  },
+  {
+   "id": "polainas_cuero",
+   "item": "polainas_cuero"
+  },
+  {
+   "id": "grebas_malla",
+   "item": "grebas_malla"
   }
  ],
  "clips": [
@@ -43,7 +75,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -56,7 +96,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -69,7 +117,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -82,7 +138,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -95,7 +159,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -108,7 +180,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -120,7 +200,15 @@
    "feetY": 5,
    "layers": [
     "base",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -132,7 +220,15 @@
    "feetY": 7,
    "layers": [
     "base",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -144,7 +240,15 @@
    "feetY": 6,
    "layers": [
     "base",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -156,7 +260,15 @@
    "feetY": 26,
    "layers": [
     "base",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -168,7 +280,15 @@
    "feetY": 6,
    "layers": [
     "base",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -181,7 +301,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -194,7 +322,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -207,7 +343,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -220,7 +364,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -233,7 +385,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -246,7 +406,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -259,7 +427,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -272,7 +448,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -285,7 +469,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -298,7 +490,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   },
   {
@@ -311,7 +511,15 @@
    "layers": [
     "base",
     "espada",
-    "vaina"
+    "vaina",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
    ]
   }
  ]

@@ -98,8 +98,14 @@ namespace BrumaPx.Characters
             internal ushort[][] depth;
             internal Color32[] zoneSrc, outC, outZ;
             internal float t0;
+            internal List<Part> parts;
+            internal bool failed;
+            public bool Loaded { get; internal set; }
             public bool Voted { get; internal set; }
         }
+
+        // One file of a job: the data of a layer (kind 0), its depth (1) or the body zones (2).
+        internal sealed class Part { public string path; public int layer; public int kind; }
 
         /// <summary>Stacks one animation at once. <paramref name="readable"/> keeps a CPU copy (tests that save PNGs).</summary>
         public Result Compose(string clip, IList<string> layerIds, bool readable = false)
@@ -110,13 +116,43 @@ namespace BrumaPx.Characters
             return Finish(job, readable);
         }
 
-        /// <summary>Reads the layer files of a clip (main thread). Null when the clip or a file is missing.</summary>
+        /// <summary>Reads every file of a clip at once (main thread). Null when the clip or a file is missing.</summary>
         public Job Prepare(string clip, IList<string> layerIds)
+        {
+            var job = Begin(clip, layerIds);
+            if (job == null) return null;
+            foreach (var part in job.parts)
+            {
+                Store(job, part, Resources.Load<TextAsset>(_folder + "/" + part.path));
+                if (job.failed) return null;
+            }
+            job.Loaded = true;
+            return job;
+        }
+
+        /// <summary>Reads the files of a job one per frame, loading them asynchronously, so the game never stalls
+        /// (in the editor a single Resources.Load can take tens of milliseconds). Iterate it from a coroutine;
+        /// afterwards job.Loaded says whether everything was read.</summary>
+        public System.Collections.IEnumerator LoadAsync(Job job)
+        {
+            foreach (var part in job.parts)
+            {
+                var req = Resources.LoadAsync<TextAsset>(_folder + "/" + part.path);
+                yield return req;
+                Store(job, part, req.asset as TextAsset);
+                if (job.failed) yield break;
+                yield return null;          // the decoding (a few ms) of the next file goes on the next frame
+            }
+            job.Loaded = true;
+        }
+
+        /// <summary>Sets up a stacking: which layers of the clip are worn and which files to read. Reads nothing.</summary>
+        public Job Begin(string clip, IList<string> layerIds)
         {
             MetaClip mc;
             if (!_clips.TryGetValue(clip, out mc)) return null;
             float t0 = Time.realtimeSinceStartup;
-            int W = mc.frames * mc.w, H = _meta.views * mc.h, N = W * H;
+            int W = mc.frames * mc.w, H = _meta.views * mc.h;
 
             // The layers of this clip that are worn, base first, in the order of the meta.
             var ids = new List<string>();
@@ -125,27 +161,41 @@ namespace BrumaPx.Characters
             if (ids.Count == 0 || ids[0] != "base") return null;
             int L = ids.Count;
 
-            var data = new Color32[L][];
-            var depth = new ushort[L][];
+            var parts = new List<Part>();
             for (int k = 0; k < L; k++)
             {
-                data[k] = Decode(ids[k] + "/" + clip, W, H);
-                if (data[k] == null) return null;
-                if (k > 0)
-                {
-                    var d = Decode(ids[k] + "/" + clip + "_prof", W, H);
-                    if (d == null) return null;
-                    depth[k] = new ushort[N];
-                    for (int p = 0; p < N; p++) depth[k][p] = (ushort)((d[p].r << 8) | d[p].g);
-                }
+                parts.Add(new Part { path = ids[k] + "/" + clip, layer = k, kind = 0 });
+                if (k > 0) parts.Add(new Part { path = ids[k] + "/" + clip + "_prof", layer = k, kind = 1 });
             }
-            var zoneSrc = Decode("base/" + clip + "_zonas", W, H);
-            return new Job { clip = clip, meta = mc, W = W, H = H, L = L, data = data, depth = depth, zoneSrc = zoneSrc, t0 = t0 };
+            parts.Add(new Part { path = "base/" + clip + "_zonas", layer = 0, kind = 2 });
+            return new Job { clip = clip, meta = mc, W = W, H = H, L = L, data = new Color32[L][], depth = new ushort[L][],
+                             t0 = t0, parts = parts };
+        }
+
+        // Decodes one file into the job. A missing or wrong data or depth file fails the job; missing zones do not.
+        void Store(Job job, Part part, TextAsset asset)
+        {
+            var px = Decode(asset, part.path, job.W, job.H);
+            if (px == null)
+            {
+                if (part.kind != 2) job.failed = true;
+                return;
+            }
+            if (part.kind == 0) job.data[part.layer] = px;
+            else if (part.kind == 2) job.zoneSrc = px;
+            else
+            {
+                int N = job.W * job.H;
+                var d = new ushort[N];
+                for (int p = 0; p < N; p++) d[p] = (ushort)((px[p].r << 8) | px[p].g);
+                job.depth[part.layer] = d;
+            }
         }
 
         /// <summary>The vote, the clean-up and the outline. Touches no Unity object, so it can run on a worker thread.</summary>
         public static void Vote(Job job)
         {
+            if (!job.Loaded) return;
             int W = job.W, H = job.H, N = W * H, L = job.L;
             var data = job.data;
             var depth = job.depth;
@@ -257,10 +307,9 @@ namespace BrumaPx.Characters
             return -1;
         }
 
-        Color32[] Decode(string path, int w, int h)
+        Color32[] Decode(TextAsset asset, string path, int w, int h)
         {
-            var asset = Resources.Load<TextAsset>(_folder + "/" + path);
-            if (asset == null) return null;
+            if (asset == null) { Debug.LogError("HeroLayerStack: falta " + _folder + "/" + path); return null; }
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
             bool ok = ImageConversion.LoadImage(tex, asset.bytes, false);
             Color32[] px = null;

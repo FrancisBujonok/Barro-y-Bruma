@@ -25,8 +25,12 @@ LAYERS = {
     'polainas_cuero': ['A_PolainasCuero'],
     'grebas_malla': ['A_GrebasMalla'],
 }
-# Pulled towards the camera when stacking (metres): armour sits on the clothes, so on a tie it must win.
-BIAS = {'base': 0.0, 'espada': 0.0, 'vaina': 0.0}
+# Pulled towards the camera when stacking (metres). Two pieces of armour can sit almost at the same depth
+# (the short sleeves of the hauberk and the sleeves of the arms slot, both a centimetre over the tunic): the
+# nearest would change pixel by pixel. The bias gives a fixed order: head (its shoulder cape) over arms over
+# torso over legs. Baked into the exported depth, so Unity needs nothing.
+BIAS = {'base': 0.0, 'espada': 0.0, 'vaina': 0.0,
+        'capucha_cuero': 0.03, 'cofia_malla': 0.03, 'mangas_cuero': 0.02, 'mangas_malla': 0.02}
 
 
 def drawable():
@@ -93,11 +97,16 @@ def layer_names():
     return ['base'] + list(LAYERS.keys())
 
 
-def render_layers_frame(frames, i, d, tag, out_dir, full_ref=False):
-    """Poses frame i in view d and renders every layer (and, for tests, the whole hero as one picture)."""
+def render_layers_frame(frames, i, d, tag, out_dir, full_ref=False, only=None, skip_done=False):
+    """Poses frame i in view d and renders every layer (or only those listed; with skip_done, a layer whose
+    position pass is already on disk is not rendered again). For tests, also the whole hero as one picture."""
+    todo = [L for L in (only or layer_names())
+            if not (skip_done and os.path.exists(os.path.join(out_dir, "pos_%s__%s.png" % (tag, L))))]
+    if not todo and not full_ref:
+        return []
     pose_frame(frames, i, d)
     got = []
-    for L in layer_names():
+    for L in todo:
         if _render_layer(L, os.path.join(out_dir, "%s__%s.png" % (tag, L)), os.path.join(out_dir, "pos_%s__%s.png" % (tag, L))):
             got.append(L)
     if full_ref:      # the whole hero at once, with the same shadow rule, to measure what stacking loses
@@ -108,8 +117,10 @@ def render_layers_frame(frames, i, d, tag, out_dir, full_ref=False):
         render_frame(os.path.join(out_dir, "%s__full.png" % tag))
         for n, v in keep.items():
             bpy.data.objects[n].visible_shadow = v
-    with open(os.path.join(out_dir, "bones_%s.json" % tag), 'w') as fh:
-        json.dump(bones_world(), fh)
+    bones = os.path.join(out_dir, "bones_%s.json" % tag)
+    if not (skip_done and os.path.exists(bones)):
+        with open(bones, 'w') as fh:
+            json.dump(bones_world(), fh)
     clear_smear()
     return got
 
@@ -380,9 +391,10 @@ def start_report(jobs):
 RENDER_DIR = os.path.join(LAYER_DIR, "render")
 
 
-def start_render(clips, names=None, views=8):
-    """Renders every layer of every frame in the background. Resumable: a frame whose bones file exists is
-    skipped. Writes layers/render/_done.txt at the end (or ERROR and the traceback)."""
+def start_render(clips, names=None, views=8, only=None):
+    """Renders every layer of every frame in the background (or only the layers listed). Resumable: a frame
+    whose bones file exists is skipped; with `only`, a layer whose files exist is skipped. Writes
+    layers/render/_done.txt at the end (or ERROR and the traceback)."""
     os.makedirs(RENDER_DIR, exist_ok=True)
     done = os.path.join(RENDER_DIR, "_done.txt")
     if os.path.exists(done):
@@ -398,6 +410,12 @@ def start_render(clips, names=None, views=8):
                 n, d, i = jobs[st['k']]
                 tag = "%s_d%d_f%d" % (n, d, i + 1)
                 st['k'] += 1
+                if only:
+                    if all(os.path.exists(os.path.join(RENDER_DIR, "pos_%s__%s.png" % (tag, L))) for L in only):
+                        st['skipped'] += 1
+                        continue
+                    render_layers_frame(st['clips'][n], i, d, tag, RENDER_DIR, only=only, skip_done=True)
+                    return 0.01
                 if os.path.exists(os.path.join(RENDER_DIR, "bones_%s.json" % tag)):
                     st['skipped'] += 1
                     continue
@@ -524,7 +542,7 @@ def start_export(clips, names=None, layers=None, views=8):
                 if L != 'base':
                     btop = st['cells'][(n, d, i, 'base')][0][..., 0].astype(np.int64) - 1
                     data[..., 3] = base_hidden(a, base_idx, btop)
-                    dq = quant_depth(np.where(cover > 0, depth, np.inf))
+                    dq = quant_depth(np.where(cover > 0, depth - BIAS.get(L, 0.0), np.inf))
                 else:
                     dq = None
                     z = zones_np(base_pos, bones)
@@ -666,7 +684,7 @@ def start_preview(clips, picks, combos, out_png, rerender=True):
                     data[..., 2] = count
                     if L != 'base':
                         data[..., 3] = base_hidden(a, base_idx, got['base'][0][..., 0].astype(np.int64) - 1)
-                        dq = quant_depth(np.where(cover > 0, depth, np.inf))
+                        dq = quant_depth(np.where(cover > 0, depth - BIAS.get(L, 0.0), np.inf))
                     else:
                         dq = None
                     got[L] = (data, dq)

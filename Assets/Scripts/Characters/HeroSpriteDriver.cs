@@ -178,8 +178,11 @@ namespace BrumaPx.Characters
                 if (source == null) { _noLayers.Add(i); continue; }
                 if (!_stacked.ContainsKey(source))
                 {
-                    var job = _stack.Prepare(source, _wearing);
+                    var job = _stack.Begin(source, _wearing);
                     if (job == null) { Accept(i, source, null); continue; }
+                    var load = _stack.LoadAsync(job);           // one file per frame, loaded asynchronously
+                    while (load.MoveNext()) yield return load.Current;
+                    if (!job.Loaded) { Accept(i, source, null); continue; }
                     var task = System.Threading.Tasks.Task.Run(() => HeroLayerStack.Vote(job));
                     while (!task.IsCompleted) yield return null;
                     if (task.IsFaulted) Debug.LogException(task.Exception);
