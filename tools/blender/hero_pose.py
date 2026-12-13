@@ -16,6 +16,10 @@
 #         forward about piv, roll leans him to his left, yaw turns him (degrees, + = to his left).
 #         sq squashes him about the feet (+0.1 = 10 % shorter and a little wider; negative stretches).
 #   sword 'hand' (default), 'sheath', or a float s in 0..1: sheathed sword pulled out by s.
+#   wpn   'axe': ikR / sw / gripL drive the war axe (hero_axe_build.py) instead of the sword. Leave it out for
+#         the sword. gripL may then be a number: where the left wrist goes along the haft (default GRIP_L_AXE).
+#   axe   'hand' or 'back' (default): the axe in his hands or hung on his back. ikR 'axeback' / sw 'axeback'
+#         put the right hand and the axe exactly where the axe hangs on his back (to pick it up or hang it).
 import bpy, math, json, os
 from mathutils import Matrix, Vector, Euler, Quaternion
 
@@ -74,6 +78,24 @@ def sword_matrix(D):
     return D['ha.R'] @ REST['ha.R'] @ T((0, LENGTH['ha.R'], 0)) @ SWORD_LOCAL
 
 
+AXE = bpy.data.objects.get('Axe')
+AXE_LOCAL = (AXE.matrix_parent_inverse @ AXE.matrix_basis) if AXE else None
+AXE_PARTS = ['AxeHaft', 'AxeHead', 'AxeEdge', 'AxeWrap', 'AxeCap']
+GRIP_L_AXE = 0.38
+
+
+def weapon_matrix(D, state):
+    if state.get('wpn') == 'axe':
+        return D['ha.R'] @ REST['ha.R'] @ T((0, LENGTH['ha.R'], 0)) @ AXE_LOCAL
+    return sword_matrix(D)
+
+
+def axe_back_rest():
+    """The axe frame on his back, in armature space at rest (AxeBackHold on the upper chest)."""
+    hold = bpy.data.objects['AxeBackHold']
+    return REST['upchest'] @ T((0, LENGTH['upchest'], 0)) @ hold.matrix_parent_inverse @ hold.matrix_basis
+
+
 def _ccd(rot, pl, chain, end, target, iters=24):
     target = Vector(target)
     for _ in range(iters):
@@ -107,19 +129,29 @@ def solve(state):
             D = fk(rot, pl)
             sv = state.get('sword', 'sheath')
             s = 0.0 if sv in ('hand', 'sheath') else float(sv)
-            tgt = D['pelvis'] @ (hold_rest() @ Vector((0, 0, 0.62 * s + 0.09)))
+            if tgt == 'axeback':     # the right hand on the axe hung on his back (its grip, at the origin)
+                tgt = D['upchest'] @ axe_back_rest().translation
+            else:
+                tgt = D['pelvis'] @ (hold_rest() @ Vector((0, 0, 0.62 * s + 0.09)))
         _ccd(rot, pl, ['el.R', 'sh.R'], 'wr.R', tgt)
     if 'sw' in state:
-        d, e = state['sw']
         D = fk(rot, pl)
-        S = sword_matrix(D).to_3x3()
+        if state['sw'] == 'axeback':
+            B = D['upchest'].to_3x3() @ axe_back_rest().to_3x3()
+            d, e = B @ Vector((0, 0, -1)), B @ Vector((1, 0, 0))
+        else:
+            d, e = state['sw']
+        S = weapon_matrix(D, state).to_3x3()
         cur = _frame(S @ Vector((0, 0, -1)), S @ Vector((1, 0, 0)))
         want = _frame(d, e)
         Q = want @ cur.transposed()
         rot['ha.R'] = Q @ rot.get('ha.R', Matrix.Identity(3))
     if state.get('gripL'):
         D = fk(rot, pl)
-        g = sword_matrix(D) @ Vector((0, 0, 0.13))
+        g = state['gripL']
+        if g is True:
+            g = GRIP_L_AXE if state.get('wpn') == 'axe' else 0.13
+        g = weapon_matrix(D, state) @ Vector((0, 0, g))
         _ccd(rot, pl, ['el.L', 'sh.L'], 'wr.L', g)
     elif 'ikL' in state:
         _ccd(rot, pl, ['el.L', 'sh.L'], 'wr.L', state['ikL'])
@@ -153,6 +185,7 @@ def apply(state, d=0):
             pb.matrix_basis = REST[n].inverted() @ pose
     RIG.matrix_world = rig_matrix(state, d)
     set_sword(state.get('sword', 'hand'))
+    set_axe(state.get('axe', 'back'))
     if 'cloak' in state:
         set_cloak(state['cloak'])
     else:   # keep the cloak hanging when he leans: undo most of the spine's forward lean
@@ -273,6 +306,19 @@ def set_sword(mode):
     if ss:
         s = 0.0 if mode in ('hand', 'sheath') else float(mode)
         ss.location = (0, 0, 0.62 * s)
+
+
+def set_axe(mode):
+    """'hand': the axe in his hands; anything else: hung on his back. Each lives in its own layer, so the one
+    not in use is simply never rendered (the sword's clips never render the axe layers)."""
+    hand = mode == 'hand'
+    for n in AXE_PARTS:
+        o = bpy.data.objects.get(n)
+        if o:
+            o.hide_render = not hand
+        c = bpy.data.objects.get(n + '_B')
+        if c:
+            c.hide_render = hand
 
 
 def sheath_grip(D=None):

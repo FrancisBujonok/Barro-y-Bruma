@@ -15,7 +15,8 @@ PAL = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in PAL_HEX], dtyp
 
 ZONE_IDS = ["cabeza", "torso", "hombro.d", "hombro.i", "brazo.d", "brazo.i", "antebrazo.d", "antebrazo.i",
             "muslo.d", "muslo.i", "rodilla.d", "rodilla.i", "pantorrilla.d", "pantorrilla.i"]
-NO_POS = ['Blade', 'Grip', 'Guard', 'Pommel', 'Blade_S', 'Grip_S', 'Guard_S', 'Pommel_S', 'Scabbard', 'Chape', 'Smear']
+NO_POS = ['Blade', 'Grip', 'Guard', 'Pommel', 'Blade_S', 'Grip_S', 'Guard_S', 'Pommel_S', 'Scabbard', 'Chape', 'Smear',
+          'SmearX'] + [p + s for p in ('AxeHaft', 'AxeHead', 'AxeEdge', 'AxeWrap', 'AxeCap') for s in ('', '_B')]
 
 
 # ---- images ----------------------------------------------------------------------------------------
@@ -268,18 +269,26 @@ def sword_world():
     return SWORD.matrix_world.copy()
 
 
-def build_smear(Ma, Mb, n=8, r_old=0.88, r_new=0.42):
-    """A ribbon swept by the blade (from r0 of its length to the tip) between two sword matrices."""
+SMEAR_NAMES = ('Smear', 'SmearX')
+# Where the trail runs, in the weapon's own frame: inner point at the old end, at the new end, outer point.
+# The sword sweeps its blade; the axe sweeps from the haft out to the middle of its edge.
+SMEAR_SHAPE = {'Smear': ((0, 0, -0.72 * 0.88), (0, 0, -0.72 * 0.42), (0, 0, -0.74)),
+               'SmearX': ((0.20, 0, -0.39), (0.02, 0, -0.20), (0.235, 0, -0.38))}
+
+
+def build_smear(Ma, Mb, n=8, name='Smear'):
+    """A ribbon swept by the weapon between two of its matrices: a crescent, thin at the old end and wide
+    where the weapon is now."""
     from mathutils import Matrix
     la, qa, sa = Ma.decompose()
     lb, qb, sb = Mb.decompose()
+    i_old, i_new, outer = (Vector(v) for v in SMEAR_SHAPE[name])
     rows = []
     for k in range(n + 1):
         t = k / n
         M = Matrix.LocRotScale(la.lerp(lb, t), qa.slerp(qb, t), sa.lerp(sb, t))
-        r0 = r_old + (r_new - r_old) * t      # a crescent: thin at the old end, wide at the blade
-        rows.append((M @ Vector((0, 0, -0.72 * r0)), M @ Vector((0, 0, -0.74))))
-    me = bpy.data.meshes.new('Smear')
+        rows.append((M @ i_old.lerp(i_new, t), M @ outer))
+    me = bpy.data.meshes.new(name)
     verts = [v for row in rows for v in row]
     faces = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(n)]
     me.from_pydata([tuple(v) for v in verts], [], faces)
@@ -288,29 +297,38 @@ def build_smear(Ma, Mb, n=8, r_old=0.88, r_new=0.42):
     me.materials.append(new)
     for k, p in enumerate(me.polygons):
         p.material_index = 1 if k >= n // 2 else 0
-    ob = bpy.data.objects.new('Smear', me)
+    ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
 
 
 def clear_smear():
-    ob = bpy.data.objects.get('Smear')
-    if ob:
-        me = ob.data
-        bpy.data.objects.remove(ob)
-        bpy.data.meshes.remove(me)
+    for n in SMEAR_NAMES:
+        ob = bpy.data.objects.get(n)
+        if ob:
+            me = ob.data
+            bpy.data.objects.remove(ob)
+            bpy.data.meshes.remove(me)
+
+
+def weapon_world(st):
+    bpy.context.view_layer.update()
+    if st.get('wpn') == 'axe':
+        return bpy.data.objects['Axe'].matrix_world.copy()
+    return SWORD.matrix_world.copy()
 
 
 def pose_frame(frames, i, d):
-    """Applies frame i and adds its smear (a frame with 'smear': True sweeps from the previous one)."""
+    """Applies frame i and adds its smear (a frame with 'smear': True sweeps from the previous one).
+    The axe's trail is its own object (SmearX), so it belongs to the axe's layer."""
     clear_smear()
     st = frames[i]
     if st.get('smear') and i > 0:
         apply(frames[i - 1], d)
-        Ma = sword_world()
+        Ma = weapon_world(st)
         apply(st, d)
-        Mb = sword_world()
-        build_smear(Ma, Mb)
+        Mb = weapon_world(st)
+        build_smear(Ma, Mb, name='SmearX' if st.get('wpn') == 'axe' else 'Smear')
     else:
         apply(st, d)
 
