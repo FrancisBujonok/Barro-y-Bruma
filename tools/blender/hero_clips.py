@@ -373,6 +373,11 @@ def parry():
 CLIPS = None
 
 
+def bpy_has_shield():
+    import bpy
+    return 'Shield' in bpy.data.objects and 'ShieldBackHold' in bpy.data.objects
+
+
 def bpy_has_axe():
     import bpy
     return 'Axe' in bpy.data.objects and 'AxeBackHold' in bpy.data.objects
@@ -407,6 +412,8 @@ def build():
     }
     if bpy_has_axe():
         CLIPS.update(build_axe_clips())
+    if bpy_has_shield():
+        CLIPS.update(build_shield_clips())
     mark(CLIPS)
     return CLIPS
 
@@ -669,3 +676,101 @@ def build_axe_clips():
             'light1_h': light1_h(), 'light2_h': light2_h(), 'light3_h': light3_h(),
             'heavy1_h': heavy1_h(), 'heavy2_h': heavy2_h(), 'heavy3_h': heavy3_h(),
             'guard_h': guard_h(), 'guard_walk_h': guard_walk_h(), 'block_h': block_h(), 'parry_h': parry_h()}
+
+
+# ==== sword and shield (session 6, 2026-12-13) =======================================================
+# The shield is held by a grip behind the boss in the left fist: ikL puts the left wrist, shL turns the face
+# (normal, up). Names end in _e (escudo). Own clips: guard, guard walk, block and parry with the shield; the
+# heavy blows one-handed with the shield forward; idle, walk and the light blows with the shield held in front;
+# sheathing that ends with the shield on his back. Sprint, roll, hurt and death are the sword's own with the
+# shield in his fist; the sheathed clips (idle_s, ...) are the sword's with the shield on his back.
+
+SH_READY = {'shield': 'hand', 'ikL': (0.15, -0.30, 1.04), 'shL': (nrm((0.35, -0.94, 0.0)), (0, 0, 1))}
+SH_GUARD = {'shield': 'hand', 'ikL': (0.09, -0.30, 1.22), 'shL': (nrm((0.10, -1.0, 0.05)), (0, 0, 1))}
+SWORD_OVER = {'ikR': (-0.24, -0.14, 1.30), 'sw': (nrm((0.12, -0.85, 0.50)), (0, 0, -1))}   # over the shield's rim
+
+
+def with_shield(frames, sh=SH_READY):
+    """The sword's frames with the left arm holding the shield: the left arm's own pose and the two-handed
+    grip go; the right arm does the same blow one-handed."""
+    out = []
+    for p in frames:
+        q = {k: v for k, v in p.items() if k not in ('gripL', 'ikL', 'shL')}
+        q['b'] = {k: v for k, v in p.get('b', {}).items() if k not in ('el.L', 'wr.L', 'ha.L')}
+        out.append(M(q, sh))
+    return out
+
+
+def guard_e():
+    half = {'shield': 'hand', 'ikL': (0.12, -0.30, 1.13), 'shL': (nrm((0.22, -0.97, 0.0)), (0, 0, 1))}
+    return [M(KNEES, SH_READY, READY_SWORD),
+            M(GUARD_LEGS, half, {'ikR': (-0.26, -0.15, 1.16), 'sw': (nrm((0.0, -0.8, 0.3)), (0, 0, -1))},
+              {'b': {'waist': (4, 0, -3)}}),
+            M(GUARD_LEGS, SH_GUARD, SWORD_OVER, GUARD_BODY)]
+
+
+def guard_walk_e(n=8):
+    out = []
+    for i in range(n):
+        p = _legs_only(gait(i, n, 16, 26, 0.012, 6, 0, True))
+        out.append(M(p, SH_GUARD, SWORD_OVER, GUARD_BODY, {'cloak': (4, 0, 0)}))
+    return out
+
+
+def block_e():
+    # the blow lands on the shield: it is driven back against him, he leans back and recovers
+    hit = {'shield': 'hand', 'ikL': (0.07, -0.20, 1.27), 'shL': (nrm((0.10, -0.97, 0.20)), (0, 0, 1)),
+           'ikR': (-0.24, -0.08, 1.30), 'sw': (nrm((0.10, -0.80, 0.58)), (0, 0, -1)),
+           'b': {'waist': (-8, 0, -6), 'chest': (-6, 0, -4), 'neck': (-10, 0, 0), 'kn.L': (8, 0, 0), 'an.L': (6, 0, 0)},
+           'pl': (0, 0.07, -0.05)}
+    mid = {'shield': 'hand', 'ikL': (0.08, -0.26, 1.24), 'shL': (nrm((0.10, -0.99, 0.10)), (0, 0, 1)),
+           'b': {'waist': (0, 0, -4), 'neck': (-4, 0, 3)}, 'pl': (0, 0.03, -0.04)}
+    return [M(GUARD_LEGS, hit), M(GUARD_LEGS, SWORD_OVER, mid), M(GUARD_LEGS, SH_GUARD, SWORD_OVER, GUARD_BODY)]
+
+
+def parry_e():
+    # he draws the shield in, then slams it out to his left: the blow is knocked aside; the sword stays ready
+    st = M(GUARD_LEGS)
+    return [
+        M(st, SH_GUARD, SWORD_OVER, GUARD_BODY),
+        M(st, {'shield': 'hand', 'ikL': (0.11, -0.20, 1.20), 'shL': (nrm((0.45, -0.89, 0.0)), (0, 0, 1))}, SWORD_OVER,
+          {'b': {'waist': (0, 0, -10), 'chest': (0, 0, -8)}}),
+        M(st, {'shield': 'hand', 'ikL': (0.26, -0.44, 1.20), 'shL': (nrm((0.78, -0.62, 0.0)), (0, 0, 1))},
+          {'ikR': (-0.26, -0.20, 1.20), 'sw': (nrm((0.05, -0.85, 0.40)), (0, 0, -1))},
+          {'b': {'waist': (6, 0, 14), 'chest': (4, 0, 14)}, 'pl': (0, -0.05, -0.06)}),
+        M(st, {'shield': 'hand', 'ikL': (0.28, -0.34, 1.14), 'shL': (nrm((0.92, -0.38, 0.0)), (0, 0, 1))},
+          {'ikR': (-0.24, -0.26, 1.16), 'sw': (nrm((0.0, -0.9, 0.3)), (0, 0, -1))},
+          {'b': {'waist': (6, 0, 18), 'chest': (4, 0, 16)}, 'pl': (0, -0.05, -0.06)}),
+        M(st, SH_GUARD, SWORD_OVER, GUARD_BODY),
+    ]
+
+
+def sheathe_e():
+    """Ready -> sword sheathed and shield on his back (draw is this list reversed): the sword goes in as
+    usual while the shield stays up, then the left hand swings the shield over his shoulder onto his back."""
+    sw = with_shield(sheathe()[:5])
+    look = {'b': {'neck': (6, 0, -10), 'chest': (2, 0, -6)}}
+    lift = M(KNEES, look, RIGHT_RELAXED, {'sword': 'sheath', 'shield': 'hand', 'ikL': (0.24, -0.02, 1.40),
+                                          'shL': (nrm((0.85, 0.30, 0.42)), (0, 0.6, -0.8))})
+    hang = M(KNEES, look, RIGHT_RELAXED, {'sword': 'sheath', 'shield': 'back', 'ikL': (0.22, 0.10, 1.34)})
+    rest = M(KNEES, LEFT_RELAXED, RIGHT_RELAXED, {'sword': 'sheath', 'shield': 'back'})
+    return sw + [lift, hang, rest]
+
+
+SMEAR_E = {'parry_e': [2]}        # frames with the shield's trail
+SHIELD_CLIPS = ['idle_e', 'walk_e', 'light1_e', 'light2_e', 'light3_e', 'heavy1_e', 'heavy2_e', 'heavy3_e',
+                'guard_e', 'guard_walk_e', 'block_e', 'parry_e', 'sheathe_e']
+
+
+def build_shield_clips():
+    c = {'idle_e': with_shield(idle(True)), 'walk_e': with_shield(walk(True)),
+         'light1_e': with_shield(light1()), 'light2_e': with_shield(light2()), 'light3_e': with_shield(light3()),
+         'heavy1_e': with_shield(heavy1()), 'heavy2_e': with_shield(heavy2()), 'heavy3_e': with_shield(heavy3()),
+         'guard_e': guard_e(), 'guard_walk_e': guard_walk_e(), 'block_e': block_e(), 'parry_e': parry_e(),
+         'sheathe_e': sheathe_e()}
+    for k in ('light1', 'light2', 'light3', 'heavy1', 'heavy2', 'heavy3'):
+        SMEAR[k + '_e'] = list(SMEAR[k])        # the same blows: the trail on the same frames
+    for k, idx in SMEAR_E.items():
+        for i in idx:
+            c[k][i]['smearE'] = True
+    return c
