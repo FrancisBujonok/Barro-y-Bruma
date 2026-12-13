@@ -20,6 +20,9 @@
 #         the sword. gripL may then be a number: where the left wrist goes along the haft (default GRIP_L_AXE).
 #   axe   'hand' or 'back' (default): the axe in his hands or hung on his back. ikR 'axeback' / sw 'axeback'
 #         put the right hand and the axe exactly where the axe hangs on his back (to pick it up or hang it).
+#   shL   (normal, up): where the face of the shield looks and where its top points (armature space). Solved on
+#         the left hand bone after the left arm (hero_shield_build.py: the shield is held by a grip in the fist).
+#   shield 'hand' or 'back'. Default: on his back while the sword is sheathed (or with the axe), else in hand.
 import bpy, math, json, os
 from mathutils import Matrix, Vector, Euler, Quaternion
 
@@ -90,6 +93,15 @@ def weapon_matrix(D, state):
     return sword_matrix(D)
 
 
+SHIELD = bpy.data.objects.get('Shield')
+SHIELD_LOCAL = (SHIELD.matrix_parent_inverse @ SHIELD.matrix_basis) if SHIELD else None
+SHIELD_PARTS = ['ShieldBoard', 'ShieldRim', 'ShieldBoss']
+
+
+def shield_matrix(D):
+    return D['ha.L'] @ REST['ha.L'] @ T((0, LENGTH['ha.L'], 0)) @ SHIELD_LOCAL
+
+
 def axe_back_rest():
     """The axe frame on his back, in armature space at rest (AxeBackHold on the upper chest)."""
     hold = bpy.data.objects['AxeBackHold']
@@ -155,6 +167,14 @@ def solve(state):
         _ccd(rot, pl, ['el.L', 'sh.L'], 'wr.L', g)
     elif 'ikL' in state:
         _ccd(rot, pl, ['el.L', 'sh.L'], 'wr.L', state['ikL'])
+    if 'shL' in state:
+        n, up = state['shL']
+        D = fk(rot, pl)
+        S = shield_matrix(D).to_3x3()
+        cur = _frame(S @ Vector((0, -1, 0)), S @ Vector((0, 0, 1)))
+        want = _frame(n, up)
+        Q = want @ cur.transposed()
+        rot['ha.L'] = Q @ rot.get('ha.L', Matrix.Identity(3))
     return rot, pl
 
 
@@ -186,6 +206,7 @@ def apply(state, d=0):
     RIG.matrix_world = rig_matrix(state, d)
     set_sword(state.get('sword', 'hand'))
     set_axe(state.get('axe', 'back'))
+    set_shield(state.get('shield', 'back' if state.get('sword', 'hand') != 'hand' else 'hand'))
     if 'cloak' in state:
         set_cloak(state['cloak'])
     else:   # keep the cloak hanging when he leans: undo most of the spine's forward lean
@@ -313,6 +334,18 @@ def set_axe(mode):
     not in use is simply never rendered (the sword's clips never render the axe layers)."""
     hand = mode == 'hand'
     for n in AXE_PARTS:
+        o = bpy.data.objects.get(n)
+        if o:
+            o.hide_render = not hand
+        c = bpy.data.objects.get(n + '_B')
+        if c:
+            c.hide_render = hand
+
+
+def set_shield(mode):
+    """'hand': in the left fist; 'back': hung on his back. Like the axe, each place is its own layer."""
+    hand = mode == 'hand'
+    for n in SHIELD_PARTS:
         o = bpy.data.objects.get(n)
         if o:
             o.hide_render = not hand

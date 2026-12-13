@@ -16,7 +16,8 @@ PAL = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in PAL_HEX], dtyp
 ZONE_IDS = ["cabeza", "torso", "hombro.d", "hombro.i", "brazo.d", "brazo.i", "antebrazo.d", "antebrazo.i",
             "muslo.d", "muslo.i", "rodilla.d", "rodilla.i", "pantorrilla.d", "pantorrilla.i"]
 NO_POS = ['Blade', 'Grip', 'Guard', 'Pommel', 'Blade_S', 'Grip_S', 'Guard_S', 'Pommel_S', 'Scabbard', 'Chape', 'Smear',
-          'SmearX'] + [p + s for p in ('AxeHaft', 'AxeHead', 'AxeEdge', 'AxeWrap', 'AxeCap') for s in ('', '_B')]
+          'SmearX', 'SmearE'] + [p + s for p in ('AxeHaft', 'AxeHead', 'AxeEdge', 'AxeWrap', 'AxeCap', 'ShieldBoard', 'ShieldRim',
+                                                  'ShieldBoss') for s in ('', '_B')]
 
 
 # ---- images ----------------------------------------------------------------------------------------
@@ -269,11 +270,14 @@ def sword_world():
     return SWORD.matrix_world.copy()
 
 
-SMEAR_NAMES = ('Smear', 'SmearX')
+SMEAR_NAMES = ('Smear', 'SmearX', 'SmearE')
 # Where the trail runs, in the weapon's own frame: inner point at the old end, at the new end, outer point.
 # The sword sweeps its blade; the axe sweeps from the haft out to the middle of its edge.
 SMEAR_SHAPE = {'Smear': ((0, 0, -0.72 * 0.88), (0, 0, -0.72 * 0.42), (0, 0, -0.74)),
-               'SmearX': ((0.20, 0, -0.39), (0.02, 0, -0.20), (0.235, 0, -0.38))}
+               'SmearX': ((0.20, 0, -0.39), (0.02, 0, -0.20), (0.235, 0, -0.38)),
+               # the shield's bash: the trailing edge of its rim (its -X side, top to bottom) sweeps, so the
+               # trail stands behind the shield as it is thrown out (a level one hides under the board)
+               'SmearE': ((-0.29, -0.10, 0.12), (-0.29, -0.10, -0.22), (-0.29, -0.10, 0.24))}
 
 
 def build_smear(Ma, Mb, n=8, name='Smear'):
@@ -323,14 +327,23 @@ def pose_frame(frames, i, d):
     The axe's trail is its own object (SmearX), so it belongs to the axe's layer."""
     clear_smear()
     st = frames[i]
-    if st.get('smear') and i > 0:
+    if (st.get('smear') or st.get('smearE')) and i > 0:
         apply(frames[i - 1], d)
         Ma = weapon_world(st)
+        Sa = shield_world()
         apply(st, d)
-        Mb = weapon_world(st)
-        build_smear(Ma, Mb, name='SmearX' if st.get('wpn') == 'axe' else 'Smear')
+        if st.get('smear'):
+            build_smear(Ma, weapon_world(st), name='SmearX' if st.get('wpn') == 'axe' else 'Smear')
+        if st.get('smearE'):        # the shield's own trail (a bash), in the shield's layer
+            build_smear(Sa, shield_world(), name='SmearE')
     else:
         apply(st, d)
+
+
+def shield_world():
+    bpy.context.view_layer.update()
+    sh = bpy.data.objects.get('Shield')
+    return sh.matrix_world.copy() if sh else None
 
 
 def render_clip(name, frames, dirs, full=True):

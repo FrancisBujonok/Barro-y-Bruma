@@ -18,6 +18,9 @@ LAYERS = {
     # war axe (hero_axe_build.py): in his hands with its own trail, and hung on his back with the chest strap
     'hacha': ['AxeHaft', 'AxeHead', 'AxeEdge', 'AxeWrap', 'AxeCap', 'SmearX'],
     'hacha_espalda': ['AxeHaft_B', 'AxeHead_B', 'AxeEdge_B', 'AxeWrap_B', 'AxeCap_B', 'X_Correa'],
+    # wooden shield (hero_shield_build.py): in the left fist with the trail of a bash, and hung on his back
+    'escudo': ['ShieldBoard', 'ShieldRim', 'ShieldBoss', 'SmearE'],
+    'escudo_espalda': ['ShieldBoard_B', 'ShieldRim_B', 'ShieldBoss_B'],
     # armour (hero_armor_build.py): the layer id is the ArmorDef id
     'capucha_cuero': ['A_CapuchaCuero'],
     'cofia_malla': ['A_CofiaMalla'],
@@ -452,7 +455,7 @@ def start_render(clips, names=None, views=8, only=None):
 UNITY_LAYERS = os.path.join(ROOT, r"Assets\Resources\HeroCapas")
 REF_DIR = os.path.join(LAYER_DIR, "_ref")
 ITEM = {'base': '', 'espada': 'arma_ligera', 'vaina': 'arma_ligera',      # the armour layers are their own item
-        'hacha': 'arma_pesada', 'hacha_espalda': 'arma_pesada'}
+        'hacha': 'arma_pesada', 'hacha_espalda': 'arma_pesada', 'escudo': 'escudo', 'escudo_espalda': 'escudo'}
 DEPTH_MIN, DEPTH_SPAN = -4.0, 8.0          # metres along the camera mapped to 0..65534
 SUB = 16                                   # sub-pixels per final pixel (4 x 4)
 
