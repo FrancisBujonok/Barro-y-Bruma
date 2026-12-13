@@ -372,6 +372,11 @@ def parry():
 
 CLIPS = None
 
+
+def bpy_has_axe():
+    import bpy
+    return 'Axe' in bpy.data.objects and 'AxeBackHold' in bpy.data.objects
+
 # Frames that sweep the blade (they get a smear) and the phase ranges used by the game:
 # startup = frames before the hit, active = the frames with the smear, recovery = the rest.
 SMEAR = {'light1': [2, 3], 'light2': [2, 3], 'light3': [3], 'heavy1': [3, 4], 'heavy2': [2, 3, 4], 'heavy3': [4],
@@ -380,6 +385,8 @@ SMEAR = {'light1': [2, 3], 'light2': [2, 3], 'light3': [3], 'heavy1': [3, 4], 'h
 
 def mark(clips):
     for k, idx in SMEAR.items():
+        if k not in clips:
+            continue
         for i in idx:
             clips[k][i]['smear'] = True
     return clips
@@ -398,5 +405,267 @@ def build():
         'heavy1': heavy1(), 'heavy2': heavy2(), 'heavy3': heavy3(),
         'guard': guard(), 'guard_walk': guard_walk(), 'block': block(), 'parry': parry(),
     }
+    if bpy_has_axe():
+        CLIPS.update(build_axe_clips())
     mark(CLIPS)
     return CLIPS
+
+
+# ==== war axe (session 5, 2026-12-13) ================================================================
+# Two hands, heavy and slow. Its own poses; the clips with the axe hung on his back are the sword's sheathed
+# clips (idle_s, walk_s, sprint_s, roll_s, hurt_s): the body does the same, only the layer changes.
+# Names end in _h (hacha). The right hand holds the haft 0.38 m under the head; the left goes to the butt.
+# In 'sw' the first vector is where the HEAD points, the second where its EDGE faces.
+
+AXE_H = {'wpn': 'axe', 'axe': 'hand', 'sword': 'sheath'}
+AXE_2H = dict(AXE_H, gripL=True)
+
+
+def ax(hand, head, edge, *extra, two=True):
+    return M(AXE_2H if two else AXE_H, {'ikR': hand, 'sw': (nrm(head), edge)}, *extra)
+
+
+AXE_READY = {'ikR': (-0.20, -0.25, 0.92), 'sw': (nrm((-0.30, -0.35, -0.88)), (-1, 0, 0))}    # low, head by the right shin,
+                                                                                               # the flat of the blade to the front
+AXE_BODY = {'b': {'waist': (4, 0, -6), 'chest': (2, 0, -4), 'neck': (-2, 0, 6)}}
+
+
+def idle_h(n=4):
+    return [M(KNEES, AXE_2H, AXE_READY, AXE_BODY, breathe(i, n)) for i in range(n)]
+
+
+def _legs_only(p):
+    for k in ('el.L', 'wr.L', 'el.R', 'wr.R'):
+        p['b'].pop(k, None)
+    for k in ('ikR', 'sw'):
+        p.pop(k, None)
+    return p
+
+
+def walk_h(n=8):
+    out = []
+    for i in range(n):
+        s = math.sin(2 * math.pi * i / n)
+        c = math.cos(2 * math.pi * i / n)
+        p = _legs_only(gait(i, n, 22, 30, 0.022, 5, 0, True))
+        hand = (-0.20, -0.25 + 0.02 * s, 0.93 + 0.015 * abs(c))        # the head swings a little with the step
+        out.append(M(p, AXE_2H, {'ikR': hand, 'sw': (nrm((-0.30 + 0.05 * s, -0.35, -0.88)), (-1, 0, 0))},
+                     AXE_BODY, {'cloak': (6 + 3 * math.sin(4 * math.pi * i / n), 0, 0)}))
+    return out
+
+
+def sprint_h(n=6):
+    """He runs with the axe in his right hand, trailing low behind him; the left arm pumps."""
+    out = []
+    for i in range(n):
+        s = math.sin(2 * math.pi * i / n)
+        p = gait(i, n, 40, 64, 0.04, 18, 40, True, run=True)
+        p.pop('ikR', None)
+        p.pop('sw', None)
+        hand = (-0.30, 0.08 + 0.05 * s, 0.90)
+        out.append(M(p, AXE_H, {'ikR': hand, 'sw': (nrm((-0.18, 0.70, -0.68)), (0, 0, -1))},
+                     {'rig': {'up': 0.02}, 'cloak': (28 + 6 * s, 0, 4 * s)}))
+    return out
+
+
+def roll_h():
+    """The sword's roll with the axe held tight against the body in both hands."""
+    keys = [((-0.20, -0.25, 0.80), (-0.10, 0.50, -0.85)),     # load
+            ((-0.18, -0.36, 0.95), (-0.10, 0.90, -0.30)),     # dive
+            ((-0.15, -0.28, 0.82), (-0.10, 0.95, -0.20)),     # tucked x 3
+            ((-0.15, -0.28, 0.82), (-0.10, 0.95, -0.20)),
+            ((-0.15, -0.28, 0.82), (-0.10, 0.95, -0.20)),
+            ((-0.15, -0.28, 0.84), (-0.10, 0.90, -0.35)),     # legs opening
+            ((-0.22, -0.24, 0.80), (-0.20, 0.55, -0.80)),     # landing
+            ((-0.24, -0.22, 0.86), (-0.25, 0.05, -0.97)),     # skid
+            None, None]                                       # rise, settle: back to the ready hold
+    out = []
+    for fr, k in zip(roll(True), keys):
+        if k is None:
+            out.append(M(fr, AXE_2H, AXE_READY))
+        else:
+            out.append(M(fr, AXE_2H, {'ikR': k[0], 'sw': (nrm(k[1]), (-1, 0, 0))}))
+    return out
+
+
+def hurt_h():
+    fr = hurt(True)
+    return [M(fr[0], AXE_2H, {'ikR': (-0.22, -0.05, 1.08), 'sw': (nrm((-0.45, -0.35, -0.82)), (0, -1, 0))}),
+            M(fr[1], AXE_2H, {'ikR': (-0.21, -0.12, 1.00), 'sw': (nrm((-0.38, -0.35, -0.86)), (0, -1, 0))}),
+            M(fr[2], AXE_2H, AXE_READY)]
+
+
+def death_h():
+    """The sword's fall; the axe stays in his right hand and ends lying on the ground ahead of him."""
+    fr = death()
+    keys = [((-0.24, -0.05, 1.05), (-0.45, -0.30, -0.84), True),
+            ((-0.24, -0.22, 0.78), (-0.25, -0.55, -0.80), True),
+            ((-0.22, -0.30, 0.45), (-0.20, -0.75, -0.62), True),
+            # he is tipped forward by the rig's pitch (35, 70, 90 degrees), so these are in the tipped body's
+            # axes: they put the axe forward and down to the ground, then lying flat ahead of him
+            (None, (-0.15, -0.988, -0.016), False),
+            (None, (-0.15, -0.56, 0.81), False),
+            (None, (-0.15, -0.08, 0.98), False)]
+    out = []
+    for f, (hand, head, two) in zip(fr, keys):
+        g = dict(f)
+        g.pop('ikR', None)
+        add = {'sw': (nrm(head), (-1, 0, 0))}
+        if hand:
+            add['ikR'] = hand
+        out.append(M(g, AXE_2H if two else AXE_H, add))
+    return out
+
+
+def sheathe_h():
+    """Ready -> hung on his back (draw is this list reversed): he lifts it, brings it over his right shoulder,
+    lays it on his back and lets go."""
+    look = {'b': {'neck': (-6, 0, -10), 'chest': (-4, 0, -6)}}
+    return [
+        M(KNEES, AXE_2H, AXE_READY, AXE_BODY),
+        ax((-0.16, -0.32, 1.28), (-0.20, -0.15, 0.97), (-1, 0, 0), KNEES),
+        ax((-0.24, -0.10, 1.58), (-0.25, 0.65, 0.72), (-1, 0, 0), KNEES, look,
+           {'b': {'el.L': (-30, -20, 0), 'wr.L': (-20, 0, 0)}}, two=False),
+        M(KNEES, AXE_H, look, {'ikR': 'axeback', 'sw': 'axeback', 'b': {'el.L': (-14, -12, 0)}}),
+        M(KNEES, look, {'wpn': 'axe', 'axe': 'back', 'sword': 'sheath', 'ikR': 'axeback', 'b': {'el.L': (-8, -10, 0)}}),
+        M(KNEES, LEFT_RELAXED, RIGHT_RELAXED, {'wpn': 'axe', 'axe': 'back', 'sword': 'sheath'}),
+    ]
+
+
+def light1_h():
+    # diagonal chop from above his right shoulder down to his left hip
+    st = M(GUARD_LEGS)
+    return [
+        ax((-0.20, 0.02, 1.46), (-0.30, 0.50, 0.81), (0, -1, 0), st, {'b': {'waist': (-2, 0, -14), 'chest': (-2, 0, -16)}}),
+        ax((-0.22, 0.08, 1.54), (-0.25, 0.75, 0.61), (0, -1, 0), st, {'b': {'waist': (-6, 0, -20), 'chest': (-4, 0, -22), 'neck': (0, 0, 12)}}),
+        ax((-0.12, -0.45, 1.28), (-0.30, -0.90, 0.30), (0, 0, -1), st, {'b': {'waist': (8, 0, 0), 'chest': (4, 0, 2)}, 'pl': (0, -0.04, -0.05)}),
+        ax((0.08, -0.42, 0.86), (0.45, -0.55, -0.70), (0, 0, -1), st, {'b': {'waist': (22, 0, 16), 'chest': (10, 0, 18), 'neck': (-10, 0, -10)}, 'pl': (0, -0.07, -0.10)}),
+        ax((0.04, -0.32, 0.88), (0.30, -0.50, -0.81), (0, 0, -1), st, {'b': {'waist': (16, 0, 12), 'chest': (8, 0, 12)}, 'pl': (0, -0.05, -0.08)}),
+    ]
+
+
+def light2_h():
+    # rising backhand from his low left to his high right
+    st = M(GUARD_LEGS)
+    return [
+        ax((0.06, -0.32, 0.88), (0.45, -0.45, -0.77), (0, 0, 1), st, {'b': {'waist': (14, 0, 12), 'chest': (6, 0, 14)}, 'pl': (0, -0.04, -0.07)}),
+        ax((0.14, -0.10, 0.84), (0.60, 0.50, -0.62), (0, 0, 1), st, {'b': {'waist': (14, 0, 26), 'chest': (8, 0, 28), 'neck': (0, 0, -16)}, 'pl': (0, -0.03, -0.08)}),
+        ax((-0.06, -0.46, 1.06), (-0.20, -0.92, 0.33), (0, 0, 1), st, {'b': {'waist': (4, 0, 2), 'chest': (0, 0, 0)}, 'pl': (0, -0.05, -0.05)}),
+        ax((-0.30, -0.22, 1.46), (-0.60, -0.25, 0.76), (0, 0, 1), st, {'b': {'waist': (-8, 0, -22), 'chest': (-8, 0, -24), 'neck': (0, 0, 12)}, 'pl': (0, -0.04, -0.02)}),
+        ax((-0.27, -0.17, 1.32), (-0.50, -0.30, 0.81), (0, 0, 1), st, {'b': {'waist': (-4, 0, -16), 'chest': (-4, 0, -16)}, 'pl': (0, -0.03, -0.03)}),
+    ]
+
+
+def light3_h():
+    # a step and a flat sweep at the waist, from his right to his left (third blow: hits harder)
+    lunge = {'b': {'kn.R': (-46, 0, 0), 'an.R': (52, 0, 0), 'kn.L': (26, -4, 0), 'an.L': (8, 0, 0), 'to.L': (-22, 0, 0)},
+             'pl': (0, -0.09, -0.10)}
+    return [
+        ax((-0.30, -0.05, 1.06), (-0.85, 0.45, 0.10), (0, -1, 0), GUARD_LEGS, {'b': {'waist': (2, 0, -26), 'chest': (0, 0, -26)}}),
+        ax((-0.30, 0.10, 1.08), (-0.60, 0.80, 0.05), (0, -1, 0), GUARD_LEGS, {'b': {'waist': (0, 0, -34), 'chest': (-2, 0, -34), 'neck': (0, 0, 20)}, 'pl': (0, 0.03, -0.06)}),
+        ax((-0.16, -0.46, 1.06), (-0.40, -0.92, 0.0), (1, 0, 0), lunge, {'b': {'waist': (10, 0, -4), 'chest': (6, 0, -4)}}),
+        ax((0.18, -0.42, 1.04), (0.90, -0.42, 0.0), (0, 1, 0), lunge, {'b': {'waist': (14, 0, 18), 'chest': (8, 0, 18), 'neck': (0, 0, -12)}, 'cloak': (8, 0, 0)}),
+        ax((0.24, -0.12, 1.02), (0.72, 0.68, -0.10), (0, 1, 0), lunge, {'b': {'waist': (12, 0, 22), 'chest': (6, 0, 22), 'neck': (0, 0, -14)}, 'cloak': (6, 0, 0)}),
+        M(GUARD_LEGS, AXE_2H, AXE_READY, AXE_BODY, {'pl': (0, -0.05, -0.05)}),
+    ]
+
+
+def heavy1_h():
+    # high over the head and down into the ground in front of him; the head stays buried a moment
+    st = M(GUARD_LEGS)
+    low = {'b': {'kn.R': (-40, 0, 0), 'an.R': (56, 0, 0), 'kn.L': (8, 0, 0), 'an.L': (24, 0, 0)}, 'pl': (0, -0.08, -0.16)}
+    return [
+        ax((-0.14, -0.26, 1.24), (-0.10, -0.40, 0.91), (0, -1, 0), st, {'b': {'waist': (-2, 0, -4)}}),
+        ax((-0.08, 0.00, 1.70), (0.00, 0.60, 0.80), (0, -1, 0), st, {'b': {'waist': (-10, 0, -4), 'chest': (-8, 0, 0), 'neck': (8, 0, 0)}, 'pl': (0, 0.02, -0.02)}),
+        ax((-0.06, 0.06, 1.74), (0.00, 0.95, 0.30), (0, -1, 0), st, {'b': {'waist': (-16, 0, -4), 'chest': (-12, 0, 0), 'neck': (10, 0, 0)}, 'pl': (0, 0.04, -0.02)}),
+        ax((-0.06, -0.42, 1.52), (0.00, -0.70, 0.71), (0, -1, 0), st, {'b': {'waist': (10, 0, 0), 'chest': (6, 0, 0)}, 'pl': (0, -0.05, -0.08)}),
+        ax((-0.06, -0.50, 0.80), (0.00, -0.45, -0.89), (0, -1, 0), low, {'b': {'waist': (32, 0, 0), 'chest': (14, 0, 0), 'neck': (-16, 0, 0)}}),
+        ax((-0.06, -0.48, 0.76), (0.00, -0.40, -0.92), (0, -1, 0), low, {'b': {'waist': (34, 0, 0), 'chest': (14, 0, 0), 'neck': (-18, 0, 0)}, 'pl': (0, -0.08, -0.18)}),
+    ]
+
+
+def heavy2_h():
+    # wind up over his left shoulder and sweep wide to his right, following through until his back turns
+    st = M(GUARD_LEGS)
+    return [
+        ax((0.12, -0.20, 1.30), (0.50, 0.30, 0.81), (0, -1, 0), st, {'b': {'waist': (0, 0, 18), 'chest': (0, 0, 20)}}),
+        ax((0.20, 0.00, 1.46), (0.55, 0.75, 0.37), (0, -1, 0), st, {'b': {'waist': (-4, 0, 34), 'chest': (-4, 0, 36), 'neck': (0, 0, -22)}, 'pl': (0, 0.02, -0.05)}),
+        ax((0.12, -0.46, 1.14), (0.60, -0.80, 0.0), (-1, 0, 0), st, {'b': {'waist': (6, 0, 16), 'chest': (4, 0, 16)}, 'pl': (0, -0.04, -0.08)}),
+        ax((-0.15, -0.50, 1.10), (-0.45, -0.90, 0.0), (-1, 0, 0), st, {'b': {'waist': (8, 0, -8), 'chest': (6, 0, -10)}, 'pl': (0, -0.06, -0.09)}),
+        ax((-0.40, -0.20, 1.08), (-0.95, 0.25, -0.10), (0, 1, 0), st, {'b': {'waist': (8, 0, -32), 'chest': (4, 0, -34), 'neck': (0, 0, 20)}, 'pl': (0, -0.05, -0.09), 'cloak': (8, 0, 10)}),
+        ax((-0.32, 0.00, 1.02), (-0.60, 0.70, -0.30), (0, 1, 0), st, {'b': {'waist': (6, 0, -40), 'chest': (2, 0, -40), 'neck': (0, 0, 24)}, 'pl': (0, -0.04, -0.08), 'cloak': (6, 0, 12)}),
+    ]
+
+
+def heavy3_h():
+    # a whirl: he winds to his right and spins a full turn with the axe out, ending with the head on the ground
+    st = M(GUARD_LEGS)
+    out_arms = ((0.04, -0.46, 1.04), (0.30, -0.95, -0.05), (1, 0, 0))
+    spin_body = {'b': {'waist': (6, 0, 10), 'chest': (4, 0, 10), 'neck': (0, 0, -8)}, 'pl': (0, -0.03, -0.08)}
+    frames = [ax((-0.28, 0.02, 1.02), (-0.80, 0.55, 0.0), (0, -1, 0), st,
+                 {'b': {'waist': (4, 0, -26), 'chest': (2, 0, -28), 'neck': (0, 0, 18)}, 'pl': (0, 0.02, -0.10)})]
+    for yaw, cl in ((60, (14, 0, -6)), (150, (22, 0, -10)), (240, (26, 0, -12)), (330, (22, 0, -10))):
+        frames.append(ax(*out_arms, st, spin_body, {'rig': {'yaw': yaw}, 'cloak': cl}))
+    frames.append(ax((0.06, -0.44, 0.96), (0.40, -0.85, -0.35), (1, 0, 0), st, spin_body,
+                     {'rig': {'yaw': 385}, 'cloak': (14, 0, -6)}))
+    frames.append(ax((0.02, -0.42, 0.80), (0.25, -0.50, -0.83), (0, 0, -1), GUARD_LEGS,
+                     {'b': {'waist': (24, 0, 6), 'chest': (10, 0, 6)}, 'pl': (0, -0.06, -0.14), 'rig': {'yaw': 368}, 'cloak': (6, 0, -2)}))
+    frames.append(M(GUARD_LEGS, AXE_2H, AXE_READY, AXE_BODY, {'rig': {'yaw': 360}}))
+    return frames
+
+
+# guard: the haft across his chest in both hands, head to his right, edge up
+AXE_GUARD = {'ikR': (-0.22, -0.30, 1.22), 'sw': (nrm((-0.97, -0.05, 0.22)), (0, 0, 1))}
+AXE_GUARD_BODY = {'b': {'waist': (6, 0, -4), 'chest': (2, 0, -4), 'neck': (-4, 0, 4)}}
+
+
+def guard_h():
+    half = {'ikR': (-0.21, -0.28, 1.06), 'sw': (nrm((-0.80, -0.20, -0.56)), (0, 0, 1))}
+    return [M(KNEES, AXE_2H, AXE_READY, AXE_BODY),
+            M(GUARD_LEGS, AXE_2H, half, {'b': {'waist': (4, 0, -3)}}),
+            M(GUARD_LEGS, AXE_2H, AXE_GUARD, AXE_GUARD_BODY)]
+
+
+def guard_walk_h(n=8):
+    out = []
+    for i in range(n):
+        p = _legs_only(gait(i, n, 16, 26, 0.012, 6, 0, True))
+        out.append(M(p, AXE_2H, AXE_GUARD, AXE_GUARD_BODY, {'cloak': (4, 0, 0)}))
+    return out
+
+
+def block_h():
+    hit = {'ikR': (-0.20, -0.16, 1.30), 'sw': (nrm((-0.95, 0.10, 0.30)), (0, 0, 1)),
+           'b': {'waist': (-8, 0, -8), 'chest': (-6, 0, -4), 'neck': (-10, 0, 0), 'kn.L': (8, 0, 0), 'an.L': (6, 0, 0)},
+           'pl': (0, 0.06, -0.05)}
+    mid = {'ikR': (-0.21, -0.24, 1.26), 'sw': (nrm((-0.96, 0.0, 0.26)), (0, 0, 1)),
+           'b': {'waist': (0, 0, -6), 'neck': (-4, 0, 3)}, 'pl': (0, 0.03, -0.04)}
+    return [M(GUARD_LEGS, AXE_2H, hit), M(GUARD_LEGS, AXE_2H, mid), M(GUARD_LEGS, AXE_2H, AXE_GUARD, AXE_GUARD_BODY)]
+
+
+def parry_h():
+    # shoves the haft up into the blow, then hooks the weapon down and away with the head
+    st = M(GUARD_LEGS)
+    return [
+        M(st, AXE_2H, AXE_GUARD, AXE_GUARD_BODY),
+        ax((-0.20, -0.44, 1.36), (-0.95, -0.05, 0.30), (0, 0, 1), st, {'b': {'waist': (-4, 0, -6), 'chest': (-4, 0, -4)}, 'pl': (0, -0.03, -0.03)}),
+        ax((-0.04, -0.46, 1.14), (-0.20, -0.85, -0.49), (1, 0, 0), st, {'b': {'waist': (10, 0, 8), 'chest': (6, 0, 10)}, 'pl': (0, -0.05, -0.06)}),
+        ax((0.10, -0.36, 1.00), (0.50, -0.60, -0.62), (1, 0, 0), st, {'b': {'waist': (12, 0, 18), 'chest': (6, 0, 18)}, 'pl': (0, -0.05, -0.07)}),
+        M(st, AXE_2H, AXE_GUARD, AXE_GUARD_BODY),
+    ]
+
+
+SMEAR_H = {'light1_h': [2, 3], 'light2_h': [2, 3], 'light3_h': [2, 3, 4], 'heavy1_h': [3, 4],
+           'heavy2_h': [2, 3, 4], 'heavy3_h': [2, 3, 4], 'parry_h': [2]}
+SMEAR.update(SMEAR_H)
+AXE_CLIPS = ['idle_h', 'walk_h', 'sprint_h', 'roll_h', 'hurt_h', 'death_h', 'sheathe_h',
+             'light1_h', 'light2_h', 'light3_h', 'heavy1_h', 'heavy2_h', 'heavy3_h',
+             'guard_h', 'guard_walk_h', 'block_h', 'parry_h']
+
+
+def build_axe_clips():
+    return {'idle_h': idle_h(), 'walk_h': walk_h(), 'sprint_h': sprint_h(), 'roll_h': roll_h(), 'hurt_h': hurt_h(),
+            'death_h': death_h(), 'sheathe_h': sheathe_h(),
+            'light1_h': light1_h(), 'light2_h': light2_h(), 'light3_h': light3_h(),
+            'heavy1_h': heavy1_h(), 'heavy2_h': heavy2_h(), 'heavy3_h': heavy3_h(),
+            'guard_h': guard_h(), 'guard_walk_h': guard_walk_h(), 'block_h': block_h(), 'parry_h': parry_h()}
