@@ -441,6 +441,100 @@ def start_render(clips, names=None, views=8, only=None):
     return len(jobs)
 
 
+
+def start_render_plan(clips, plan, views=8):
+    """Renders in steps and exports each step to Unity as soon as it is rendered, so the game can use a step
+    while the next one renders. plan: [(clip names, layers or None for all), ...]. Resumable like start_render
+    (frames or layers already on disk are skipped). Progress in layers/render/_plan.txt; 'DONE' or 'ERROR' at
+    the end."""
+    os.makedirs(RENDER_DIR, exist_ok=True)
+    log = os.path.join(RENDER_DIR, "_plan.txt")
+    st = {'step': 0, 'k': 0, 'phase': 'render', 't0': time.time(), 'ts': time.time(), 'err': None, 'skipped': 0,
+          'lines': [], 'plan': plan, 'clips': clips}
+    bpy.app.driver_namespace['LAYER_PLAN'] = st
+
+    def jobs(step):
+        names, only = plan[step]
+        return [(n, d, i) for n in names for d in range(views) for i in range(len(clips[n]))], only
+
+    def write(extra=''):
+        js, _ = jobs(st['step']) if st['step'] < len(plan) else ([], None)
+        with open(log, 'w') as fh:
+            fh.write("\n".join(st['lines']) + "\n")
+            if st['step'] < len(plan):
+                fh.write("step %d/%d %s: %d/%d frames (%d skipped), %.0f s in this step\n" % (
+                    st['step'] + 1, len(plan), st['phase'], st['k'], len(js), st['skipped'], time.time() - st['ts']))
+            fh.write(extra)
+
+    def tick():
+        try:
+            if st['step'] >= len(plan):
+                write("DONE in %.0f s\n" % (time.time() - st['t0']))
+                return None
+            js, only = jobs(st['step'])
+            if st['phase'] == 'render':
+                while st['k'] < len(js):
+                    n, d, i = js[st['k']]
+                    tag = "%s_d%d_f%d" % (n, d, i + 1)
+                    st['k'] += 1
+                    want = only or layer_names()
+                    have_bones = os.path.exists(os.path.join(RENDER_DIR, "bones_%s.json" % tag))
+                    if have_bones and all(os.path.exists(os.path.join(RENDER_DIR, "pos_%s__%s.png" % (tag, L)))
+                                          or not _layer_can_show(L, clips[n][i]) for L in want):
+                        st['skipped'] += 1
+                        continue
+                    render_layers_frame(clips[n], i, d, tag, RENDER_DIR, only=want, skip_done=True)
+                    if st['k'] % 25 == 0:
+                        write()
+                    return 0.01
+                st['phase'] = 'export'
+                write()
+                start_export(clips, names=plan[st['step']][0])
+                return 1.0
+            # export: start_export writes layers/_ref/_done.txt when it ends
+            done = os.path.join(REF_DIR, "_done.txt")
+            if not os.path.exists(done):
+                return 1.0
+            with open(done) as fh:
+                res = fh.read().strip()
+            if res.startswith('ERROR'):
+                raise RuntimeError(res)
+            st['lines'].append("step %d/%d: %d frames rendered (%d skipped) and exported in %.0f s (%s)" % (
+                st['step'] + 1, len(plan), len(js) - st['skipped'], st['skipped'], time.time() - st['ts'], res))
+            st['step'] += 1
+            st['k'] = 0
+            st['skipped'] = 0
+            st['phase'] = 'render'
+            st['ts'] = time.time()
+            write()
+            return 0.01
+        except Exception:
+            import traceback
+            st['err'] = traceback.format_exc()
+            write("ERROR\n" + st['err'])
+            return None
+
+    write()
+    bpy.app.timers.register(tick, first_interval=0.1)
+    return [len(jobs(k)[0]) for k in range(len(plan))]
+
+
+def _layer_can_show(L, state):
+    """False when a layer has nothing to show in this pose (an empty render is never written to disk, so it
+    must not count as missing): the weapon in hand with it sheathed, a back piece with it in hand, ..."""
+    sword = state.get('sword', 'hand')
+    if L == 'espada':
+        return sword == 'hand'
+    if L == 'hacha':
+        return state.get('axe') == 'hand'
+    if L == 'hacha_espalda':
+        return True                       # the chest strap is always there
+    if L == 'escudo':
+        return state.get('shield', 'back' if sword != 'hand' else 'hand') == 'hand'
+    if L == 'escudo_espalda':
+        return state.get('shield', 'back' if sword != 'hand' else 'hand') != 'hand'
+    return True
+
 # ---- export for Unity --------------------------------------------------------------------------------
 #
 # Assets/Resources/HeroCapas/
@@ -603,8 +697,10 @@ def start_export(clips, names=None, layers=None, views=8):
         zr = zs.copy()
         zr[(owner != 0)] = 0
         px_save(zr, os.path.join(REF_DIR, n + "_zonas.png"))
-        st['meta'].append({'name': n, 'frames': nf, 'w': w, 'h': h, 'feetX': int(FEET[0] - x0),
-                           'feetY': int(FEET[1] - (CELL - y1)), 'layers': present})
+        entry = {'name': n, 'frames': nf, 'w': w, 'h': h, 'feetX': int(FEET[0] - x0),
+                 'feetY': int(FEET[1] - (CELL - y1)), 'layers': present}
+        entry.update(hit_frames(n))
+        st['meta'].append(entry)
         for key in [k for k in st['cells'] if k[0] == n]:
             del st['cells'][key]
 
@@ -643,6 +739,30 @@ def start_export(clips, names=None, layers=None, views=8):
 
     bpy.app.timers.register(tick, first_interval=0.1)
     return len(st['q'])
+
+
+def hit_frames(name):
+    """The blow of an attack clip for the game: frames [hitFrom, hitTo) are the ones with the trail (SMEAR in
+    hero_clips.py). Unity times the attack on them; the axe's and the sword's blows land on different frames."""
+    hit = SMEAR.get(name)
+    return {'hitFrom': int(min(hit)), 'hitTo': int(max(hit) + 1)} if hit else {}
+
+
+def add_hit_frames():
+    """Writes hitFrom / hitTo into HeroCapas/_meta.json for every clip there (for exports made before the
+    meta carried them)."""
+    path = os.path.join(UNITY_LAYERS, "_meta.json")
+    with open(path) as fh:
+        meta = json.load(fh)
+    n = 0
+    for c in meta['clips']:
+        h = hit_frames(c['name'])
+        if h and (c.get('hitFrom'), c.get('hitTo')) != (h['hitFrom'], h['hitTo']):
+            c.update(h)
+            n += 1
+    with open(path, 'w') as fh:
+        json.dump(meta, fh, indent=1)
+    return n
 
 
 def save_bytes(arr, path):
