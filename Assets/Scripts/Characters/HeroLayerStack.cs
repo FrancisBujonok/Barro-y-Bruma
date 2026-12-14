@@ -31,7 +31,12 @@ namespace BrumaPx.Characters
         static readonly Color32[] Pal = BuildPalette();
 
         [Serializable] internal sealed class MetaLayer { public string id; public string item; }
-        [Serializable] internal sealed class MetaClip { public string name; public int frames; public int w; public int h; public int feetX; public int feetY; public string[] layers; }
+        [Serializable] internal sealed class MetaClip
+        {
+            public string name; public int frames; public int w; public int h; public int feetX; public int feetY;
+            public string[] layers;
+            public int hitFrom; public int hitTo;      // attacks: frames [hitFrom, hitTo) are the blow (0, 0 = none)
+        }
         [Serializable] internal sealed class Meta { public int views; public string[] zones; public MetaLayer[] layers; public MetaClip[] clips; }
 
         /// <summary>One stacked animation: colour and body zones, cell size and feet.</summary>
@@ -76,6 +81,28 @@ namespace BrumaPx.Characters
 
         public int Views { get { return _meta.views; } }
         public bool HasClip(string clip) { return _clips.ContainsKey(clip); }
+
+        /// <summary>Every animation in the files (the sword's, the axe's _h, the shield's _e, ...).</summary>
+        public IEnumerable<string> ClipNames { get { return _clips.Keys; } }
+
+        /// <summary>Frames, cell size, feet and blow frames of an animation in the files.</summary>
+        public bool ClipInfo(string clip, out int frames, out Vector2Int size, out Vector2 feet, out int hitFrom, out int hitTo)
+        {
+            MetaClip c;
+            if (!_clips.TryGetValue(clip, out c))
+            {
+                frames = hitFrom = hitTo = 0;
+                size = Vector2Int.zero;
+                feet = Vector2.zero;
+                return false;
+            }
+            frames = c.frames;
+            size = new Vector2Int(c.w, c.h);
+            feet = new Vector2(c.feetX, c.feetY);
+            hitFrom = c.hitFrom;
+            hitTo = c.hitTo;
+            return true;
+        }
 
         /// <summary>The layers to draw for what is worn and held: the base, then every layer of those items.</summary>
         public void LayersFor(IList<string> itemIds, List<string> into)

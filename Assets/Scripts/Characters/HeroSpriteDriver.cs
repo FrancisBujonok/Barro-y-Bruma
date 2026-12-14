@@ -39,6 +39,12 @@ namespace BrumaPx.Characters
         readonly Dictionary<string, HeroLayerStack.Result> _stacked = new Dictionary<string, HeroLayerStack.Result>();
         readonly List<HeroLayerStack.Result> _retired = new List<HeroLayerStack.Result>();   // previous gear, still on screen
         readonly HashSet<int> _noLayers = new HashSet<int>();
+        bool _sheetsHero;                       // the Blender hero: every clip of the set brings its own sheet
+        // Weapon family: "" the sword's clips, "_h" the axe's (two hands), "_e" sword and shield. A clip of the
+        // family replaces the sword's clip of the same name; the clips a family has no own version of are shared.
+        string _family = string.Empty;
+        readonly Dictionary<string, string> _reverseOf = new Dictionary<string, string>();   // draw_h -> sheathe_h
+        CharacterLayerSet _runtimeSet;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -79,9 +85,14 @@ namespace BrumaPx.Characters
 
             if (_config.Active.ClipsHaveSheets)
             {
+                _sheetsHero = true;
                 _sprite.UseClipSheets();
                 if (_config.layeredHero) _stack = HeroLayerStack.Load(_config.layerFolder);
-                if (_stack != null) _sprite.clipSheetMissing = StackClip;
+                if (_stack != null)
+                {
+                    _sprite.set = _runtimeSet = WithLayerClips(_config.Active);
+                    _sprite.clipSheetMissing = StackClip;
+                }
             }
             if (_equipment != null) _equipment.Changed += Rebuild;
             _armament.Changed += Rebuild;
@@ -95,6 +106,102 @@ namespace BrumaPx.Characters
             if (_armament != null) _armament.Changed -= Rebuild;
             if (_health != null) _health.Damaged -= OnDamaged;
             ForgetStacks();
+            if (_runtimeSet != null) Destroy(_runtimeSet);
+        }
+
+        /// <summary>A copy of the set with the clips that only exist as layers (the axe's _h and the shield's _e
+        /// ones, and their reversed draw_h / draw_e): frames, cell, feet and blow frames come from the files,
+        /// speed and looping from the sword's clip of the same name.</summary>
+        CharacterLayerSet WithLayerClips(CharacterLayerSet source)
+        {
+            var copy = ScriptableObject.Instantiate(source);
+            copy.name = source.name + " (capas)";
+            foreach (string name in _stack.ClipNames)
+            {
+                if (copy.ClipIndex(name) >= 0) continue;
+                string baseName = BaseOf(name);
+                int b = copy.ClipIndex(baseName);
+                if (b < 0) continue;
+                var clip = LayerClip(name, copy.clips[b]);
+                if (clip != null) copy.clips.Add(clip);
+            }
+            // reversed clips (draw = sheathe backwards): one per family that has its own sheathe
+            int count = copy.clips.Count;
+            for (int i = 0; i < count; i++)
+            {
+                var r = copy.clips[i];
+                if (!r.reverse || r.sheet == null) continue;
+                string src = null;
+                foreach (var other in copy.clips)
+                    if (!other.reverse && other.sheet == r.sheet) { src = other.name; break; }
+                if (src == null) continue;
+                foreach (string fam in Families)
+                {
+                    if (copy.ClipIndex(r.name + fam) >= 0 || !_stack.HasClip(src + fam)) continue;
+                    var clip = LayerClip(src + fam, r);
+                    if (clip == null) continue;
+                    clip.name = r.name + fam;
+                    clip.reverse = true;
+                    copy.clips.Add(clip);
+                    _reverseOf[clip.name] = src + fam;
+                }
+            }
+            return copy;
+        }
+
+        static readonly string[] Families = { "_h", "_e" };
+
+        static string BaseOf(string name)
+        {
+            foreach (string fam in Families)
+                if (name.EndsWith(fam, System.StringComparison.Ordinal)) return name.Substring(0, name.Length - fam.Length);
+            return name;
+        }
+
+        static string FamilyOf(string name)
+        {
+            foreach (string fam in Families)
+                if (name.EndsWith(fam, System.StringComparison.Ordinal)) return fam;
+            return string.Empty;
+        }
+
+        CharacterLayerSet.Clip LayerClip(string name, CharacterLayerSet.Clip like)
+        {
+            int frames, hitFrom, hitTo;
+            Vector2Int size;
+            Vector2 feet;
+            if (!_stack.ClipInfo(name, out frames, out size, out feet, out hitFrom, out hitTo)) return null;
+            return new CharacterLayerSet.Clip
+            {
+                name = name, frames = frames, directions = like.directions, fps = like.fps, loop = like.loop,
+                size = size, feet = feet, hitFrom = hitFrom, hitTo = hitTo,
+            };
+        }
+
+        /// <summary>The clip to play for a sword clip name with what he holds now: the family's own one when it
+        /// exists, otherwise the shared one.</summary>
+        string Pick(string clip)
+        {
+            if (_family.Length == 0) return clip;
+            string v = clip + _family;
+            return _sprite.HasClip(v) ? v : clip;
+        }
+
+        /// <summary>Whether a clip of the set can be shown with the weapon family in hand (the warm-up skips the
+        /// rest: with the axe, the sword's idle and the shield's clips are never stacked).</summary>
+        bool Relevant(string clip)
+        {
+            string fam = FamilyOf(clip);
+            if (fam.Length > 0) return fam == _family;
+            return _family.Length == 0 || !_sprite.HasClip(clip + _family);
+        }
+
+        string FamilyFor()
+        {
+            var w = _armament != null ? _armament.Weapon : null;
+            if (w != null && w.Class == WeaponClass.Pesada) return "_h";
+            if (_armament != null && _armament.Shield != null) return "_e";
+            return string.Empty;
         }
 
         void OnDamaged(float amount, Vector2 dir)
@@ -107,7 +214,7 @@ namespace BrumaPx.Characters
         {
             if (_sprite == null) return;
             var set = _config.Active;
-            if (set.ClipsHaveSheets)           // the Blender hero: whole sheets, or layers stacked per clip
+            if (_sheetsHero)                   // the Blender hero: whole sheets, or layers stacked per clip
             {
                 if (_stack != null) RebuildStacks();
                 return;
@@ -148,7 +255,8 @@ namespace BrumaPx.Characters
                     if (piece != null) _items.Add(piece.Id);
                 }
             _stack.LayersFor(_items, _wanted);
-            string key = string.Join("|", _wanted);
+            _family = FamilyFor();
+            string key = _family + "#" + string.Join("|", _wanted);
             if (key == _gearKey) return;
             // The sheets of the old gear stay on screen until the new ones replace them, clip by clip.
             if (_warm != null) { StopCoroutine(_warm); _warm = null; }
@@ -174,6 +282,7 @@ namespace BrumaPx.Characters
                 if (n > 0) yield return null;
                 if (done[i] || _noLayers.Contains(i)) continue;
                 done[i] = true;
+                if (!Relevant(clips[i].name)) continue;
                 string source = SourceOf(clips[i]);
                 if (source == null) { _noLayers.Add(i); continue; }
                 if (!_stacked.ContainsKey(source))
@@ -231,6 +340,8 @@ namespace BrumaPx.Characters
         string SourceOf(CharacterLayerSet.Clip clip)
         {
             if (_stack.HasClip(clip.name)) return clip.name;
+            string src;
+            if (_reverseOf.TryGetValue(clip.name, out src)) return src;
             if (!clip.reverse || clip.sheet == null) return null;
             foreach (var other in _sprite.set.clips)
                 if (!other.reverse && other.sheet == clip.sheet && _stack.HasClip(other.name)) return other.name;
@@ -273,7 +384,7 @@ namespace BrumaPx.Characters
             bool dead = _health != null && _health.IsDead;
             if (dead)
             {
-                _sprite.Play(_sprite.HasClip("death") ? "death" : "hurt", 1f, false);
+                _sprite.Play(_sprite.HasClip("death") ? Pick("death") : Pick("hurt"), 1f, false);
                 return;
             }
             if (_combat == null)
@@ -289,36 +400,37 @@ namespace BrumaPx.Characters
             if (_combat.IsSheathing && _sprite.HasClip("sheathe"))
             {
                 string clip = _combat.SheathingIn || !_sprite.HasClip("draw") ? "sheathe" : "draw";
-                Hold(clip, _combat.SheathProgress);
+                Hold(Pick(clip), _combat.SheathProgress);
             }
             else if (_combat.IsHurt && _sprite.HasClip("hurt" + s))
-                Hold("hurt" + s, _combat.HurtProgress);
+                Hold(Pick("hurt" + s), _combat.HurtProgress);
             else if (dodging && _sprite.HasClip("roll" + s))
-                HoldTimed("roll" + s, _combat.DodgeProgress, RollTiming);   // the whole roll, getting up included
+                HoldTimed(Pick("roll" + s), _combat.DodgeProgress, RollTiming);   // the whole roll, getting up included
             else if (_combat.IsAttacking)
             {
                 string clip = (_combat.IsHeavyAttack ? "heavy" : "light") + (_combat.ComboStep + 1);
                 if (!_sprite.HasClip(clip)) clip = _sprite.HasClip("slash") ? "slash" : "light1";
+                clip = Pick(clip);
                 var c = _sprite.set.clips[_sprite.set.ClipIndex(clip)];
                 int to = c.hitTo > c.hitFrom ? c.hitTo : c.frames;
                 _sprite.Hold(clip, _combat.AttackFrame(c.frames, c.hitFrom, to));
             }
             else if (_combat.IsParrying && _sprite.HasClip("parry"))
-                Hold("parry", _combat.ParryProgress);
+                Hold(Pick("parry"), _combat.ParryProgress);
             else if (_combat.IsBlockHit && _combat.IsGuarding && _sprite.HasClip("block"))
-                Hold("block", _combat.BlockProgress);
+                Hold(Pick("block"), _combat.BlockProgress);
             else if (_combat.IsGuarding && _sprite.HasClip("guard"))
             {
-                if (_hero != null && _hero.IsMoving && _sprite.HasClip("guard_walk")) _sprite.Play("guard_walk", 1f, false);
-                else Hold("guard", _combat.GuardRaise);
+                if (_hero != null && _hero.IsMoving && _sprite.HasClip("guard_walk")) _sprite.Play(Pick("guard_walk"), 1f, false);
+                else Hold(Pick("guard"), _combat.GuardRaise);
             }
             else if (_hero != null && _hero.IsMoving)
             {
                 bool run = _hero.IsRunning && _sprite.HasClip("sprint" + s);
-                _sprite.Play(run ? "sprint" + s : (_sprite.HasClip("walk" + s) ? "walk" + s : "walk"),
+                _sprite.Play(Pick(run ? "sprint" + s : (_sprite.HasClip("walk" + s) ? "walk" + s : "walk")),
                              run ? 1f : (_hero.IsRunning ? _config.runSpeed : 1f), false);
             }
-            else _sprite.Play(_sprite.HasClip("idle" + s) ? "idle" + s : "idle", 1f, sheathed != _wasSheathed);
+            else _sprite.Play(Pick(_sprite.HasClip("idle" + s) ? "idle" + s : "idle"), 1f, sheathed != _wasSheathed);
             _wasSheathed = sheathed;
         }
 
