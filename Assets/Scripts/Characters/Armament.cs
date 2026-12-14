@@ -6,7 +6,8 @@ namespace BrumaPx.Characters
 {
     /// <summary>
     /// What a character holds: one weapon (light or heavy) and, with a light weapon, a shield.
-    /// For now it only drives the look; HeroCombat does not read the numbers of the WeaponDef yet.
+    /// It drives the look (HeroSpriteDriver: the weapon's layers and its family of clips) and the blows
+    /// (HeroCombat multiplies its profile by the numbers of the WeaponDef).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class Armament : MonoBehaviour

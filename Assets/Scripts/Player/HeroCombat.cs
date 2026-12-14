@@ -194,6 +194,39 @@ namespace BrumaPx.Player
 
         const float TargetRadius = 0.35f;
 
+        // ---- what he holds (Armament): the WeaponDef numbers are multipliers over this profile ----------------
+        BrumaPx.Characters.Armament _armament;
+
+        BrumaPx.Characters.Armament Arm
+        {
+            get { if (_armament == null) _armament = GetComponent<BrumaPx.Characters.Armament>(); return _armament; }
+        }
+
+        WeaponDef HeldWeapon { get { return Arm != null ? Arm.Weapon : null; } }
+        WeaponDef HeldShield { get { return Arm != null ? Arm.Shield : null; } }
+
+        /// <summary>Damage of a blow, times the weapon's.</summary>
+        public float WeaponDamage { get { var w = HeldWeapon; return w != null ? w.Damage : 1f; } }
+        /// <summary>Stamina a blow costs, times the weapon's.</summary>
+        public float WeaponStamina { get { var w = HeldWeapon; return w != null ? w.StaminaCost : 1f; } }
+        /// <summary>Wind-up and recovery of a blow, times the weapon's (above 1 is slower; the hit window keeps
+        /// its length, so a heavy weapon is slower to start and to recover, not easier to land).</summary>
+        public float WeaponSwing { get { var w = HeldWeapon; return w != null ? w.SwingTime : 1f; } }
+        /// <summary>Reach of a blow, times the weapon's.</summary>
+        public float WeaponRange { get { var w = HeldWeapon; return w != null ? w.Range : 1f; } }
+        /// <summary>Share of the damage that gets through the guard, times the weapon's and the shield's.</summary>
+        public float GuardLeakMul
+        {
+            get
+            {
+                var w = HeldWeapon;
+                var sh = HeldShield;
+                return (w != null ? w.GuardLeak : 1f) * (sh != null ? sh.GuardLeak : 1f);
+            }
+        }
+        /// <summary>Stamina a blocked blow costs, times the shield's.</summary>
+        public float GuardStaminaMul { get { var sh = HeldShield; return sh != null ? sh.StaminaCost : 1f; } }
+
         void Awake()
         {
             Instance = this;
@@ -381,7 +414,8 @@ namespace BrumaPx.Player
         bool StartAttack(bool isHeavy)
         {
             AttackData a = isHeavy ? heavy : lightAttack;
-            if (_stamina < a.stamina)
+            float cost = a.stamina * WeaponStamina;
+            if (_stamina < cost)
             {
                 if (Exhausted != null) Exhausted();
                 return false;
@@ -389,9 +423,10 @@ namespace BrumaPx.Player
 
             // Light and heavy blows each chain into a combo of three; switching kind starts over.
             int combo = _comboTimer > 0f && isHeavy == _isHeavy ? (_combo + 1) % 3 : 0;
-            float recovery = a.recovery * (combo == 2 ? finisherRecovery : 1f) * M(BodyStat.AttackRecovery);
+            float swing = WeaponSwing;
+            float recovery = a.recovery * (combo == 2 ? finisherRecovery : 1f) * M(BodyStat.AttackRecovery) * swing;
             // The heavy finisher is a leap: a longer wind-up. The second heavy blow sweeps wider.
-            _startupMul = isHeavy && combo == 2 ? 1.35f : 1f;
+            _startupMul = (isHeavy && combo == 2 ? 1.35f : 1f) * swing;
             _arcMul = isHeavy && combo == 1 ? 1.35f : 1f;
             if (!_attack.Start(a.startup * _startupMul, a.active, recovery)) return false;
 
@@ -403,7 +438,7 @@ namespace BrumaPx.Player
             _hitSet.Clear();
             _lungeLeft = a.lunge * (combo == 2 ? 1.8f : 1f);
             _damageMul = combo == 2 ? finisherDamage : (isHeavy && combo == 1 ? 1.15f : 1f);
-            _stamina -= a.stamina;
+            _stamina -= cost;
             _regenTimer = regenDelay;
             _guarding = false;
 
@@ -429,7 +464,7 @@ namespace BrumaPx.Player
                 Vector3 d = h.transform.position - pos;
                 d.y = 0f;
                 float dist = d.magnitude;
-                if (dist > a.range + 1f || Vector3.Angle(f, d) > 75f) continue;
+                if (dist > a.range * WeaponRange + 1f || Vector3.Angle(f, d) > 75f) continue;
                 if (dist < best) { best = dist; target = h; }
             }
             if (target == null) return;
@@ -482,12 +517,12 @@ namespace BrumaPx.Player
                 if (h == health || h.team == health.team || h.IsDead || _hitSet.Contains(h)) continue;
                 Vector3 t3 = h.transform.position;
                 Vector2 target = new Vector2(t3.x, t3.z);
-                if (!ArcMath.IsInArc(origin, facing, target, _current.range + TargetRadius, Mathf.Min(359f, _current.arcDegrees * _arcMul))) continue;
+                if (!ArcMath.IsInArc(origin, facing, target, _current.range * WeaponRange + TargetRadius, Mathf.Min(359f, _current.arcDegrees * _arcMul))) continue;
 
                 _hitSet.Add(h);
                 Vector2 dir = target - origin;
                 dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : facing.normalized;
-                h.TakeDamage(_current.damage * _damageMul * M(BodyStat.MeleeDamage) * (_isHeavy ? M(BodyStat.HeavyDamage) : 1f), dir);
+                h.TakeDamage(_current.damage * _damageMul * WeaponDamage * M(BodyStat.MeleeDamage) * (_isHeavy ? M(BodyStat.HeavyDamage) : 1f), dir);
                 StartHitStop(_current.hitStop);
             }
         }
@@ -555,7 +590,7 @@ namespace BrumaPx.Player
                     return;
                 }
 
-                _stamina -= damage * guardStaminaPerDamage;
+                _stamina -= damage * guardStaminaPerDamage * GuardStaminaMul;
                 _regenTimer = regenDelay;
                 if (_stamina <= 0f)
                 {
@@ -571,7 +606,7 @@ namespace BrumaPx.Player
 
                 _blockAnim = BlockAnimTime;
                 _blocking = true;
-                health.TakeDamage(damage * Armor() * Mathf.Clamp01(guardDamageTaken * M(BodyStat.GuardLeak)), dir);
+                health.TakeDamage(damage * Armor() * Mathf.Clamp01(guardDamageTaken * M(BodyStat.GuardLeak) * GuardLeakMul), dir);
                 _blocking = false;
                 NotifyBody(attacker, true);
                 return;

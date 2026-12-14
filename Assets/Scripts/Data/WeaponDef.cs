@@ -7,7 +7,9 @@ namespace BrumaPx.Data
 
     /// <summary>
     /// One weapon or shield, kept as a file so new ones are made in the editor. The numbers are multipliers over
-    /// the HeroCombatProfile (1 = unchanged); nothing reads them yet, they are here so the balance has a home.
+    /// the HeroCombatProfile (1 = unchanged), read by HeroCombat: damage, stamina cost, wind-up and recovery of a
+    /// blow, reach, and for the guard the share of damage that gets through (weapon times shield) and, for a
+    /// shield, the stamina a blocked blow costs.
     /// The look comes from the character layer set: every layer whose id is this Id, or starts with this Id plus
     /// "_", is drawn while the piece is held.
     /// </summary>
@@ -20,7 +22,7 @@ namespace BrumaPx.Data
         [SerializeField, TextArea(2, 4)] string _description = string.Empty;
         [SerializeField] WeaponClass _class = WeaponClass.Ligera;
 
-        [Header("Combat (multipliers, not wired yet)")]
+        [Header("Combat (multipliers over the HeroCombatProfile)")]
         [SerializeField, Min(0f)] float _damage = 1f;
         [SerializeField, Min(0f)] float _staminaCost = 1f;
         [Tooltip("Above 1 the swing is slower.")]
