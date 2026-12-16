@@ -274,10 +274,10 @@ SMEAR_NAMES = ('Smear', 'SmearX', 'SmearE')
 # Where the trail runs, in the weapon's own frame: inner point at the old end, at the new end, outer point.
 # The sword sweeps its blade; the axe sweeps from the haft out to the middle of its edge.
 SMEAR_SHAPE = {'Smear': ((0, 0, -0.72 * 0.88), (0, 0, -0.72 * 0.42), (0, 0, -0.74)),
-               'SmearX': ((0.20, 0, -0.39), (0.02, 0, -0.20), (0.235, 0, -0.38)),
-               # the shield's bash: the trailing edge of its rim (its -X side, top to bottom) sweeps, so the
-               # trail stands behind the shield as it is thrown out (a level one hides under the board)
-               'SmearE': ((-0.29, -0.10, 0.12), (-0.29, -0.10, -0.22), (-0.29, -0.10, 0.24))}
+               'SmearX': ((0.20, 0, -0.39), (0.02, 0, -0.20), (0.235, 0, -0.38))}
+# The shield (its own frame): a disc in X-Z, rim radius and the plane of the rim.
+SHIELD_R = 0.286
+SHIELD_Y = -0.08
 
 
 def build_smear(Ma, Mb, n=8, name='Smear'):
@@ -301,6 +301,41 @@ def build_smear(Ma, Mb, n=8, name='Smear'):
     me.materials.append(new)
     for k, p in enumerate(me.polygons):
         p.material_index = 1 if k >= n // 2 else 0
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def build_lune(Ma, Mb, name='SmearE', n=12, width=0.16):
+    """The shield's bash (session 8): a half moon in the plane of the shield, hugging the half of its rim that
+    trails the move (from where it was, Ma, to where it is, Mb), outside the rim so it never covers the board.
+    Nothing at the two ends, widest straight behind. The half next to the rim is the bright tone, the outer
+    half the tail tone, like the sword's trail. (Sweeping the rim itself left the trail behind the board in
+    the front views: the shield is thrust mostly towards the camera there.)"""
+    c = Vector((0, SHIELD_Y, 0))
+    back = Mb.to_3x3().inverted() @ ((Ma @ c) - (Mb @ c))      # where it came from, in the shield's frame
+    t0 = math.atan2(back.z, back.x)
+    rows = []
+    for k in range(n + 1):
+        u = -math.pi / 2 + math.pi * k / n
+        th = t0 + u
+        w = width * math.cos(u)
+        d = Vector((math.cos(th), 0, math.sin(th)))
+        rim = Vector((0, SHIELD_Y, 0)) + d * SHIELD_R
+        rows.append((Mb @ rim, Mb @ (rim + d * (w * 0.5)), Mb @ (rim + d * w)))
+    me = bpy.data.meshes.new(name)
+    verts = [v for row in rows for v in row]
+    faces, mats = [], []
+    for k in range(n):
+        a, b = 3 * k, 3 * (k + 1)
+        faces.append((a, a + 1, b + 1, b)); mats.append(1)          # next to the rim: bright
+        faces.append((a + 1, a + 2, b + 2, b + 1)); mats.append(0)  # outer half: tail tone
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    new, old = smear_materials()
+    me.materials.append(old)
+    me.materials.append(new)
+    for p_, m in zip(me.polygons, mats):
+        p_.material_index = m
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
@@ -335,7 +370,7 @@ def pose_frame(frames, i, d):
         if st.get('smear'):
             build_smear(Ma, weapon_world(st), name='SmearX' if st.get('wpn') == 'axe' else 'Smear')
         if st.get('smearE'):        # the shield's own trail (a bash), in the shield's layer
-            build_smear(Sa, shield_world(), name='SmearE')
+            build_lune(Sa, shield_world(), name='SmearE')
     else:
         apply(st, d)
 
