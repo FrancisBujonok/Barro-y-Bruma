@@ -1064,29 +1064,6 @@
    "hitTo": 5
   },
   {
-   "name": "heavy3_h",
-   "frames": 8,
-   "w": 68,
-   "h": 55,
-   "feetX": 34,
-   "feetY": 9,
-   "layers": [
-    "base",
-    "hacha",
-    "hacha_espalda",
-    "capucha_cuero",
-    "cofia_malla",
-    "jubon_cuero",
-    "cota_malla",
-    "mangas_cuero",
-    "mangas_malla",
-    "polainas_cuero",
-    "grebas_malla"
-   ],
-   "hitFrom": 2,
-   "hitTo": 5
-  },
-  {
    "name": "guard_h",
    "frames": 3,
    "w": 60,
@@ -1239,6 +1216,31 @@
     "polainas_cuero",
     "grebas_malla"
    ]
+  },
+  {
+   "name": "heavy3_h",
+   "frames": 8,
+   "w": 68,
+   "h": 55,
+   "feetX": 34,
+   "feetY": 9,
+   "layers": [
+    "base",
+    "vaina",
+    "hacha",
+    "hacha_espalda",
+    "escudo_espalda",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
+   ],
+   "hitFrom": 2,
+   "hitTo": 5
   }
  ]
 }

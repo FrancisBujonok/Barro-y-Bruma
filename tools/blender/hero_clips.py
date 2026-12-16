@@ -620,12 +620,20 @@ def heavy3_h():
     spin_body = {'b': {'waist': (6, 0, 10), 'chest': (4, 0, 10), 'neck': (0, 0, -8)}, 'pl': (0, -0.03, -0.08)}
     frames = [ax((-0.28, 0.02, 1.02), (-0.80, 0.55, 0.0), (0, -1, 0), st,
                  {'b': {'waist': (4, 0, -26), 'chest': (2, 0, -28), 'neck': (0, 0, 18)}, 'pl': (0, 0.02, -0.10)})]
-    for yaw, cl in ((60, (14, 0, -6)), (150, (22, 0, -10)), (240, (26, 0, -12)), (330, (22, 0, -10))):
-        frames.append(ax(*out_arms, st, spin_body, {'rig': {'yaw': yaw}, 'cloak': cl}))
+    # session 9: the cloak is no longer one stiff piece. It swings much less as a whole and bends instead
+    # ('cloakwrap', hero_pose.set_cloak_wrap): the hem lags the turn, opens like a skirt, rises and ripples,
+    # and once he stops it overshoots the other way and settles.
+    spin = ((60, (4, 0, -2), (-60, 0.14, 0.10, 0.04, 4, 70)),
+            (150, (7, 0, -3), (-100, 0.22, 0.18, 0.05, 4, 140)),
+            (240, (8, 0, -4), (-110, 0.22, 0.18, 0.05, 4, 210)),
+            (330, (7, 0, -3), (-100, 0.22, 0.18, 0.05, 4, 280)))
+    for yaw, cl, wrap in spin:
+        frames.append(ax(*out_arms, st, spin_body, {'rig': {'yaw': yaw}, 'cloak': cl, 'cloakwrap': wrap}))
     frames.append(ax((0.06, -0.44, 0.96), (0.40, -0.85, -0.35), (1, 0, 0), st, spin_body,
-                     {'rig': {'yaw': 385}, 'cloak': (14, 0, -6)}))
+                     {'rig': {'yaw': 385}, 'cloak': (6, 0, -2), 'cloakwrap': (40, 0.10, 0.06, 0.03, 4, 350)}))
     frames.append(ax((0.02, -0.42, 0.80), (0.25, -0.50, -0.83), (0, 0, -1), GUARD_LEGS,
-                     {'b': {'waist': (24, 0, 6), 'chest': (10, 0, 6)}, 'pl': (0, -0.06, -0.14), 'rig': {'yaw': 368}, 'cloak': (6, 0, -2)}))
+                     {'b': {'waist': (24, 0, 6), 'chest': (10, 0, 6)}, 'pl': (0, -0.06, -0.14), 'rig': {'yaw': 368},
+                      'cloak': (6, 0, -2), 'cloakwrap': (15, 0.03, 0.0, 0.015, 4, 40)}))
     frames.append(M(GUARD_LEGS, AXE_2H, AXE_READY, AXE_BODY, {'rig': {'yaw': 360}}))
     return frames
 

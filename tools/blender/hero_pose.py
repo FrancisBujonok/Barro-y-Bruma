@@ -213,6 +213,7 @@ def apply(state, d=0):
         b = state.get('b', {})
         lean = sum(b.get(n, (0, 0, 0))[0] for n in ('waist', 'chest', 'upchest'))
         set_cloak((-0.8 * lean, 0, 0))
+    set_cloak_wrap(state.get('cloakwrap'))
     bpy.context.view_layer.update()
     return D
 
@@ -309,6 +310,56 @@ def set_cloak(r):
         o = bpy.data.objects[n]
         B = REST[o.parent_bone] @ T((0, LENGTH[o.parent_bone], 0)) @ o.matrix_parent_inverse
         o.matrix_basis = B.inverted() @ R @ B @ CLOAK_BASE[n]
+
+
+# ---- the cloak bends (session 9) ---------------------------------------------------------------------
+# set_cloak only swings the cloak as one piece about the neck. In a spin that reads as a board, so a pose can
+# also bend it: 'cloakwrap': (twist, flare, lift, ripple, lobes, phase). Measured in the torso at rest, from
+# the shoulders (nothing moves) down to the hem (everything does):
+#   twist   degrees about the body's upright axis, growing towards the hem (the hem lags the spin);
+#   flare   metres outward from that axis at the hem (it opens like a skirt);
+#   lift    metres up at the hem (a spinning hem rises);
+#   ripple  metres in and out along the hem, `lobes` waves round it, shifted by `phase` degrees.
+# The rest shape lives on the mesh itself ('rest_co'), so any pose without the key puts it back exactly.
+
+def _cloak_rest_frame():
+    o = bpy.data.objects['Cloak']
+    B = REST[o.parent_bone] @ T((0, LENGTH[o.parent_bone], 0)) @ o.matrix_parent_inverse @ CLOAK_BASE['Cloak']
+    return o, B
+
+
+def set_cloak_wrap(w):
+    o, B = _cloak_rest_frame()
+    me = o.data
+    if 'rest_co' not in o:
+        o['rest_co'] = [c for v in me.vertices for c in v.co]
+    rest = o['rest_co']
+    n = len(me.vertices)
+    if not w:
+        if o.get('wrapped'):
+            me.vertices.foreach_set('co', list(rest))
+            me.update()
+            o['wrapped'] = False
+        return
+    twist, flare, lift, ripple, lobes, phase = (list(w) + [0, 0, 0, 0, 5, 0])[:6]
+    Bi = B.inverted()
+    pts = [B @ Vector(rest[3 * i:3 * i + 3]) for i in range(n)]
+    top = max(p.z for p in pts)
+    bot = min(p.z for p in pts)
+    ax, ay = CLOAK_PIVOT.x, CLOAK_PIVOT.y
+    out = []
+    for p in pts:
+        t = max(0.0, min(1.0, (top - p.z) / (top - bot)))
+        dx, dy = p.x - ax, p.y - ay
+        r = math.hypot(dx, dy)
+        a = math.atan2(dy, dx)
+        a2 = a + math.radians(twist) * t ** 1.5
+        r2 = r + flare * t * t + ripple * t * t * math.sin(lobes * a + math.radians(phase))
+        q = Vector((ax + r2 * math.cos(a2), ay + r2 * math.sin(a2), p.z + lift * t * t))
+        out.extend(Bi @ q)
+    me.vertices.foreach_set('co', out)
+    me.update()
+    o['wrapped'] = True
 
 
 def hold_rest():
