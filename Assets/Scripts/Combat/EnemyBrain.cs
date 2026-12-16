@@ -43,7 +43,11 @@ namespace BrumaPx.Combat
         Vector3 _home, _lastKnown, _wanderPoint, _knock, _sidestepDir;
         float _homeYaw, _targetYaw, _stateTime, _lostTime, _clock, _wanderTimer;
         float _staggerLeft, _sidestepLeft, _deadClock, _deadYaw, _attackClock, _searchYaw;
-        bool _hasWander, _attackHit, _reacted, _moving;
+        bool _hasWander, _attackHit, _attackNoise, _reacted, _moving;
+        float _bestDist = float.MaxValue, _stallTime, _lungePlanned, _lungeDone;
+
+        /// <summary>The farthest its blow can land from where it stands (range, the target's body and its surge).</summary>
+        float MaxReach { get { return profile.AttackRange + profile.HitReach + profile.AttackLunge; } }
 
         readonly AttackTimer _attack = new AttackTimer();
 
@@ -167,6 +171,7 @@ namespace BrumaPx.Combat
             _state = s;
             _stateTime = 0f;
             if (s == State.Search) _searchYaw = _targetYaw;
+            if (s == State.Chase) { _bestDist = float.MaxValue; _stallTime = 0f; }
             if (s == State.Idle)
             {
                 _wanderPoint = _home;
@@ -248,6 +253,12 @@ namespace BrumaPx.Combat
 
             if (sees && dist <= profile.AttackRange * 0.9f) { StartAttack(toHero); return; }
 
+            // Stuck (a narrow tunnel, rocks): if it cannot get any closer but the hero is within what its blow
+            // can still reach, it strikes from there instead of staring.
+            if (dist < _bestDist - 0.05f) { _bestDist = dist; _stallTime = 0f; }
+            else _stallTime += dt;
+            if (sees && _stallTime > 0.5f && dist <= MaxReach) { StartAttack(toHero); return; }
+
             MoveTowards(_lastKnown, profile.ChaseSpeed * LungeFactor(dt), dt);
             if (!sees && Flat(_lastKnown - transform.position).magnitude < 0.5f) EnterState(State.Search);
         }
@@ -271,6 +282,8 @@ namespace BrumaPx.Combat
             FaceDir(toHero);
             transform.rotation = Quaternion.Euler(0f, _targetYaw, 0f);
             _attackHit = false;
+            _attackNoise = false;
+            _lungePlanned = _lungeDone = 0f;
             _attackClock = 0f;
             _attack.Cancel();
             _attack.Start(profile.AttackStartup, profile.AttackActive, profile.AttackRecovery);
@@ -281,10 +294,42 @@ namespace BrumaPx.Combat
         {
             _attackClock += dt;
             _attack.Tick(dt);
-            if (_attack.Phase == AttackPhase.Active && !_attackHit)
+            // Some enemies (the Rey Sapo) keep turning towards the hero while they wind up, so stepping a little
+            // to the side is not enough: it takes a roll or real distance.
+            if (_attack.Phase == AttackPhase.Startup && profile.AttackTracking > 0f && _hero != null)
             {
-                _attackHit = true;
-                DoHit();
+                Vector3 to = Flat(_hero.transform.position - transform.position);
+                if (to.sqrMagnitude > 0.0001f)
+                {
+                    float want = Mathf.Round(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg / 45f) * 45f;
+                    float yaw = Mathf.MoveTowardsAngle(transform.eulerAngles.y, want, profile.AttackTracking * dt);
+                    transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                    _targetYaw = yaw;
+                }
+            }
+            if (_attack.Phase == AttackPhase.Active)
+            {
+                if (profile.AttackLunge > 0f)
+                {
+                    // the surge: the whole body goes forward during the blow, and the blow lands on any frame of it
+                    float want = profile.AttackLunge * dt / Mathf.Max(0.05f, profile.AttackActive);
+                    want = Mathf.Min(want, profile.AttackLunge - _lungePlanned);
+                    Vector3 before = transform.position;
+                    if (want > 0f) Step(transform.forward * want);
+                    _lungePlanned += Mathf.Max(0f, want);
+                    _lungeDone += Mathf.Max(0f, Vector3.Dot(transform.position - before, transform.forward));
+                    if (!_attackNoise)
+                    {
+                        _attackNoise = true;
+                        NoiseBus.Emit(transform.position, profile.AttackNoise);
+                    }
+                    if (!_attackHit) _attackHit = TryHit();
+                }
+                else if (!_attackHit)
+                {
+                    _attackHit = true;
+                    DoHit();
+                }
             }
             if (!_attack.IsBusy)
             {
@@ -302,15 +347,24 @@ namespace BrumaPx.Combat
                 FireBolt();
                 return;
             }
+            TryHit();
+        }
+
+        // Lands the blow if the hero is inside its arc now; true when it did.
+        bool TryHit()
+        {
             Vector3 o3 = transform.position, t3 = _hero.transform.position, f3 = transform.forward;
             Vector2 origin = new Vector2(o3.x, o3.z);
             Vector2 target = new Vector2(t3.x, t3.z);
-            if (!ArcMath.IsInArc(origin, new Vector2(f3.x, f3.z), target, profile.AttackRange + 0.35f, profile.AttackArcDegrees)) return;
+            // a surge that a wall or a tunnel stopped still reaches as far as it would have gone
+            float reach = profile.AttackRange + profile.HitReach + Mathf.Max(0f, _lungePlanned - _lungeDone);
+            if (!ArcMath.IsInArc(origin, new Vector2(f3.x, f3.z), target, reach, profile.AttackArcDegrees)) return false;
 
             Vector2 dir = target - origin;
             dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : new Vector2(f3.x, f3.z).normalized;
             if (_heroCombat != null) _heroCombat.ReceiveAttack(this, profile.AttackDamage, dir);
             else if (_heroHealth != null) _heroHealth.TakeDamage(profile.AttackDamage, dir);
+            return true;
         }
 
         void EnterStagger(float seconds)
@@ -423,14 +477,20 @@ namespace BrumaPx.Combat
 
         void Step(Vector3 delta)
         {
-            Vector3 pos = transform.position + delta;
-            Vector2 p = new Vector2(pos.x, pos.z);
-            for (int pass = 0; pass < 2; pass++)
+            // in short steps: a long one (a knock-back, a surge) could jump right over a thin wall
+            Vector2 p = new Vector2(transform.position.x, transform.position.z);
+            Vector2 d = new Vector2(delta.x, delta.z);
+            int n = Mathf.Clamp(Mathf.CeilToInt(d.magnitude / Mathf.Max(0.05f, profile.Radius * 0.5f)), 1, 32);
+            for (int k = 0; k < n; k++)
             {
-                var obstacles = WorldObstacle.All;
-                for (int i = 0; i < obstacles.Count; i++) p = obstacles[i].Resolve(p, profile.Radius);
+                p += d / n;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    var obstacles = WorldObstacle.All;
+                    for (int i = 0; i < obstacles.Count; i++) p = obstacles[i].Resolve(p, profile.Radius);
+                }
+                p = MapGrid.Resolve(p, profile.Radius);
             }
-            p = MapGrid.Resolve(p, profile.Radius);
             for (int i = 0; i < All.Count; i++)
             {
                 if (All[i] == this) continue;

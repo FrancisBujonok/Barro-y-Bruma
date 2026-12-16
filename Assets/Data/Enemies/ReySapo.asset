@@ -30,6 +30,9 @@ MonoBehaviour:
   _attackArcDegrees: 150
   _attackNoise: 9
   _brumaOnHit: 14
+  _hitReach: 0.7
+  _attackTracking: 110
+  _attackLunge: 1.4
   _staggerThreshold: 45
   _staggerSeconds: 0.5
   _knockbackScale: 0.2

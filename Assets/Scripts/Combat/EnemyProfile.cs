@@ -39,6 +39,14 @@ namespace BrumaPx.Combat
         [SerializeField, Min(0f)] private float _attackNoise = 4f;
         [Tooltip("Bruma that a blow of this enemy puts into the zone it hits (0 = none).")]
         [SerializeField, Min(0f)] private float _brumaOnHit;
+        [Tooltip("How far past Attack Range the blow still lands (the target's body).")]
+        [SerializeField, Min(0f)] private float _hitReach = 0.35f;
+        [Tooltip("Degrees per second it keeps turning towards the hero while winding up (0 = it commits to " +
+                 "where it faced when it started).")]
+        [SerializeField, Min(0f)] private float _attackTracking;
+        [Tooltip("Metres it surges forward during the blow (0 = it strikes standing). With a surge the blow " +
+                 "lands on any frame of the active window, not only the first.")]
+        [SerializeField, Min(0f)] private float _attackLunge;
 
         [Header("Reactions")]
         [Tooltip("A single hit at or above this damage interrupts it (a heavy hit).")]
@@ -86,6 +94,9 @@ namespace BrumaPx.Combat
         public float AttackArcDegrees => _attackArcDegrees;
         public float AttackNoise => _attackNoise;
         public float BrumaOnHit => _brumaOnHit;
+        public float HitReach => _hitReach;
+        public float AttackTracking => _attackTracking;
+        public float AttackLunge => _attackLunge;
         public float StaggerThreshold => _staggerThreshold;
         public float StaggerSeconds => _staggerSeconds;
         public float KnockbackScale => _knockbackScale;
