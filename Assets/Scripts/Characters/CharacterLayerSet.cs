@@ -44,6 +44,8 @@ namespace BrumaPx.Characters
             public Texture2D zoneSheet;
             [Tooltip("Plays the frames backwards (e.g. drawing the sword reuses the sheathe sheet).")]
             public bool reverse;
+            [Tooltip("Reversed clips: the clip whose frames it plays backwards (draw -> sheathe).")]
+            public string reverseOf;
             [Tooltip("Attacks: frames [hitFrom, hitTo) are the blow itself; before is the wind-up, after the recovery.")]
             public int hitFrom;
             public int hitTo;
@@ -70,6 +72,9 @@ namespace BrumaPx.Characters
 
         [Header("Animation")]
         public List<Clip> clips = new List<Clip>();
+        [Tooltip("The clips bring no picture: it is stacked at run time from layer files (the Blender hero, " +
+                 "Resources/HeroCapas). Frames, cell, feet and blow frames come from those files.")]
+        public bool layered;
 
         public Layer Find(string id)
         {

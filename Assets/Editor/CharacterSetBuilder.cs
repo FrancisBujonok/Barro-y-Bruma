@@ -134,8 +134,8 @@ namespace BrumaPx.EditorTools
         }
 
         /// <summary>
-        /// Builds the sets of the characters rendered in Blender: the hero (Assets/Characters/HeroBlender, one grid,
-        /// 8 views, zone map), the plague doctor (Assets/Characters/MedicoPeste) and the Rey Sapo
+        /// Builds the sets of the characters rendered in Blender: the hero (stacked at run time from the layers in
+        /// Assets/Resources/HeroCapas), the plague doctor (Assets/Characters/MedicoPeste) and the Rey Sapo
         /// (Assets/Characters/ReySapo, one cropped sheet per clip). Also writes the actor configs in
         /// Resources/Actors and points the hero config at the Blender hero.
         /// </summary>
@@ -150,8 +150,10 @@ namespace BrumaPx.EditorTools
             var shadow = LoadOrCreateMaterial(MaterialFolder + "/PP_SpriteShadow.mat", "BrumaPx/Diorama/PPSpriteShadow", log);
             LoadOrCreateMaterial("Assets/Resources/LayerBlit.mat", "Hidden/BrumaPx/LayerBlit", log);
 
-            // The hero has one cropped sheet per clip (with its zone map), like the Rey Sapo.
-            var hero = ClipSheetSet("Assets/Characters/HeroBlender", DataFolder + "/HeroBlender.asset", log);
+            // The hero has no sheets of its own: every clip is stacked at run time from the layers in
+            // Resources/HeroCapas (HeroLayerStack). The set only lists the sword's clips with their timing; the axe's
+            // (_h) and the shield's (_e) are added at run time from the same files.
+            var hero = LayeredHeroSet("Assets/Resources/" + HeroLayerStack.DefaultFolder, DataFolder + "/HeroBlender.asset", log);
             if (hero != null) AddReverse(hero, "sheathe", "draw");
             if (hero != null)
             {
@@ -369,6 +371,38 @@ namespace BrumaPx.EditorTools
             return set;
         }
 
+        // The layered Blender hero: the sword's clips of Resources/HeroCapas/_meta.json, without pictures (the
+        // family clips _h and _e are left to HeroSpriteDriver, which takes their speed from these).
+        static CharacterLayerSet LayeredHeroSet(string folder, string assetPath, System.Text.StringBuilder log)
+        {
+            var meta = ReadMeta(folder, log);
+            if (meta == null) return null;
+            var set = LoadOrCreate<CharacterLayerSet>(assetPath);
+            set.views = meta.views;
+            set.layered = true;
+            set.layers.Clear();
+            set.baseLayers = new string[0];
+            set.hiddenUnderHeadgear = new string[0];
+            set.zoneIds = meta.zones != null ? meta.zones : new string[0];
+            set.zoneMap = null;
+            set.clips.Clear();
+            foreach (var c in meta.clips)
+            {
+                if (c.name.EndsWith("_h", StringComparison.Ordinal) || c.name.EndsWith("_e", StringComparison.Ordinal)) continue;
+                float fps; bool loop;
+                Timing(c.name, out fps, out loop);
+                set.clips.Add(new CharacterLayerSet.Clip
+                {
+                    name = c.name, frames = c.frames, directions = meta.views, fps = fps, loop = loop,
+                    size = new Vector2Int(c.w, c.h), feet = new Vector2(c.feetX, c.feetY),
+                    hitFrom = c.hitFrom, hitTo = c.hitTo
+                });
+            }
+            EditorUtility.SetDirty(set);
+            log.AppendLine("HeroBlender: " + set.clips.Count + " clips por capas (" + folder + "), sin hojas propias");
+            return set;
+        }
+
         // A clip that plays another one backwards (drawing the sword is putting it away in reverse).
         static void AddReverse(CharacterLayerSet set, string source, string name)
         {
@@ -378,7 +412,8 @@ namespace BrumaPx.EditorTools
             set.clips.Add(new CharacterLayerSet.Clip
             {
                 name = name, frames = c.frames, directions = c.directions, fps = c.fps, loop = false,
-                sheet = c.sheet, size = c.size, feet = c.feet, zoneSheet = c.zoneSheet, reverse = true
+                sheet = c.sheet, size = c.size, feet = c.feet, zoneSheet = c.zoneSheet, reverse = true,
+                reverseOf = source
             });
             EditorUtility.SetDirty(set);
         }

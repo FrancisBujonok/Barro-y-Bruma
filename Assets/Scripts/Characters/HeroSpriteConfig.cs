@@ -24,7 +24,8 @@ namespace BrumaPx.Characters
 
         [Header("Layered Blender hero")]
         [Tooltip("On = the Blender hero is stacked from the layers in Resources/<layerFolder> (armour and weapons " +
-                 "show). Off, or without those files = the whole sheets of each clip.")]
+                 "show). The Blender hero only exists as layers: off, or without those files, the LPC hero is used " +
+                 "and the console says why.")]
         public bool layeredHero = true;
         public string layerFolder = HeroLayerStack.DefaultFolder;
 

@@ -39,7 +39,7 @@ namespace BrumaPx.Characters
         readonly Dictionary<string, HeroLayerStack.Result> _stacked = new Dictionary<string, HeroLayerStack.Result>();
         readonly List<HeroLayerStack.Result> _retired = new List<HeroLayerStack.Result>();   // previous gear, still on screen
         readonly HashSet<int> _noLayers = new HashSet<int>();
-        bool _sheetsHero;                       // the Blender hero: every clip of the set brings its own sheet
+        bool _sheetsHero;                       // the Blender hero: one sheet per clip, stacked from the layers
         // Weapon family: "" the sword's clips, "_h" the axe's (two hands), "_e" sword and shield. A clip of the
         // family replaces the sword's clip of the same name; the clips a family has no own version of are shared.
         string _family = string.Empty;
@@ -72,25 +72,41 @@ namespace BrumaPx.Characters
             // The old look stays in place (other scripts move those transforms); it just stops being drawn.
             foreach (var r in GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
 
+            // The Blender hero has no pictures of its own: every clip is stacked from Resources/<layerFolder>.
+            // Without those files (or with layeredHero off) it falls back to the LPC hero and says so.
+            var set = _config.Active;
+            if (set.layered)
+            {
+                if (_config.layeredHero) _stack = HeroLayerStack.Load(_config.layerFolder);
+                if (_stack == null)
+                {
+                    Debug.LogError("Héroe por capas: no se encontró Resources/" + _config.layerFolder +
+                                   "/_meta.json (o layeredHero está apagado). El héroe de Blender solo existe por " +
+                                   "capas; se usa el héroe LPC.");
+                    set = _config.layers;
+                    if (set == null) { enabled = false; return; }
+                }
+            }
+
             var go = new GameObject("Sprite");
             go.transform.SetParent(transform, false);
             _sprite = go.AddComponent<DioramaSprite>();
-            _sprite.set = _config.Active;
+            _sprite.set = set;
             _sprite.material = _config.material;
             _sprite.shadowMaterial = _config.shadowMaterial;
 
-            var ids = _config.Active.zoneIds;
+            var ids = set.zoneIds;
             _zoneBodyIndex = new int[ids.Length];
             for (int i = 0; i < ids.Length; i++) _zoneBodyIndex[i] = _body != null ? _body.IndexOf(ids[i]) : -1;
 
-            if (_config.Active.ClipsHaveSheets)
+            if (set.layered || set.ClipsHaveSheets)
             {
                 _sheetsHero = true;
                 _sprite.UseClipSheets();
-                if (_config.layeredHero) _stack = HeroLayerStack.Load(_config.layerFolder);
+                if (_stack == null && _config.layeredHero) _stack = HeroLayerStack.Load(_config.layerFolder);
                 if (_stack != null)
                 {
-                    _sprite.set = _runtimeSet = WithLayerClips(_config.Active);
+                    _sprite.set = _runtimeSet = WithLayerClips(set);
                     _sprite.clipSheetMissing = StackClip;
                 }
             }
@@ -130,10 +146,8 @@ namespace BrumaPx.Characters
             for (int i = 0; i < count; i++)
             {
                 var r = copy.clips[i];
-                if (!r.reverse || r.sheet == null) continue;
-                string src = null;
-                foreach (var other in copy.clips)
-                    if (!other.reverse && other.sheet == r.sheet) { src = other.name; break; }
+                if (!r.reverse) continue;
+                string src = ReverseSource(copy, r);
                 if (src == null) continue;
                 foreach (string fam in Families)
                 {
@@ -150,6 +164,18 @@ namespace BrumaPx.Characters
         }
 
         static readonly string[] Families = { "_h", "_e" };
+
+        /// <summary>The clip a reversed clip plays backwards: the one it names, or (older sets) the one that shares
+        /// its sheet.</summary>
+        static string ReverseSource(CharacterLayerSet set, CharacterLayerSet.Clip clip)
+        {
+            if (!clip.reverse) return null;
+            if (!string.IsNullOrEmpty(clip.reverseOf)) return clip.reverseOf;
+            if (clip.sheet == null) return null;
+            foreach (var other in set.clips)
+                if (!other.reverse && other.sheet == clip.sheet) return other.name;
+            return null;
+        }
 
         static string BaseOf(string name)
         {
@@ -213,8 +239,8 @@ namespace BrumaPx.Characters
         void Rebuild()
         {
             if (_sprite == null) return;
-            var set = _config.Active;
-            if (_sheetsHero)                   // the Blender hero: whole sheets, or layers stacked per clip
+            var set = _sprite.set;
+            if (_sheetsHero)                   // the Blender hero: layers stacked per clip
             {
                 if (_stack != null) RebuildStacks();
                 return;
@@ -300,14 +326,14 @@ namespace BrumaPx.Characters
                 }
                 else Accept(i, source, _stacked[source]);
             }
-            // Every clip now shows the new gear (or its whole sheet): the old sheets can go.
+            // Every clip now shows the new gear: the old sheets can go.
             foreach (var r in _retired) r.Destroy();
             _retired.Clear();
             _warm = null;
         }
 
-        /// <summary>The sprite is about to draw a clip with no stacked sheet. Only a clip with nothing else to show
-        /// (no whole sheet) is stacked at once; the others keep their whole sheet until the warm-up gets there.</summary>
+        /// <summary>The sprite is about to draw a clip with no stacked sheet. A clip with nothing else to show (every
+        /// clip of the Blender hero) is stacked at once; one with a whole sheet keeps it until the warm-up gets there.</summary>
         void StackClip(int index)
         {
             if (_stack == null || _gearKey == null || _noLayers.Contains(index)) return;
@@ -319,14 +345,15 @@ namespace BrumaPx.Characters
             Accept(index, source, r);
         }
 
-        // Checks a stacked sheet against the clip and hands it to the sprite; a bad one leaves the whole sheet.
+        // Checks a stacked sheet against the clip and hands it to the sprite.
         void Accept(int index, string source, HeroLayerStack.Result r)
         {
             var clip = _sprite.set.clips[index];
             if (r == null || r.sheet == null || r.sheet.width != r.size.x * clip.frames ||
                 r.sheet.height != r.size.y * Mathf.Max(1, clip.directions))
             {
-                Debug.LogWarning("Héroe por capas: no se pudo armar '" + source + "'; queda la hoja entera.");
+                Debug.LogWarning("Héroe por capas: no se pudo armar '" + source + "'" +
+                                 (clip.sheet != null ? "; queda la hoja entera." : "; esa animación no se va a ver."));
                 if (r != null && !_stacked.ContainsValue(r)) r.Destroy();
                 _noLayers.Add(index);
                 _sprite.ClearClipSheet(index);    // never leave it on a sheet of the old gear
@@ -342,10 +369,8 @@ namespace BrumaPx.Characters
             if (_stack.HasClip(clip.name)) return clip.name;
             string src;
             if (_reverseOf.TryGetValue(clip.name, out src)) return src;
-            if (!clip.reverse || clip.sheet == null) return null;
-            foreach (var other in _sprite.set.clips)
-                if (!other.reverse && other.sheet == clip.sheet && _stack.HasClip(other.name)) return other.name;
-            return null;
+            src = ReverseSource(_sprite.set, clip);
+            return src != null && _stack.HasClip(src) ? src : null;
         }
 
         void ForgetStacks()
