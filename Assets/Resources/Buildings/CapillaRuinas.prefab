@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 96899156245369046}
-  m_Mesh: {fileID: -2054662431165169455, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: -6253609984994455980, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &5067537150582301414
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -117,7 +117,7 @@ Transform:
   m_GameObject: {fileID: 273366118206793013}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.626, y: 0, z: -1.75}
+  m_LocalPosition: {x: 1.6800001, y: 0, z: 4.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -137,7 +137,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.322, y: 0.97999996}
+  halfSize: {x: 0.392, y: 0.37800002}
 --- !u!1 &550412960242057716
 GameObject:
   m_ObjectHideFlags: 0
@@ -164,7 +164,7 @@ Transform:
   m_GameObject: {fileID: 550412960242057716}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.4399996, y: 0, z: -12.3158}
+  m_LocalPosition: {x: -4.3399997, y: 0, z: -2.24}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -184,7 +184,54 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.308, y: 1.5442001}
+  halfSize: {x: 0.392, y: 0.392}
+--- !u!1 &558226978415198966
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8082321695193658947}
+  - component: {fileID: 8967215100444176917}
+  m_Layer: 0
+  m_Name: Obstacle 43
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8082321695193658947
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 558226978415198966}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.786, y: 0, z: -11.27}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8503344283705232115}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8967215100444176917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 558226978415198966}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 277c0550e2037bd40a7b1e1063773c3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
+  kind: 1
+  radius: 0.5
+  halfSize: {x: 0.35, y: 0.168}
 --- !u!1 &635835300188266445
 GameObject:
   m_ObjectHideFlags: 0
@@ -211,7 +258,7 @@ Transform:
   m_GameObject: {fileID: 635835300188266445}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.3986, y: 0, z: -5.67}
+  m_LocalPosition: {x: -6.4399996, y: 0, z: -6.804}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -231,7 +278,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.35, y: 0.168}
+  halfSize: {x: 0.308, y: 1.7639999}
 --- !u!1 &878105563575505388
 GameObject:
   m_ObjectHideFlags: 0
@@ -272,7 +319,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 878105563575505388}
-  m_Mesh: {fileID: -8934250164322073571, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: -9092793592805557052, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &5536741420563950549
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -349,7 +396,7 @@ Transform:
   m_GameObject: {fileID: 894017367361279378}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.6800001, y: 0, z: 4.2}
+  m_LocalPosition: {x: -4.9, y: 0, z: -4.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -370,6 +417,53 @@ MonoBehaviour:
   kind: 1
   radius: 0.5
   halfSize: {x: 0.392, y: 0.37800002}
+--- !u!1 &1182090598946472913
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5757175202099283699}
+  - component: {fileID: 4833220788134058251}
+  m_Layer: 0
+  m_Name: Obstacle 46
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5757175202099283699
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1182090598946472913}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.6800001, y: 0, z: -8.679999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8503344283705232115}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4833220788134058251
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1182090598946472913}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 277c0550e2037bd40a7b1e1063773c3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
+  kind: 1
+  radius: 0.5
+  halfSize: {x: 1.05, y: 1.05}
 --- !u!1 &1226518332053135848
 GameObject:
   m_ObjectHideFlags: 0
@@ -410,7 +504,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1226518332053135848}
-  m_Mesh: {fileID: -446725264938457370, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: -7241886574171228986, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &4516262967090652335
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -487,7 +581,7 @@ Transform:
   m_GameObject: {fileID: 1442862227288711771}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.4399996, y: 0, z: -6.804}
+  m_LocalPosition: {x: -4.725, y: 0, z: 2.2749999}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -507,7 +601,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.308, y: 1.7639999}
+  halfSize: {x: 0.343, y: 0.343}
 --- !u!1 &1494715042065723089
 GameObject:
   m_ObjectHideFlags: 0
@@ -534,7 +628,7 @@ Transform:
   m_GameObject: {fileID: 1494715042065723089}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.9, y: 0, z: 4.2}
+  m_LocalPosition: {x: -5.6, y: 0, z: 2.38}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -554,7 +648,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.392, y: 0.37800002}
+  halfSize: {x: 0.35, y: 1.4699999}
 --- !u!1 &1649841271064941111
 GameObject:
   m_ObjectHideFlags: 0
@@ -581,7 +675,7 @@ Transform:
   m_GameObject: {fileID: 1649841271064941111}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.086, y: 0, z: 1.75}
+  m_LocalPosition: {x: 4.2, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -601,7 +695,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.322, y: 0.97999996}
+  halfSize: {x: 1.05, y: 1.8199999}
 --- !u!1 &1808638923405319729
 GameObject:
   m_ObjectHideFlags: 0
@@ -628,7 +722,7 @@ Transform:
   m_GameObject: {fileID: 1808638923405319729}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.365, y: 0, z: 1.75}
+  m_LocalPosition: {x: -1.715, y: 0, z: -1.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -689,7 +783,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1834612480973529709}
-  m_Mesh: {fileID: 4503856232782433850, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: 894619751840077796, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &2306244810861768198
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -780,7 +874,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1866705647366255500}
-  m_Mesh: {fileID: -3719927272156802119, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: 8845766432996907585, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &7367882300026340366
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -856,7 +950,7 @@ Transform:
   m_GameObject: {fileID: 1949723246576466695}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.7198, y: 0, z: -8.47}
+  m_LocalPosition: {x: -3.57, y: 0, z: -5.67}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -903,7 +997,7 @@ Transform:
   m_GameObject: {fileID: 1962555963201317713}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.59, y: 0, z: 2.03}
+  m_LocalPosition: {x: -1.6800001, y: 0, z: 4.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -923,7 +1017,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 2.1, y: 0.7}
+  halfSize: {x: 0.392, y: 0.37800002}
 --- !u!1 &2009696567732034880
 GameObject:
   m_ObjectHideFlags: 0
@@ -950,7 +1044,7 @@ Transform:
   m_GameObject: {fileID: 2009696567732034880}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -7.8399997, y: 0, z: 1.54}
+  m_LocalPosition: {x: 0, y: 0, z: 3.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -970,7 +1064,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.56, y: 0.56}
+  halfSize: {x: 5.95, y: 0.35}
 --- !u!1 &2359101158608459302
 GameObject:
   m_ObjectHideFlags: 0
@@ -1045,7 +1139,7 @@ Transform:
   m_GameObject: {fileID: 2384468243696719343}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.6800001, y: 0, z: -4.2}
+  m_LocalPosition: {x: 5.6, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1065,7 +1159,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.392, y: 0.37800002}
+  halfSize: {x: 0.35, y: 3.85}
 --- !u!1 &2404190665674174731
 GameObject:
   m_ObjectHideFlags: 0
@@ -1092,7 +1186,7 @@ Transform:
   m_GameObject: {fileID: 2404190665674174731}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.2514, y: 0, z: -5.67}
+  m_LocalPosition: {x: 4.165, y: 0, z: -2.765}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1112,7 +1206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.35, y: 0.168}
+  halfSize: {x: 0.595, y: 0.385}
 --- !u!1 &2417844533646145419
 GameObject:
   m_ObjectHideFlags: 0
@@ -1187,7 +1281,7 @@ Transform:
   m_GameObject: {fileID: 2777664319504181636}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.725, y: 0, z: 2.2749999}
+  m_LocalPosition: {x: -0.54599994, y: 0, z: -1.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1207,7 +1301,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.343, y: 0.343}
+  halfSize: {x: 0.322, y: 0.97999996}
 --- !u!1 &2874999936995551344
 GameObject:
   m_ObjectHideFlags: 0
@@ -1234,7 +1328,7 @@ Transform:
   m_GameObject: {fileID: 2874999936995551344}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.5152, y: 0, z: -11.27}
+  m_LocalPosition: {x: 3.0114, y: 0, z: -5.67}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1281,7 +1375,7 @@ Transform:
   m_GameObject: {fileID: 3410938204953112102}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.38, y: 0, z: -4.305}
+  m_LocalPosition: {x: 4.9, y: 0, z: -4.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1301,7 +1395,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 1.8199999, y: 1.155}
+  halfSize: {x: 0.392, y: 0.37800002}
 --- !u!1 &3617815552938459039
 GameObject:
   m_ObjectHideFlags: 0
@@ -1328,7 +1422,7 @@ Transform:
   m_GameObject: {fileID: 3617815552938459039}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.9978, y: 0, z: -5.67}
+  m_LocalPosition: {x: 6.16, y: 0, z: -10.15}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1348,7 +1442,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.35, y: 0.168}
+  halfSize: {x: 0.308, y: 3.71}
 --- !u!1 &3849160201204862380
 GameObject:
   m_ObjectHideFlags: 0
@@ -1375,7 +1469,7 @@ Transform:
   m_GameObject: {fileID: 3849160201204862380}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.57, y: 0, z: -5.67}
+  m_LocalPosition: {x: -0.14, y: 0, z: -13.86}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1395,7 +1489,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.35, y: 0.168}
+  halfSize: {x: 6.2999997, y: 0.308}
 --- !u!1 &3931369302734476286
 GameObject:
   m_ObjectHideFlags: 0
@@ -1422,7 +1516,7 @@ Transform:
   m_GameObject: {fileID: 3931369302734476286}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.175, y: 0, z: 1.75}
+  m_LocalPosition: {x: -3.626, y: 0, z: -1.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1442,7 +1536,54 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.73499995, y: 0.97999996}
+  halfSize: {x: 0.322, y: 0.97999996}
+--- !u!1 &4030572712597288853
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 966904519423525091}
+  - component: {fileID: 6310370270722144235}
+  m_Layer: 0
+  m_Name: Obstacle 42
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &966904519423525091
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4030572712597288853}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.1689999, y: 0, z: -11.27}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8503344283705232115}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6310370270722144235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4030572712597288853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 277c0550e2037bd40a7b1e1063773c3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
+  kind: 1
+  radius: 0.5
+  halfSize: {x: 0.35, y: 0.168}
 --- !u!1 &4242100674092391974
 GameObject:
   m_ObjectHideFlags: 0
@@ -1469,7 +1610,7 @@ Transform:
   m_GameObject: {fileID: 4242100674092391974}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.626, y: 0, z: 1.75}
+  m_LocalPosition: {x: 4.9, y: 0, z: 4.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1489,7 +1630,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.322, y: 0.97999996}
+  halfSize: {x: 0.392, y: 0.37800002}
 --- !u!1 &4414575736648578299
 GameObject:
   m_ObjectHideFlags: 0
@@ -1516,7 +1657,7 @@ Transform:
   m_GameObject: {fileID: 4414575736648578299}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.1689999, y: 0, z: -11.27}
+  m_LocalPosition: {x: -3.7198, y: 0, z: -8.47}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1563,7 +1704,7 @@ Transform:
   m_GameObject: {fileID: 4429262940118374363}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.8098, y: 0, z: -8.47}
+  m_LocalPosition: {x: -0.301, y: 0, z: -5.67}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1610,7 +1751,7 @@ Transform:
   m_GameObject: {fileID: 4465174832127331951}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.786, y: 0, z: -11.27}
+  m_LocalPosition: {x: -1.9726, y: 0, z: -8.47}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1623,6 +1764,53 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4465174832127331951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 277c0550e2037bd40a7b1e1063773c3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
+  kind: 1
+  radius: 0.5
+  halfSize: {x: 0.35, y: 0.168}
+--- !u!1 &4581024092924918267
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6187192341235657939}
+  - component: {fileID: 2297751487928645291}
+  m_Layer: 0
+  m_Name: Obstacle 44
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6187192341235657939
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4581024092924918267}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.35, y: 0, z: -8.47}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8503344283705232115}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2297751487928645291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4581024092924918267}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 277c0550e2037bd40a7b1e1063773c3c, type: 3}
@@ -1657,7 +1845,7 @@ Transform:
   m_GameObject: {fileID: 4654690334324524523}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6.16, y: 0, z: -10.15}
+  m_LocalPosition: {x: 1.365, y: 0, z: 1.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1677,7 +1865,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.308, y: 3.71}
+  halfSize: {x: 0.73499995, y: 0.97999996}
 --- !u!1 &4658957547875633260
 GameObject:
   m_ObjectHideFlags: 0
@@ -1704,7 +1892,7 @@ Transform:
   m_GameObject: {fileID: 4658957547875633260}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.2, y: 0, z: 0}
+  m_LocalPosition: {x: -4.9, y: 0, z: 4.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1724,7 +1912,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 1.05, y: 1.8199999}
+  halfSize: {x: 0.392, y: 0.37800002}
 --- !u!1 &4727028725659035406
 GameObject:
   m_ObjectHideFlags: 0
@@ -1751,7 +1939,7 @@ Transform:
   m_GameObject: {fileID: 4727028725659035406}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.165, y: 0, z: -2.765}
+  m_LocalPosition: {x: -0.175, y: 0, z: 1.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1771,7 +1959,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.595, y: 0.385}
+  halfSize: {x: 0.73499995, y: 0.97999996}
 --- !u!1 &4875480148339085389
 GameObject:
   m_ObjectHideFlags: 0
@@ -1798,7 +1986,7 @@ Transform:
   m_GameObject: {fileID: 4875480148339085389}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.54599994, y: 0, z: -1.75}
+  m_LocalPosition: {x: 2.59, y: 0, z: 2.03}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1818,7 +2006,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.322, y: 0.97999996}
+  halfSize: {x: 2.1, y: 0.7}
 --- !u!1 &4942682404125083779
 GameObject:
   m_ObjectHideFlags: 0
@@ -1936,7 +2124,7 @@ Transform:
   m_GameObject: {fileID: 5050443266372375395}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.6800001, y: 0, z: -9.73}
+  m_LocalPosition: {x: -3.4971998, y: 0, z: -11.27}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1956,7 +2144,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.63, y: 1.05}
+  halfSize: {x: 0.35, y: 0.168}
 --- !u!1 &5155381999435144032
 GameObject:
   m_ObjectHideFlags: 0
@@ -1983,7 +2171,7 @@ Transform:
   m_GameObject: {fileID: 5155381999435144032}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.3399997, y: 0, z: -2.24}
+  m_LocalPosition: {x: -2.086, y: 0, z: 1.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2003,7 +2191,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.392, y: 0.392}
+  halfSize: {x: 0.322, y: 0.97999996}
 --- !u!1 &5415298766664797736
 GameObject:
   m_ObjectHideFlags: 0
@@ -2030,7 +2218,7 @@ Transform:
   m_GameObject: {fileID: 5415298766664797736}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.0114, y: 0, z: -5.67}
+  m_LocalPosition: {x: -5.2514, y: 0, z: -5.67}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2077,7 +2265,7 @@ Transform:
   m_GameObject: {fileID: 5524586762376930870}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.9, y: 0, z: 4.2}
+  m_LocalPosition: {x: -1.6800001, y: 0, z: -4.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2124,7 +2312,7 @@ Transform:
   m_GameObject: {fileID: 5639445853447180598}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.6800001, y: 0, z: 4.2}
+  m_LocalPosition: {x: -7.8399997, y: 0, z: 1.54}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2144,7 +2332,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.392, y: 0.37800002}
+  halfSize: {x: 0.56, y: 0.56}
 --- !u!1 &5731170106957843131
 GameObject:
   m_ObjectHideFlags: 0
@@ -2185,7 +2373,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5731170106957843131}
-  m_Mesh: {fileID: 2740133974470042276, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: 6688633839519413951, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &2584678450313993377
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2262,7 +2450,7 @@ Transform:
   m_GameObject: {fileID: 6025878857434720414}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.4971998, y: 0, z: -11.27}
+  m_LocalPosition: {x: 1.3986, y: 0, z: -5.67}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2309,7 +2497,7 @@ Transform:
   m_GameObject: {fileID: 6130295434634576280}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.35, y: 0, z: -8.47}
+  m_LocalPosition: {x: 2.8098, y: 0, z: -8.47}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2330,6 +2518,53 @@ MonoBehaviour:
   kind: 1
   radius: 0.5
   halfSize: {x: 0.35, y: 0.168}
+--- !u!1 &6623538196524847039
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1547145184277484979}
+  - component: {fileID: 1403956966854494987}
+  m_Layer: 0
+  m_Name: Obstacle 45
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1547145184277484979
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6623538196524847039}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.6800001, y: 0, z: -9.73}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8503344283705232115}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1403956966854494987
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6623538196524847039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 277c0550e2037bd40a7b1e1063773c3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
+  kind: 1
+  radius: 0.5
+  halfSize: {x: 0.63, y: 1.05}
 --- !u!1 &6743897189251040676
 GameObject:
   m_ObjectHideFlags: 0
@@ -2370,7 +2605,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6743897189251040676}
-  m_Mesh: {fileID: -7091809250026907062, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: -6032948069998858479, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &5957899533242213868
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2461,7 +2696,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6807985425728980688}
-  m_Mesh: {fileID: -8952422352564245704, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: -8139768333762305899, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &3161989167259408456
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2537,7 +2772,7 @@ Transform:
   m_GameObject: {fileID: 6824870209323931903}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.6800001, y: 0, z: -8.679999}
+  m_LocalPosition: {x: -0.5152, y: 0, z: -11.27}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2557,7 +2792,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 1.05, y: 1.05}
+  halfSize: {x: 0.35, y: 0.168}
 --- !u!1 &7762597023990260472
 GameObject:
   m_ObjectHideFlags: 0
@@ -2598,7 +2833,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7762597023990260472}
-  m_Mesh: {fileID: -4269696209245732024, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: -4428509689771527044, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &774610226872074205
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2750,7 +2985,7 @@ Transform:
   m_GameObject: {fileID: 8139699796153869539}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.301, y: 0, z: -5.67}
+  m_LocalPosition: {x: -6.4399996, y: 0, z: -12.3158}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2770,7 +3005,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.35, y: 0.168}
+  halfSize: {x: 0.308, y: 1.5442001}
 --- !u!1 &8286605286075447356
 GameObject:
   m_ObjectHideFlags: 0
@@ -2854,6 +3089,11 @@ Transform:
   - {fileID: 7955790793781796312}
   - {fileID: 4461972407551156736}
   - {fileID: 4664796683901545724}
+  - {fileID: 966904519423525091}
+  - {fileID: 8082321695193658947}
+  - {fileID: 6187192341235657939}
+  - {fileID: 1547145184277484979}
+  - {fileID: 5757175202099283699}
   - {fileID: 7701257676351840281}
   - {fileID: 5297050358482094446}
   m_Father: {fileID: 338807774764350637}
@@ -2884,7 +3124,7 @@ Transform:
   m_GameObject: {fileID: 8374810518362856006}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.9, y: 0, z: -4.2}
+  m_LocalPosition: {x: 0, y: 0, z: -3.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2904,7 +3144,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.392, y: 0.37800002}
+  halfSize: {x: 5.95, y: 0.35}
 --- !u!1 &8453554933378775658
 GameObject:
   m_ObjectHideFlags: 0
@@ -2931,7 +3171,7 @@ Transform:
   m_GameObject: {fileID: 8453554933378775658}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.715, y: 0, z: -1.75}
+  m_LocalPosition: {x: 2.38, y: 0, z: -4.305}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2951,7 +3191,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.73499995, y: 0.97999996}
+  halfSize: {x: 1.8199999, y: 1.155}
 --- !u!1 &8457705103307384634
 GameObject:
   m_ObjectHideFlags: 0
@@ -2978,7 +3218,7 @@ Transform:
   m_GameObject: {fileID: 8457705103307384634}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.9726, y: 0, z: -8.47}
+  m_LocalPosition: {x: -1.9978, y: 0, z: -5.67}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3025,7 +3265,7 @@ Transform:
   m_GameObject: {fileID: 8663464517757118012}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.99399996, y: 0, z: -1.75}
+  m_LocalPosition: {x: -3.626, y: 0, z: 1.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3072,7 +3312,7 @@ Transform:
   m_GameObject: {fileID: 8714383089875354573}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.9, y: 0, z: -4.2}
+  m_LocalPosition: {x: -5.6, y: 0, z: -2.38}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3092,7 +3332,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 0.392, y: 0.37800002}
+  halfSize: {x: 0.35, y: 1.4699999}
 --- !u!1 &8776777919610267648
 GameObject:
   m_ObjectHideFlags: 0
@@ -3133,7 +3373,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8776777919610267648}
-  m_Mesh: {fileID: -3502422287515530714, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: 3693301789351086330, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &7055083353103913212
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3210,7 +3450,7 @@ Transform:
   m_GameObject: {fileID: 8799422182158502890}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.14, y: 0, z: -13.86}
+  m_LocalPosition: {x: 0.99399996, y: 0, z: -1.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3230,7 +3470,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.WorldObstacle
   kind: 1
   radius: 0.5
-  halfSize: {x: 6.2999997, y: 0.308}
+  halfSize: {x: 0.322, y: 0.97999996}
 --- !u!1 &9143751319221948978
 GameObject:
   m_ObjectHideFlags: 0
@@ -3271,7 +3511,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9143751319221948978}
-  m_Mesh: {fileID: -6578039099193405002, guid: dd060393b02719a4d89c394273c2623a, type: 2}
+  m_Mesh: {fileID: -4666042951023023483, guid: dd060393b02719a4d89c394273c2623a, type: 2}
 --- !u!23 &6931993931356149609
 MeshRenderer:
   m_ObjectHideFlags: 0

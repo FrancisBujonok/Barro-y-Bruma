@@ -525,6 +525,14 @@ def capilla(kind='capilla'):
     ops[breach] += [(0.55, 1.05, 1.2, H + 0.01), (1.05, 2.2, 0.55, H + 0.01), (2.2, 2.85, 0.95, H + 0.01)]
     for side in 'SNEW':
         wall(side, ops[side])
+    # the nave walls stop the hero (2026-12-16: they had no obstacles and could be walked through): only the door
+    # in the west front is open; the breach keeps its footing and is choked with rubble outside
+    hw = t / 2
+    OBS.append((-X - hw, Y - hw, X + hw, Y + hw))          # north
+    OBS.append((-X - hw, -Y - hw, X + hw, -Y + hw))        # south
+    OBS.append((X - hw, -Y - hw, X + hw, Y + hw))          # east
+    OBS.append((-X - hw, -Y - hw, -X + hw, -0.65))         # west, beside the door
+    OBS.append((-X - hw, 0.65, -X + hw, Y + hw))
     # pointed heads over the lancets and the door: two leaning stones
     for side in 'SNEW':
         along_x = side in 'SN'
