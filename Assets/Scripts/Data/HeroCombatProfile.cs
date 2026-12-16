@@ -34,6 +34,10 @@ namespace BrumaPx.Data
         [SerializeField, Min(1f)] float _maxStamina = 100f;
         [SerializeField] float _staminaRegen = 30f;
         [SerializeField] float _regenDelay = 0.7f;
+        [Tooltip("Stamina per second while sprinting.")]
+        [SerializeField] float _sprintStamina = 14f;
+        [Tooltip("After running dry, share of the bar needed to sprint again.")]
+        [SerializeField, Range(0f, 1f)] float _sprintRecover = 0.3f;
 
         [Header("Attacks")]
         [SerializeField] HeroAttackStats _light = new HeroAttackStats();
@@ -68,6 +72,8 @@ namespace BrumaPx.Data
         public float MaxStamina { get { return _maxStamina; } }
         public float StaminaRegen { get { return _staminaRegen; } }
         public float RegenDelay { get { return _regenDelay; } }
+        public float SprintStamina { get { return _sprintStamina; } }
+        public float SprintRecover { get { return _sprintRecover; } }
         public HeroAttackStats Light { get { return _light; } }
         public HeroAttackStats Heavy { get { return _heavy; } }
         public float ComboWindow { get { return _comboWindow; } }

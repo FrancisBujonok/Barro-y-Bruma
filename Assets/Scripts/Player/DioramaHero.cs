@@ -15,7 +15,10 @@ namespace BrumaPx.Player
     {
         [Header("Movement")]
         public float walkSpeed = 3.2f;
+        [Tooltip("Sprint with the weapon put away. With it in hand the sprint is slower (drawnRunFactor).")]
         public float runSpeed = 5.4f;
+        [Tooltip("Sprint speed with the weapon in hand, as a share of runSpeed.")]
+        [Range(0.5f, 1f)] public float drawnRunFactor = 0.84f;
         public float radius = 0.32f;
         public float worldLimit = 32f;
         public float turnSpeed = 900f;
@@ -43,6 +46,15 @@ namespace BrumaPx.Player
 
         /// <summary>Multiplies walk and run speed (1 = normal). Used by the guard.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
+
+        /// <summary>The weapon is in hand (HeroCombat sets it): the sprint is slower.</summary>
+        public bool WeaponDrawn { get; set; }
+
+        /// <summary>False while there is no stamina left to sprint (HeroCombat sets it): the run key walks.</summary>
+        public bool CanRun { get; set; } = true;
+
+        /// <summary>Sprint speed now, as a share of the full sprint (1 with the weapon put away).</summary>
+        public float RunFactor { get { return WeaponDrawn ? drawnRunFactor : 1f; } }
 
         public bool IsMoving { get { return _moving; } }
         /// <summary>Moving with the run key held.</summary>
@@ -112,16 +124,31 @@ namespace BrumaPx.Player
             return p;
         }
 
+        /// <summary>
+        /// Moves a ground position (x, z) towards another one in short steps, pushing it out of obstacles after each.
+        /// A single long step (a fast frame, a roll, a knock-back) could otherwise jump right over a thin wall.
+        /// </summary>
+        public Vector2 ResolveMove(Vector2 from, Vector2 to, float r)
+        {
+            Vector2 d = to - from;
+            float len = d.magnitude;
+            float stepLen = Mathf.Max(0.05f, r * 0.5f);
+            int n = Mathf.Clamp(Mathf.CeilToInt(len / stepLen), 1, 32);
+            Vector2 p = from;
+            for (int i = 0; i < n; i++) p = ResolveGround(p + d / n, r);
+            return p;
+        }
+
         void Move()
         {
             Vector3 dir = InputDirection();
             if (dir.sqrMagnitude < 0.01f) return;
 
-            _running = DioramaInput.Run();
-            float speed = (_running ? runSpeed : walkSpeed) * SpeedMultiplier * BodySpeed(_running);
+            _running = DioramaInput.Run() && CanRun;
+            float speed = (_running ? runSpeed * RunFactor : walkSpeed) * SpeedMultiplier * BodySpeed(_running);
             Vector3 pos = transform.position + dir * (speed * Time.deltaTime);
 
-            Vector2 p = ResolveGround(new Vector2(pos.x, pos.z), radius);
+            Vector2 p = ResolveMove(new Vector2(transform.position.x, transform.position.z), new Vector2(pos.x, pos.z), radius);
             transform.position = new Vector3(p.x, 0f, p.y);
 
             _targetYaw = Mathf.Round(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg / 45f) * 45f;

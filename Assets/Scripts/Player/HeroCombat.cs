@@ -56,6 +56,10 @@ namespace BrumaPx.Player
         [Min(1f)] public float maxStamina = 100f;
         public float staminaRegen = 30f;
         public float regenDelay = 0.7f;
+        [Tooltip("Stamina per second while sprinting.")]
+        public float sprintStamina = 14f;
+        [Tooltip("After running dry, share of the bar needed to sprint again.")]
+        [Range(0f, 1f)] public float sprintRecover = 0.3f;
 
         [Header("Attacks")]
         public AttackData lightAttack = new AttackData();
@@ -187,7 +191,7 @@ namespace BrumaPx.Player
         float _deadClock, _graceTimer;
         float _sheathClock, _startupMul = 1f, _arcMul = 1f;
         int _sheathDir;
-        bool _hurtAnim;
+        bool _hurtAnim, _winded;
 
         Vector3 _knock, _spawnPos;
         Quaternion _spawnRot, _bodyRest = Quaternion.identity, _swordRest = Quaternion.identity;
@@ -240,6 +244,8 @@ namespace BrumaPx.Player
             maxStamina = profile.MaxStamina;
             staminaRegen = profile.StaminaRegen;
             regenDelay = profile.RegenDelay;
+            sprintStamina = profile.SprintStamina;
+            sprintRecover = profile.SprintRecover;
             Copy(profile.Light, lightAttack);
             Copy(profile.Heavy, heavy);
             comboWindow = profile.ComboWindow;
@@ -355,6 +361,8 @@ namespace BrumaPx.Player
 
             hero.MovementLocked = _attack.IsBusy || _dodge.IsDodging || _hurtTimer > 0f || _sheathDir != 0 || InputLocked;
             hero.SpeedMultiplier = _guarding ? guardMoveSpeed : 1f;
+            hero.WeaponDrawn = !Sheathed || _sheathDir != 0;
+            hero.CanRun = !_winded;
             Animate();
         }
 
@@ -686,6 +694,7 @@ namespace BrumaPx.Player
             health.Invulnerable = true;
             _graceTimer = 2f;
             _stamina = maxStamina;
+            _winded = false;
             _knock = Vector3.zero;
             _hurtTimer = 0f;
             _sheathDir = 0;
@@ -704,8 +713,25 @@ namespace BrumaPx.Player
             _knock = Vector3.MoveTowards(_knock, Vector3.zero, 14f * dt);
         }
 
+        /// <summary>Out of breath: the bar ran dry while sprinting and the run key walks until it refills a bit.</summary>
+        public bool IsWinded { get { return _winded; } }
+
         void TickStamina(float dt)
         {
+            // Sprinting drains the bar. Running dry leaves him winded: the run key walks until the bar is back
+            // to sprintRecover.
+            if (hero.IsRunning && !_winded)
+            {
+                _stamina -= sprintStamina * dt;
+                _regenTimer = regenDelay;
+                if (_stamina <= 0f)
+                {
+                    _stamina = 0f;
+                    _winded = true;
+                    if (Exhausted != null) Exhausted();
+                }
+            }
+            if (_winded && _stamina >= sprintRecover * maxStamina) _winded = false;
             _regenTimer -= dt;
             if (_regenTimer > 0f || _guarding || _attack.IsBusy) return;
             _stamina = Mathf.Min(maxStamina, _stamina + staminaRegen * M(BodyStat.StaminaRegen) * dt);
@@ -714,7 +740,7 @@ namespace BrumaPx.Player
         void MoveBy(Vector3 delta)
         {
             Vector3 p = transform.position + delta;
-            Vector2 g = hero.ResolveGround(new Vector2(p.x, p.z), hero.radius);
+            Vector2 g = hero.ResolveMove(new Vector2(transform.position.x, transform.position.z), new Vector2(p.x, p.z), hero.radius);
             transform.position = new Vector3(g.x, 0f, g.y);
         }
 

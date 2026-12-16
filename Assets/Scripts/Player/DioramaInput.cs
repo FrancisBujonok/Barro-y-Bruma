@@ -24,6 +24,8 @@ namespace BrumaPx.Player
 
         /// <summary>Test hooks for the combat keys. The press ones are consumed on read; DebugGuard stays until cleared.</summary>
         public static bool DebugLight, DebugHeavy, DebugDodge, DebugGuard, DebugSheath;
+        /// <summary>Test hook: held like Shift until cleared.</summary>
+        public static bool DebugRun;
 
         static bool Consume(ref bool flag)
         {
@@ -35,7 +37,7 @@ namespace BrumaPx.Player
         public static bool Run()
         {
             var k = Keyboard.current;
-            return k != null && (k.leftShiftKey.isPressed || k.rightShiftKey.isPressed);
+            return DebugRun || (k != null && (k.leftShiftKey.isPressed || k.rightShiftKey.isPressed));
         }
 
         /// <summary>Z: light attack.</summary>

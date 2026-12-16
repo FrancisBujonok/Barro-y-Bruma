@@ -452,8 +452,9 @@ namespace BrumaPx.Characters
             else if (_hero != null && _hero.IsMoving)
             {
                 bool run = _hero.IsRunning && _sprite.HasClip("sprint" + s);
+                // a slower sprint (weapon in hand) plays its steps slower too, so the feet do not slide
                 _sprite.Play(Pick(run ? "sprint" + s : (_sprite.HasClip("walk" + s) ? "walk" + s : "walk")),
-                             run ? 1f : (_hero.IsRunning ? _config.runSpeed : 1f), false);
+                             run ? _hero.RunFactor : (_hero.IsRunning ? _config.runSpeed : 1f), false);
             }
             else _sprite.Play(Pick(_sprite.HasClip("idle" + s) ? "idle" + s : "idle"), 1f, sheathed != _wasSheathed);
             _wasSheathed = sheathed;
