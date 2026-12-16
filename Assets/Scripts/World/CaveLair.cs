@@ -560,6 +560,67 @@ namespace BrumaPx.World
             return c >= d.cMin && c <= d.cMax && r >= d.rMin && r <= d.rMax && MapGrid.IdAt(c, r) == MapGrid.CaveId;
         }
 
+        // The roof fades instead of popping (session of 2026-12-16): on the threshold it turns half see-through, so
+        // the arch and the mound never hide the hero in the tunnel, and inside it dissolves over a fraction of a
+        // second before it is switched off. Crossing the edge of a cell back and forth no longer flickers it: the
+        // inside state only changes once the new answer has held for a moment.
+        const float ThresholdReach = 3.5f, ThresholdCut = 0.55f, FadeSpeed = 3.5f, SettleTime = 0.15f;
+        static readonly int CutId = Shader.PropertyToID("_Cut");
+        bool _raw;
+        float _rawTime, _fade, _applied = -1f;
+        readonly List<Renderer> _roofRenderers = new List<Renderer>();
+        readonly List<WorldProp> _roofProps = new List<WorldProp>();
+        MaterialPropertyBlock _block;
+
+        void CollectRoof()
+        {
+            _roofRenderers.Clear();
+            _roofProps.Clear();
+            foreach (var go in _roof)
+            {
+                if (go == null) continue;
+                var prop = go.GetComponentInChildren<WorldProp>(true);
+                if (prop != null) { _roofProps.Add(prop); continue; }      // a prop fades itself (ExternalCut)
+                _roofRenderers.AddRange(go.GetComponentsInChildren<Renderer>(true));
+            }
+        }
+
+        void ApplyRoof(float f)
+        {
+            if (Mathf.Abs(f - _applied) < 0.001f) return;
+            _applied = f;
+            bool show = f < 0.999f;
+            for (int i = 0; i < _roof.Count; i++)
+                if (_roof[i] != null && _roof[i].activeSelf != show) _roof[i].SetActive(show);
+            if (!show) return;
+            for (int i = 0; i < _roofProps.Count; i++) if (_roofProps[i] != null) _roofProps[i].ExternalCut = f;
+            if (_block == null) _block = new MaterialPropertyBlock();
+            for (int i = 0; i < _roofRenderers.Count; i++)
+            {
+                var r = _roofRenderers[i];
+                if (r == null) continue;
+                r.GetPropertyBlock(_block);
+                _block.SetFloat(CutId, f);
+                r.SetPropertyBlock(_block);
+            }
+        }
+
+        /// <summary>
+        /// Inside for the hero: his cell, or one within <paramref name="margin"/> of him, is a cell of the lair. The
+        /// invisible wall stands half a metre into the blocked cells, so along the cave walls the hero's centre
+        /// can be on a rock cell while he is plainly inside; the strict cell test then made the roof come back.
+        /// </summary>
+        static bool InsideLoose(Data d, Vector3 p, float margin)
+        {
+            if (Inside(d, p)) return true;
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI / 4f;
+                if (Inside(d, p + new Vector3(Mathf.Cos(a) * margin, 0f, Mathf.Sin(a) * margin))) return true;
+            }
+            return false;
+        }
+
         void Update()
         {
             if (!_built) return;
@@ -568,14 +629,20 @@ namespace BrumaPx.World
                 var h = DioramaHeroCache.Hero;
                 if (h == null) return;
                 _hero = h;
+                CollectRoof();
             }
-            bool inside = Contains(_hero.position);
-            if (inside != _inside)
+            bool raw = InsideLoose(data, _hero.position, 0.6f);
+            if (raw != _raw) { _raw = raw; _rawTime = 0f; }
+            else _rawTime += Time.deltaTime;
+            if (_raw != _inside && _rawTime >= SettleTime)
             {
-                _inside = inside;
-                _insideCount += inside ? 1 : -1;
-                for (int i = 0; i < _roof.Count; i++) if (_roof[i] != null) _roof[i].SetActive(!inside);
+                _inside = _raw;
+                _insideCount += _inside ? 1 : -1;
             }
+            float near = Vector2.Distance(new Vector2(_hero.position.x, _hero.position.z), data.mouth);
+            float target = _inside ? 1f : (near < ThresholdReach ? ThresholdCut : 0f);
+            _fade = Mathf.MoveTowards(_fade, target, Time.deltaTime * FadeSpeed);
+            ApplyRoof(_fade);
             DayNightWeather.CaveDarknessTarget = _insideCount > 0 ? 1f : 0f;
         }
     }

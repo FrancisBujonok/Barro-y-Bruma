@@ -19,6 +19,10 @@ namespace BrumaPx.World
         public float canopyRadius, canopyLow, canopyHigh;
         [Range(0f, 1f)] public float behindCut = 0.75f;
 
+        /// <summary>A see-through amount set from outside (the cave fades its roof): the prop never shows more
+        /// solid than this.</summary>
+        public float ExternalCut { get; set; }
+
         const float HeroHeight = 2.7f, HeroHalfWidth = 0.45f;
 
         static readonly int CutId = Shader.PropertyToID("_Cut");
@@ -57,8 +61,10 @@ namespace BrumaPx.World
             float far = (Mathf.Max(halfLength, canopyRadius) * k) + top * 1.8f + 2f;
             float target = 0f;
             if (d.sqrMagnitude < far * far && Covers(d, k)) target = behindCut;
+            target = Mathf.Max(target, ExternalCut);
             if (_cut == target) return;
-            _cut = Mathf.MoveTowards(_cut, target, Time.deltaTime * 3f);
+            _cut = ExternalCut > 0f ? Mathf.Max(ExternalCut, Mathf.MoveTowards(_cut, target, Time.deltaTime * 3f))
+                                    : Mathf.MoveTowards(_cut, target, Time.deltaTime * 3f);
             for (int i = 0; i < _renderers.Length; i++)
             {
                 var r = _renderers[i];
