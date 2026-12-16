@@ -435,10 +435,17 @@ def ax(hand, head, edge, *extra, two=True):
 AXE_READY = {'ikR': (-0.20, -0.25, 0.92), 'sw': (nrm((-0.30, -0.35, -0.88)), (-1, 0, 0))}    # low, head by the right shin,
                                                                                                # the flat of the blade to the front
 AXE_BODY = {'b': {'waist': (4, 0, -6), 'chest': (2, 0, -4), 'neck': (-2, 0, 6)}}
+# Standing and walking (session 8): the head held out to his right at knee height, the haft across the body,
+# so from the front the head stands clear of the leg and the cloak instead of hiding by the shin. The other
+# clips still start and end on AXE_READY (it only shifts the head about 20 cm).
+AXE_IDLE_HAND = (-0.26, -0.20, 0.98)
+AXE_IDLE_HEAD = (-0.74, -0.27, -0.62)
+AXE_IDLE_EDGE = (-0.62, 0, 0.74)        # out and up, the flat of the blade to the front
 
 
 def idle_h(n=4):
-    return [M(KNEES, AXE_2H, AXE_READY, AXE_BODY, breathe(i, n)) for i in range(n)]
+    pose = {'ikR': AXE_IDLE_HAND, 'sw': (nrm(AXE_IDLE_HEAD), AXE_IDLE_EDGE)}
+    return [M(KNEES, AXE_2H, pose, AXE_BODY, breathe(i, n)) for i in range(n)]
 
 
 def _legs_only(p):
@@ -455,8 +462,10 @@ def walk_h(n=8):
         s = math.sin(2 * math.pi * i / n)
         c = math.cos(2 * math.pi * i / n)
         p = _legs_only(gait(i, n, 22, 30, 0.022, 5, 0, True))
-        hand = (-0.20, -0.25 + 0.02 * s, 0.93 + 0.015 * abs(c))        # the head swings a little with the step
-        out.append(M(p, AXE_2H, {'ikR': hand, 'sw': (nrm((-0.30 + 0.05 * s, -0.35, -0.88)), (-1, 0, 0))},
+        hx, hy, hz = AXE_IDLE_HAND
+        hand = (hx, hy + 0.02 * s, hz + 0.015 * abs(c))        # the head swings a little with the step
+        head = (AXE_IDLE_HEAD[0] + 0.05 * s, AXE_IDLE_HEAD[1], AXE_IDLE_HEAD[2])
+        out.append(M(p, AXE_2H, {'ikR': hand, 'sw': (nrm(head), AXE_IDLE_EDGE)},
                      AXE_BODY, {'cloak': (6 + 3 * math.sin(4 * math.pi * i / n), 0, 0)}))
     return out
 
