@@ -29,7 +29,8 @@ def menu_mats():
     pmat('cliff', 'noise', ['141210', '2a2420', '3f3e3b', '4f5a5c', '6e6c66'], scale=0.35, detail=6.0,
          moss={'cols': ['141210', '1f2a1f', '2b3a2a'], 'cut': 0.6})
     pmat('far', 'noise', ['2f3436', '3f3e3b', '4f5a5c'], scale=0.2)
-    pmat('pine', 'noise', ['141210', '1f2a1f', '2b3a2a', '3b4a33'], scale=2.5)
+    pmat('pine', 'noise', ['141210', '1f2a1f', '2b3a2a', '3b4a33'], scale=6.0, detail=5.0)
+    pmat('pine_tip', 'noise', ['2b3a2a', '3b4a33', '4f5c40', '4e4b34'], scale=7.0, detail=5.0)
     pmat('bark', 'logs', ['141210', '2a2420', '3d332b'], scale=1.0)
     pmat('deadwood', 'noise', ['141210', '2a2420', '3f3e3b', '6e6c66'], scale=3.0)
     # the coach: black lacquer gone dull, a rust-red stripe, brass fittings
@@ -373,6 +374,84 @@ def mountains():
         cyl('slide_log%d' % k, (x, y, ground_height(x, y) + 1.2), (x + 5 * math.cos(a), y + 5 * math.sin(a), ground_height(x, y) + 0.6 + rnd.uniform(0, 1.5)), 0.25, 'deadwood', 'main', sides=6, r1=0.12)
 
 
+def _hull(points, verts, faces):
+    """Adds the convex hull of the points to the shared verts/faces lists (one mesh per tree, not one per clump)."""
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in points]
+    res = bmesh.ops.convex_hull(bm, input=vs)
+    junk = list(set(res['geom_interior']) | set(res['geom_unused']))
+    bmesh.ops.delete(bm, geom=[g for g in junk if isinstance(g, bmesh.types.BMVert)], context='VERTS')
+    base = len(verts)
+    bm.verts.index_update()
+    for v in bm.verts:
+        verts.append(tuple(v.co))
+    for f in bm.faces:
+        faces.append([base + v.index for v in f.verts])
+    bm.free()
+
+
+def _clump(c, along, length, width, thick, rnd, verts, faces, n=14):
+    """A flattened, ragged spray of needles: a hull of points spread along a branch."""
+    side = Vector((-along.y, along.x, 0)).normalized()
+    pts = []
+    for _ in range(n):
+        a = rnd.uniform(-1, 1)
+        b = rnd.gauss(0, 0.5)
+        h = rnd.gauss(0, 0.5)
+        k = 1.0 - abs(a) * 0.55
+        pts.append(c + along * (a * length * 0.5) + side * (b * width * k) + Vector((0, 0, h * thick * k - abs(a) * thick * 0.4)))
+    _hull(pts, verts, faces)
+
+
+def pine(k, x, y, z, h, rnd):
+    """A spruce/fir: a straight trunk and whorls of drooping branches, each one a few sprays of needles.
+    The skirts are uneven (missing branches, longer and shorter ones, bare twigs low down), so the outline is
+    ragged and the light goes into it, not a cone."""
+    cyl('pine_t%d' % k, (x, y, z - 0.2), (x, y, z + h * 0.97), 0.03 * h, 'bark', 'main', sides=6, r1=0.02)
+    dark_v, dark_f, tip_v, tip_f = [], [], [], []
+    lean = Vector((rnd.uniform(-0.04, 0.04), rnd.uniform(-0.04, 0.04), 0))
+    whorls = int(h / 0.45)
+    for w in range(whorls):
+        t = (w + rnd.uniform(-0.25, 0.25)) / whorls
+        if t < 0.12:
+            continue
+        zc = z + h * (0.12 + 0.86 * t)
+        trunk = Vector((x, y, zc)) + lean * (zc - z)
+        # length: widest a third of the way up, thinning to the top; a little noise per whorl
+        L = h * 0.3 * (1.0 - t) ** 0.85 * rnd.uniform(0.8, 1.15) + 0.25
+        nb = rnd.randint(7, 9) if t < 0.8 else rnd.randint(4, 6)
+        a0 = rnd.uniform(0, 2 * math.pi)
+        # a dark core around the trunk, so the tree is not see-through between its branches
+        core = [trunk + Vector((math.cos(i * 1.3 + w) * L * rnd.uniform(0.25, 0.4), math.sin(i * 1.3 + w) * L * rnd.uniform(0.25, 0.4), rnd.uniform(-0.3, 0.3) * h * 0.06)) for i in range(10)]
+        _hull(core, dark_v, dark_f)
+        for b in range(nb):
+            if rnd.random() < 0.08 and t < 0.8:
+                continue                                  # a missing branch: a gap in the skirt
+            a = a0 + 2 * math.pi * b / nb + rnd.uniform(-0.25, 0.25)
+            d = Vector((math.cos(a), math.sin(a), 0))
+            Lb = L * rnd.uniform(0.75, 1.2)
+            droop = Lb * (0.25 + 0.35 * (1 - t))
+            tip = trunk + d * Lb + Vector((0, 0, -droop + 0.08 * Lb))
+            if t < 0.2 and rnd.random() < 0.3:
+                # low and dead: a bare twig, no needles
+                cyl('pine_dead%d_%d_%d' % (k, w, b), trunk, tip, 0.035, 'deadwood', 'main', sides=3, r1=0.008)
+                continue
+            mid = trunk.lerp(tip, 0.5) + Vector((0, 0, droop * 0.25))
+            along = (tip - trunk).normalized()
+            # inner spray (dark, near the trunk), outer spray and the tip (lighter, where the light catches)
+            _clump(trunk.lerp(mid, 0.6), along, Lb * 0.6, Lb * 0.32, Lb * 0.18, rnd, dark_v, dark_f)
+            _clump(mid.lerp(tip, 0.45), along, Lb * 0.6, Lb * 0.28, Lb * 0.15, rnd, tip_v if t > 0.2 else dark_v, tip_f if t > 0.2 else dark_f)
+            if rnd.random() < 0.85:
+                _clump(tip, along, Lb * 0.35, Lb * 0.18, Lb * 0.09, rnd, tip_v, tip_f, n=10)
+    # the leader at the top
+    top = Vector((x, y, z + h)) + lean * h
+    _clump(top - Vector((0, 0, 0.35)), Vector((0, 0, 1)), 0.9, 0.18, 0.18, rnd, tip_v, tip_f, n=12)
+    if dark_v:
+        mesh('pine_in%d' % k, dark_v, dark_f, 'pine', 'main')
+    if tip_v:
+        mesh('pine_out%d' % k, tip_v, tip_f, 'pine_tip', 'main')
+
+
 def trees():
     rnd = random.Random(23)
     placed = []
@@ -391,12 +470,7 @@ def trees():
         z = ground_height(x, y)
         if rnd.random() < 0.78:
             h = rnd.uniform(7, 13)
-            cyl('pine_t%d' % k, (x, y, z - 0.2), (x, y, z + h * 0.35), 0.22, 'bark', 'main', sides=6)
-            tiers = 4
-            for t in range(tiers):
-                z0 = z + h * (0.22 + 0.19 * t)
-                r = (1.0 - t / tiers) * h * 0.24 + 0.4
-                cyl('pine_%d_%d' % (k, t), (x, y, z0), (x, y, z0 + h * 0.36), r, 'pine', 'main', sides=7, r1=0.05, roll=rnd.uniform(0, 1))
+            pine(k, x, y, z, h, random.Random(1000 + k))
         else:
             h = rnd.uniform(5, 9)
             cyl('dead_t%d' % k, (x, y, z - 0.2), (x, y, z + h), 0.2, 'deadwood', 'main', sides=6, r1=0.05)
