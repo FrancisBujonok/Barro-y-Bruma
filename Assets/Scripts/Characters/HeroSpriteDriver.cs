@@ -46,8 +46,22 @@ namespace BrumaPx.Characters
         readonly Dictionary<string, string> _reverseOf = new Dictionary<string, string>();   // draw_h -> sheathe_h
         CharacterLayerSet _runtimeSet;
 
+        // AfterSceneLoad only runs for the first scene of the session (the menu in a real game): every scene loaded
+        // later (the chapter, after "Nueva partida" or "Continuar") is caught by sceneLoaded.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+            Attach();
+        }
+
+        static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            Attach();
+        }
+
+        static void Attach()
         {
             var config = Resources.Load<HeroSpriteConfig>(HeroSpriteConfig.ResourcePath);
             if (config == null || !config.useSprite || config.Active == null || config.material == null) return;
