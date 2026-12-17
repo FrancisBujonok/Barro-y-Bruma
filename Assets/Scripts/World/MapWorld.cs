@@ -296,6 +296,7 @@ namespace BrumaPx.World
                     // the woodcutter's cabin is a big building: clear the trees in front of its door too
                     if (l.Contains("caba") && (l.Contains("leñador") || l.Contains("lenador"))) return 8f;
                     if (l.Contains("establo")) return 14f;        // with its corral and the burnt wagon
+                    if (l.Contains("granja")) return 14f;         // the farm, its pantry and the wheat field to the south
                     if (l.Contains("altar")) return 10.5f;        // the totem ring and the path of candles
                     if (l.Contains("carreta")) return 9.5f;       // the ox, the felled tree, the goods strewn about
                     if (l.Contains("torre")) return 9f;
@@ -561,7 +562,7 @@ namespace BrumaPx.World
                             Roll(parent, rng, "Piedritas", 0.02f, x, zTop, 0.3f, 0.8f, 1.2f, true);
                             break;
                         case 9:
-                            Roll(parent, rng, "RuinedHut", 0.05f, x, zTop, 3.6f, 1f, 1f, false);
+                            Roll(parent, rng, "RuinedHut", 0.05f, x, zTop, 3.6f, 1f, 1f, true);   // a ruin never blocks a road
                             Roll(parent, rng, "StoneA", 0.12f, x, zTop, 0.8f, 0.8f, 1.1f, false);
                             Roll(parent, rng, "RockMid", 0.08f, x, zTop, 0.8f, 0.7f, 1.1f, false);
                             Roll(parent, rng, "Cross", 0.05f, x, zTop, 1.4f, 1f, 1f, false);
@@ -767,7 +768,8 @@ namespace BrumaPx.World
             foreach (var n in new[] { "Juncos", "Totoras", "Nenufares", "Helecho", "Hongos", "Piedritas", "Pastizal",
                                       "TroncoCaido", "TroncoPodrido", "Mojon", "Cartel",
                                       "BocaCueva", "Empalados", "Estalagmitas", "Columna", "NidoSapo", "Botin",
-                                      "HuesosMonton", "Restos", "HongosBruma", "Huevos" })
+                                      "HuesosMonton", "Restos", "HongosBruma", "Huevos",
+                                      "RuinaMuros", "RuinaChimenea", "RuinaChoza" })
             {
                 var g = Resources.Load<GameObject>("Props/" + n);
                 if (g != null) _prefabs[n] = g;
@@ -995,6 +997,13 @@ namespace BrumaPx.World
                 }
             }
             if (_plants && key == "Arbusto" && Hash01(pos.x, pos.z, 7f) < 0.25f) key = "ArbustoBayas";
+            // the old ruined hut box becomes one of the three Blender ruins (the place picks which, always the same)
+            if (key == "RuinedHut" && _prefabs.ContainsKey("RuinaMuros") && _prefabs.ContainsKey("RuinaChimenea") && _prefabs.ContainsKey("RuinaChoza"))
+            {
+                float h = Hash01(pos.x, pos.z, 11f);
+                key = h < 0.4f ? "RuinaMuros" : (h < 0.7f ? "RuinaChimenea" : "RuinaChoza");
+                scale = 1f;
+            }
             GameObject prefab;
             if (!_prefabs.TryGetValue(key, out prefab)) return null;
 
@@ -1326,8 +1335,11 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
         void SpawnLoot(Transform parent, MapMarker m, Vector3 p, System.Random rng)
         {
             // the cargo of the coach (k41) lies in the burst trunk of the coach model: no box of its own
-            bool inCoach = m.type == "cofre" && (m.label ?? string.Empty).ToLowerInvariant().Contains("carruaje")
-                           && Resources.Load<GameObject>("Buildings/CarruajeRoto") != null;
+            // and the pantry of the farm (k49) is the open crate in the farm's stone store
+            string ll = (m.label ?? string.Empty).ToLowerInvariant();
+            bool inCoach = m.type == "cofre"
+                           && ((ll.Contains("carruaje") && Resources.Load<GameObject>("Buildings/CarruajeRoto") != null)
+                               || (ll.Contains("granja") && Resources.Load<GameObject>("Buildings/GranjaSaqueada") != null));
             var go = new GameObject("Loot " + m.type + " " + m.id);
             go.transform.SetParent(parent, false);
             go.transform.position = p;
@@ -1437,6 +1449,8 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             }
             else if (l.Contains("granja"))
             {
+                // the looted farm: house, pantry, pigsty, haystack and the field of dead wheat
+                if (SpawnBuilding("GranjaSaqueada", p, 0f, parent) != null) return;
                 Spawn("RuinedHut", p + new Vector3(0f, 0f, 3.5f), 0f, 1f, parent);
                 Spawn("Cart", p + new Vector3(-3.5f, 0f, -2f), 70f, 1f, parent);
                 for (int i = 0; i < 4; i++) Spawn("Fence", Ring(p, 5.6f, i, 4, 0.8f), i % 2 == 0 ? 0f : 90f, 1f, parent);
