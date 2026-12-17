@@ -1247,6 +1247,7 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             var b = g.GetComponent<BossMarker>();
             if (b != null && !string.IsNullOrEmpty(m.label)) b.title = m.label;
             ActorSpriteDriver.Attach(g, "ReySapo", ActorSpriteDriver.Mode.Boss);
+            BrumaPx.Combat.ReySapoBoss.Attach(g);      // second phase: roar, hop slam, tongue
             var lair = CaveLair.For(m.id);
             if (lair != null)
             {

@@ -188,10 +188,22 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 886c36f9e53dc14478321645d82b557b, type: 3}
   - key: en_sabueso_voz_3
     clip: {fileID: 8300000, guid: 88c7c247135fe00408bf95e8ac7813d3, type: 3}
+  - key: en_sapo_agacharse_1
+    clip: {fileID: 8300000, guid: 0860b6bd85f12e24392b55e287cb3278, type: 3}
+  - key: en_sapo_agacharse_2
+    clip: {fileID: 8300000, guid: b059434aa650f574bb1baace911b01aa, type: 3}
+  - key: en_sapo_agarre_1
+    clip: {fileID: 8300000, guid: 3ee37b37a25034c4a8018cead76bff48, type: 3}
+  - key: en_sapo_agarre_2
+    clip: {fileID: 8300000, guid: 5cbf2840bbf162b42b6f90fa89ddc69d, type: 3}
   - key: en_sapo_ataque_1
     clip: {fileID: 8300000, guid: 3ecba020387db8d449c8f31b6fc3b480, type: 3}
   - key: en_sapo_ataque_2
     clip: {fileID: 8300000, guid: 4e7b3aa8910958c4ebcc3654f16ca8f0, type: 3}
+  - key: en_sapo_aterrizaje_1
+    clip: {fileID: 8300000, guid: 3bc279573d77bda47999bd8972980057, type: 3}
+  - key: en_sapo_aterrizaje_2
+    clip: {fileID: 8300000, guid: c863433830c34884c86705129adee220, type: 3}
   - key: en_sapo_dano_1
     clip: {fileID: 8300000, guid: 0b332288e1c60684e843b6792ac0cc5c, type: 3}
   - key: en_sapo_dano_2
@@ -200,6 +212,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6c0d61c01a0a9674eab0ed02655d4e50, type: 3}
   - key: en_sapo_despertar_1
     clip: {fileID: 8300000, guid: 4a3eebedfe97451489f050baa8ed43c3, type: 3}
+  - key: en_sapo_lengua_1
+    clip: {fileID: 8300000, guid: 77b8a4d8a7e6e20479b057edbcb4a4e9, type: 3}
+  - key: en_sapo_lengua_2
+    clip: {fileID: 8300000, guid: 6de524448a9ec1d4f8f7f732558a6f86, type: 3}
   - key: en_sapo_mordida_1
     clip: {fileID: 8300000, guid: 345996800d3033d4c861ce9d07827ed6, type: 3}
   - key: en_sapo_mordida_2

@@ -33,6 +33,7 @@ MonoBehaviour:
     feet: {x: 15, y: 7}
     zoneSheet: {fileID: 0}
     reverse: 0
+    reverseOf: 
     hitFrom: 0
     hitTo: 0
   - name: walk
@@ -45,6 +46,7 @@ MonoBehaviour:
     feet: {x: 14, y: 7}
     zoneSheet: {fileID: 0}
     reverse: 0
+    reverseOf: 
     hitFrom: 0
     hitTo: 0
   - name: alto
@@ -57,5 +59,7 @@ MonoBehaviour:
     feet: {x: 21, y: 7}
     zoneSheet: {fileID: 0}
     reverse: 0
+    reverseOf: 
     hitFrom: 0
     hitTo: 0
+  layered: 0

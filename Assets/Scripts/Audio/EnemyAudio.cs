@@ -162,7 +162,7 @@ namespace BrumaPx.Audio
                 else
                 {
                     _attackClock += Mathf.Min(Time.deltaTime, 0.05f);     // same clock as the brain
-                    if (_attackClock >= _brain.profile.AttackStartup)
+                    if (_attackClock >= _brain.AttackStartupNow)
                     {
                         _attackClock = -1f;
                         if (near) Say(_kit.golpe, 0.85f, 0.05f);

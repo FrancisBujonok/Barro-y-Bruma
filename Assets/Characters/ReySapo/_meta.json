@@ -6,7 +6,7 @@
    "frames": 6,
    "dirs": 8,
    "w": 148,
-   "h": 131,
+   "h": 132,
    "feetX": 74,
    "feetY": 36
   },
@@ -14,73 +14,73 @@
    "name": "crawl",
    "frames": 6,
    "dirs": 8,
-   "w": 158,
-   "h": 146,
-   "feetX": 79,
-   "feetY": 41
+   "w": 152,
+   "h": 136,
+   "feetX": 76,
+   "feetY": 40
   },
   {
    "name": "bite",
    "frames": 8,
    "dirs": 8,
-   "w": 172,
-   "h": 149,
-   "feetX": 86,
-   "feetY": 53
+   "w": 189,
+   "h": 140,
+   "feetX": 95,
+   "feetY": 45
   },
   {
    "name": "death",
    "frames": 10,
    "dirs": 8,
-   "w": 206,
-   "h": 149,
-   "feetX": 103,
-   "feetY": 52
+   "w": 212,
+   "h": 148,
+   "feetX": 106,
+   "feetY": 55
   },
   {
    "name": "p2idle",
    "frames": 6,
    "dirs": 8,
-   "w": 158,
-   "h": 130,
-   "feetX": 79,
-   "feetY": 35
+   "w": 151,
+   "h": 132,
+   "feetX": 76,
+   "feetY": 38
   },
   {
    "name": "crawl2",
    "frames": 6,
    "dirs": 8,
-   "w": 162,
-   "h": 143,
-   "feetX": 81,
-   "feetY": 38
+   "w": 150,
+   "h": 137,
+   "feetX": 75,
+   "feetY": 39
   },
   {
    "name": "bite2",
    "frames": 8,
    "dirs": 8,
-   "w": 174,
-   "h": 150,
-   "feetX": 87,
-   "feetY": 54
+   "w": 202,
+   "h": 139,
+   "feetX": 101,
+   "feetY": 46
   },
   {
    "name": "hop",
    "frames": 8,
    "dirs": 8,
-   "w": 176,
-   "h": 179,
-   "feetX": 88,
-   "feetY": 48
+   "w": 178,
+   "h": 169,
+   "feetX": 89,
+   "feetY": 45
   },
   {
    "name": "tongue",
    "frames": 8,
    "dirs": 8,
-   "w": 222,
-   "h": 138,
-   "feetX": 111,
-   "feetY": 43
+   "w": 218,
+   "h": 133,
+   "feetX": 109,
+   "feetY": 37
   }
  ]
 }

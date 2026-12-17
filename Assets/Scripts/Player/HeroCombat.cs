@@ -110,6 +110,8 @@ namespace BrumaPx.Player
 
         /// <summary>While true the hero ignores combat input (the bag or the notebook is open).</summary>
         public bool InputLocked { get; set; }
+        /// <summary>Held by something (the Rey Sapo's tongue): cannot walk, can still strike, guard or roll free.</summary>
+        public bool Held { get; set; }
 
         /// <summary>True when the hero is free to use an item: not dead, swinging, rolling or stunned.</summary>
         public bool CanAct { get { return health != null && !health.IsDead && !_attack.IsBusy && !_dodge.IsDodging && _hurtTimer <= 0f && _sheathDir == 0; } }
@@ -359,7 +361,7 @@ namespace BrumaPx.Player
             TickKnock(dt);
             TickStamina(dt);
 
-            hero.MovementLocked = _attack.IsBusy || _dodge.IsDodging || _hurtTimer > 0f || _sheathDir != 0 || InputLocked;
+            hero.MovementLocked = _attack.IsBusy || _dodge.IsDodging || _hurtTimer > 0f || _sheathDir != 0 || InputLocked || Held;
             hero.SpeedMultiplier = _guarding ? guardMoveSpeed : 1f;
             hero.WeaponDrawn = !Sheathed || _sheathDir != 0;
             hero.CanRun = !_winded;

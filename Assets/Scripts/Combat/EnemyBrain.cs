@@ -17,7 +17,7 @@ namespace BrumaPx.Combat
     {
         public static readonly List<EnemyBrain> All = new List<EnemyBrain>();
 
-        public enum State { Idle, Investigate, Chase, Attack, Stagger, Search, Dead }
+        public enum State { Idle, Investigate, Chase, Attack, Stagger, Search, Dead, Special }
 
         [Header("Data")]
         public EnemyProfile profile;
@@ -129,6 +129,7 @@ namespace BrumaPx.Combat
                     case State.Attack: TickAttack(dt); break;
                     case State.Stagger: TickStagger(dt); break;
                     case State.Search: TickSearch(dt); break;
+                    case State.Special: TickSpecial(dt); break;
                 }
             }
 
@@ -154,7 +155,7 @@ namespace BrumaPx.Combat
 
         void OnNoise(Vector3 pos, float radius)
         {
-            if (Dormant || profile == null || _state == State.Dead || _state == State.Attack || _state == State.Stagger || _state == State.Chase) return;
+            if (Dormant || profile == null || _state == State.Dead || _state == State.Attack || _state == State.Stagger || _state == State.Chase || _state == State.Special) return;
             if (_heroHealth != null && _heroHealth.IsDead) return;
             Vector3 d = Flat(pos - transform.position);
             if (d.sqrMagnitude < 0.04f) return;
@@ -168,6 +169,7 @@ namespace BrumaPx.Combat
 
         void EnterState(State s)
         {
+            if (_state == State.Special && s != State.Special) CancelSpecial();
             _state = s;
             _stateTime = 0f;
             if (s == State.Search) _searchYaw = _targetYaw;
@@ -251,6 +253,8 @@ namespace BrumaPx.Combat
 
             if (sees && TryKeepDistance(toHero, dist, dt)) return;
 
+            if (sees && TryStartSpecial(toHero, dist)) return;
+
             if (sees && dist <= profile.AttackRange * 0.9f) { StartAttack(toHero); return; }
 
             // Stuck (a narrow tunnel, rocks): if it cannot get any closer but the hero is within what its blow
@@ -286,7 +290,7 @@ namespace BrumaPx.Combat
             _lungePlanned = _lungeDone = 0f;
             _attackClock = 0f;
             _attack.Cancel();
-            _attack.Start(profile.AttackStartup, profile.AttackActive, profile.AttackRecovery);
+            _attack.Start(AttackStartupNow, profile.AttackActive, AttackRecoveryNow);
             EnterState(State.Attack);
         }
 
@@ -429,7 +433,7 @@ namespace BrumaPx.Combat
         {
             if (profile == null || _state == State.Dead) return;
             _knock = new Vector3(dir.x, 0f, dir.y) * Mathf.Clamp(amount / 5f, 1.2f, 6f) * profile.KnockbackScale;
-            if (amount >= profile.StaggerThreshold)
+            if (amount >= profile.StaggerThreshold && _state != State.Special)
             {
                 EnterStagger(profile.StaggerSeconds);
             }
@@ -442,6 +446,7 @@ namespace BrumaPx.Combat
         void OnDied()
         {
             BrumaPx.Save.WorldState.Killed.Add(gameObject.name);
+            if (_state == State.Special) CancelSpecial();
             _state = State.Dead;
             _deadClock = 0f;
             _deadYaw = transform.eulerAngles.y;
@@ -476,7 +481,7 @@ namespace BrumaPx.Combat
             _moving = true;
         }
 
-        void Step(Vector3 delta)
+        void Step(Vector3 delta, bool airborne = false)
         {
             // in short steps: a long one (a knock-back, a surge) could jump right over a thin wall
             Vector2 p = new Vector2(transform.position.x, transform.position.z);
@@ -485,7 +490,8 @@ namespace BrumaPx.Combat
             for (int k = 0; k < n; k++)
             {
                 p += d / n;
-                for (int pass = 0; pass < 2; pass++)
+                // in the air (the Rey Sapo's hop) it passes over rocks and props, never through the cave walls
+                for (int pass = 0; pass < 2 && !airborne; pass++)
                 {
                     var obstacles = WorldObstacle.All;
                     for (int i = 0; i < obstacles.Count; i++) p = obstacles[i].Resolve(p, profile.Radius);

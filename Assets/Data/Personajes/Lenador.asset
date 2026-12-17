@@ -33,6 +33,7 @@ MonoBehaviour:
     feet: {x: 37, y: 19}
     zoneSheet: {fileID: 0}
     reverse: 0
+    reverseOf: 
     hitFrom: 0
     hitTo: 0
   - name: mirar
@@ -45,6 +46,7 @@ MonoBehaviour:
     feet: {x: 37, y: 19}
     zoneSheet: {fileID: 0}
     reverse: 0
+    reverseOf: 
     hitFrom: 0
     hitTo: 0
   - name: brote
@@ -57,5 +59,7 @@ MonoBehaviour:
     feet: {x: 37, y: 19}
     zoneSheet: {fileID: 0}
     reverse: 0
+    reverseOf: 
     hitFrom: 0
     hitTo: 0
+  layered: 0

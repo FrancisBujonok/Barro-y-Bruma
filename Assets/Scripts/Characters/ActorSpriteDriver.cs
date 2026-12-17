@@ -11,7 +11,8 @@ namespace BrumaPx.Characters
     /// draws them) and picks view and clip from what already exists: the yaw of the object, EnemyBrain and Health
     /// for a boss, the hero's position for an NPC. MapWorld attaches it when it spawns the marker.
     /// Boss clips: idle, crawl, bite, death and, below <see cref="ActorSpriteConfig.phase2Below"/>, p2idle, crawl2,
-    /// bite2. The bite follows the attack timer of the EnemyProfile frame by frame.
+    /// bite2. The bite follows the attack timer of the EnemyProfile frame by frame (sped up in the second phase).
+    /// The Rey Sapo's own moves (ReySapoBoss: hop, tongue, roar) hold the frame the move asks for.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ActorSpriteDriver : MonoBehaviour
@@ -25,6 +26,7 @@ namespace BrumaPx.Characters
         MeshRenderer _spriteRenderer;
         EnemyBrain _brain;
         EnemyTraits _traits;
+        ReySapoBoss _boss;
         Health _health;
         float _speedNow;
         bool _wasHidden;
@@ -59,6 +61,7 @@ namespace BrumaPx.Characters
             if (config == null || config.set == null) { enabled = false; return; }
             _brain = GetComponent<EnemyBrain>();
             _traits = GetComponent<EnemyTraits>();
+            _boss = GetComponent<ReySapoBoss>();
             _health = GetComponent<Health>();
             HideOldLook();
 
@@ -259,13 +262,21 @@ namespace BrumaPx.Characters
                 return;
             }
             Face(transform.eulerAngles.y);
+            // a move of the second phase (hop, tongue, the roar) holds its own clip frame by frame
+            if (_boss == null) _boss = GetComponent<ReySapoBoss>();
+            if (_boss != null && _boss.Frame >= 0 && _sprite.HasClip(_boss.Clip))
+            {
+                _sprite.Hold(_boss.Clip, _boss.Frame);
+                _wasAttacking = false;
+                return;
+            }
             bool p2 = PhaseTwo;
             bool attacking = _brain != null && _brain.Current == EnemyBrain.State.Attack && _brain.profile != null;
             if (attacking)
             {
                 if (!_wasAttacking) _attackStart = Time.time;
                 string clip = p2 && _sprite.HasClip("bite2") ? "bite2" : "bite";
-                _sprite.Hold(clip, BiteFrame(Time.time - _attackStart, _brain.profile));
+                _sprite.Hold(clip, BiteFrame(Time.time - _attackStart, _brain.AttackStartupNow, _brain.profile.AttackActive, _brain.AttackRecoveryNow));
             }
             else if (_moving) _sprite.Play(p2 && _sprite.HasClip("crawl2") ? "crawl2" : "crawl", 1f, false);
             else _sprite.Play(p2 && _sprite.HasClip("p2idle") ? "p2idle" : "idle", 1f, false);
@@ -296,7 +307,7 @@ namespace BrumaPx.Characters
             if (attacking)
             {
                 if (!_wasAttacking) _attackStart = Time.time;
-                _sprite.Hold("attack", BiteFrame(Time.time - _attackStart, _brain.profile));
+                _sprite.Hold("attack", BiteFrame(Time.time - _attackStart, _brain.AttackStartupNow, _brain.profile.AttackActive, _brain.AttackRecoveryNow));
             }
             else if (_moving)
                 _sprite.Play("walk", Mathf.Clamp(_speedNow / Mathf.Max(0.1f, config.walkSpeedRef), 0.6f, 2.2f), false);
@@ -306,9 +317,9 @@ namespace BrumaPx.Characters
 
         // 8 frames: 0 rest, 1-3 rears up during the startup (3 held), 4-5 the lunge and the snap while the hit is
         // active, 6-7 back during the recovery.
-        static int BiteFrame(float t, EnemyProfile p)
+        static int BiteFrame(float t, float startup, float active, float recovery)
         {
-            float s = Mathf.Max(0.01f, p.AttackStartup), a = Mathf.Max(0.01f, p.AttackActive), r = Mathf.Max(0.01f, p.AttackRecovery);
+            float s = Mathf.Max(0.01f, startup), a = Mathf.Max(0.01f, active), r = Mathf.Max(0.01f, recovery);
             if (t < s)
             {
                 float k = t / s;
