@@ -441,6 +441,7 @@ namespace BrumaPx.Combat
 
         void OnDied()
         {
+            BrumaPx.Save.WorldState.Killed.Add(gameObject.name);
             _state = State.Dead;
             _deadClock = 0f;
             _deadYaw = transform.eulerAngles.y;

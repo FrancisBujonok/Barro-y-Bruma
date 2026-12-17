@@ -76,6 +76,17 @@ namespace BrumaPx.Player
             if (slot >= 0) UseBelt(slot);
         }
 
+        /// <summary>Replaces everything carried (a saved game). The belt array has BeltSize entries, null = empty.</summary>
+        public void Restore(ItemStack[] belt, List<ItemStack> bag)
+        {
+            for (int i = 0; i < BeltSize; i++) _belt[i] = belt != null && i < belt.Length ? belt[i] : null;
+            _bag.Clear();
+            if (bag != null)
+                for (int i = 0; i < bag.Count && _bag.Count < bagCapacity; i++)
+                    if (bag[i] != null && bag[i].item != null && bag[i].count > 0) _bag.Add(bag[i]);
+            RaiseChanged();
+        }
+
         public ItemStack GetBelt(int slot)
         {
             return slot >= 0 && slot < BeltSize ? _belt[slot] : null;

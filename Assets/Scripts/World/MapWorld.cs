@@ -327,6 +327,8 @@ namespace BrumaPx.World
             _hero.rotation = Quaternion.Euler(0f, 90f, 0f);
 
             foreach (var lair in CaveLair.Lairs) CaveLair.Create(this, lair);
+            // "Continuar" in the menu: the hero wakes up where he last rested, and the world remembers
+            StartCoroutine(BrumaPx.Save.SaveGame.ApplyOnStart());
         }
 
         /// <summary>True when the map has a prop with this key (CaveLair falls back to the old mouth without it).</summary>
@@ -1187,6 +1189,7 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
 
         void SpawnBoss(Transform parent, MapMarker m, Vector3 p)
         {
+            if (BrumaPx.Save.WorldState.Killed.Contains("Jefe " + m.label)) return;   // already slain
             var g = Spawn("ReySapo", p, 330f, 1f, parent);
             if (g == null) return;
             g.name = "Jefe " + m.label;
@@ -1263,11 +1266,15 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             {
                 Vector3 pos = n == 1 ? p : Ring(p, 1.8f, i, n, R(rng) * 6f);
                 if (MapGrid.BlockedAt(pos.x, pos.z)) pos = p;
-                var g = Spawn(key, pos, Mathf.Round(R(rng) * 8f) * 45f, 1f, parent);
+                float yaw = Mathf.Round(R(rng) * 8f) * 45f;
+                float pick = key == "Infectado" ? R(rng) : 0f;   // drawn even for the dead, so the rest of the chunk stays the same
+                string name = key + " " + m.id + (n > 1 ? "." + (i + 1) : string.Empty);
+                if (BrumaPx.Save.WorldState.Killed.Contains(name)) continue;   // died in an earlier session
+                var g = Spawn(key, pos, yaw, 1f, parent);
                 if (g == null) continue;
-                g.name = key + " " + m.id + (n > 1 ? "." + (i + 1) : string.Empty);
+                g.name = name;
                 // Blender sprite of the enemy; the infected come in three villagers, picked at random.
-                string sprite = key == "Infectado" ? "Infectado" + (1 + (int)(R(rng) * 2.999f)) : key;
+                string sprite = key == "Infectado" ? "Infectado" + (1 + (int)(pick * 2.999f)) : key;
                 ActorSpriteDriver.Attach(g, sprite, ActorSpriteDriver.Mode.Enemy);
             }
         }

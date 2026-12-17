@@ -3,8 +3,8 @@ using UnityEngine;
 namespace BrumaPx.Menu
 {
     /// <summary>
-    /// What the menu needs to know about the player's game. There is no save system yet: for now this keeps only
-    /// the chapter and whether a game exists, in PlayerPrefs. When saving is made, it should fill these two.
+    /// What the menu needs to know about the player's game: the chapter (PlayerPrefs) and whether there is a saved
+    /// game to continue (the file of SaveGame).
     /// </summary>
     public static class GameProgress
     {
@@ -18,18 +18,25 @@ namespace BrumaPx.Menu
             set { PlayerPrefs.SetInt(ChapterKey, Mathf.Max(1, value)); PlayerPrefs.Save(); }
         }
 
-        /// <summary>Whether there is a game to continue. False until saving exists.</summary>
+        /// <summary>Whether there is a game to continue (the hero rested at a refuge at least once).</summary>
         public static bool HasSave
         {
-            get { return PlayerPrefs.GetInt(ExistsKey, 0) == 1; }
+            get { return BrumaPx.Save.SaveGame.Exists; }
         }
 
-        /// <summary>Called by the menu when a new game starts.</summary>
+        /// <summary>Called by the menu when a new game starts: the saved game is deleted.</summary>
         public static void NewGame(int chapter)
         {
+            BrumaPx.Save.SaveGame.StartNew();
+            PlayerPrefs.DeleteKey(ExistsKey);
             PlayerPrefs.SetInt(ChapterKey, chapter);
-            // a game only "exists" once it is saved; the save system will set ExistsKey
             PlayerPrefs.Save();
+        }
+
+        /// <summary>Called by the menu's "Continuar": the chapter scene will load the saved game.</summary>
+        public static void Continue()
+        {
+            BrumaPx.Save.SaveGame.PendingLoad = true;
         }
 
         /// <summary>For tests and for the save system.</summary>
@@ -42,6 +49,7 @@ namespace BrumaPx.Menu
 
         public static void Clear()
         {
+            BrumaPx.Save.SaveGame.StartNew();
             PlayerPrefs.DeleteKey(ExistsKey);
             PlayerPrefs.DeleteKey(ChapterKey);
             PlayerPrefs.Save();

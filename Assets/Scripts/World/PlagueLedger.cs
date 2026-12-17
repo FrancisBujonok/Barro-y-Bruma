@@ -25,6 +25,12 @@ namespace BrumaPx.World
             Changed = null;
         }
 
+        /// <summary>Everybody in the book (saving reads it).</summary>
+        public static IEnumerable<KeyValuePair<string, NpcPlagueState>> Entries { get { return States; } }
+
+        /// <summary>Empties the book (a new game, or before a saved one is read).</summary>
+        public static void Clear() { States.Clear(); }
+
         public static NpcPlagueState Get(string id)
         {
             NpcPlagueState s;

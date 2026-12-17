@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BrumaPx.Data;
 using BrumaPx.Player;
+using BrumaPx.Save;
 using BrumaPx.UI;
 using UnityEngine;
 
@@ -47,6 +48,57 @@ namespace BrumaPx.World
         }
 
         public bool IsEmptied { get { return Emptied.Contains(Key); } }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { ResetAll(); }
+
+        /// <summary>Every piece full again (a new game, or before a saved one is read).</summary>
+        public static void ResetAll()
+        {
+            Emptied.Clear();
+            Leftovers.Clear();
+        }
+
+        /// <summary>Writes which pieces are empty and what was left inside the rest.</summary>
+        public static void WriteTo(SaveData d)
+        {
+            var e = new string[Emptied.Count];
+            Emptied.CopyTo(e);
+            d.emptied = e;
+            var list = new List<Leftover>();
+            foreach (var kv in Leftovers)
+            {
+                var lo = new Leftover { key = kv.Key, armor = kv.Value.armor != null ? kv.Value.armor.Id : string.Empty };
+                lo.itemIds = new string[kv.Value.items.Count];
+                lo.counts = new int[kv.Value.items.Count];
+                for (int i = 0; i < kv.Value.items.Count; i++)
+                {
+                    lo.itemIds[i] = kv.Value.items[i].Key != null ? kv.Value.items[i].Key.Id : string.Empty;
+                    lo.counts[i] = kv.Value.items[i].Value;
+                }
+                list.Add(lo);
+            }
+            d.leftovers = list.ToArray();
+        }
+
+        public static void ReadFrom(SaveData d)
+        {
+            ResetAll();
+            if (d.emptied != null) foreach (var k in d.emptied) if (!string.IsNullOrEmpty(k)) Emptied.Add(k);
+            var cat = SaveCatalog.Instance;
+            if (d.leftovers == null || cat == null) return;
+            foreach (var lo in d.leftovers)
+            {
+                if (lo == null || string.IsNullOrEmpty(lo.key)) continue;
+                var left = new Left { armor = cat.Armor(lo.armor) };
+                for (int i = 0; i < lo.itemIds.Length && i < lo.counts.Length; i++)
+                {
+                    ItemDef it = cat.Item(lo.itemIds[i]);
+                    if (it != null && lo.counts[i] > 0) left.items.Add(new KeyValuePair<ItemDef, int>(it, lo.counts[i]));
+                }
+                Leftovers[lo.key] = left;
+            }
+        }
 
         void OnEnable() { Active.Add(this); }
         void OnDisable() { Active.Remove(this); }

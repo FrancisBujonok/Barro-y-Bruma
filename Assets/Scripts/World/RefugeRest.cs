@@ -43,7 +43,8 @@ namespace BrumaPx.World
                 combat.RestoreStamina(9999f);
                 combat.SetCheckpoint(hero.position, hero.rotation);
             }
-            MapWorld.Banner("Descansas en " + _refuge.DisplayName + ". Si caes, volveras aqui.", 4f);
+            bool saved = BrumaPx.Save.SaveGame.Save(_refuge.DisplayName);
+            MapWorld.Banner("Descansas en " + _refuge.DisplayName + (saved ? ". Partida guardada." : ". Si caes, volveras aqui."), 4f);
         }
     }
 }

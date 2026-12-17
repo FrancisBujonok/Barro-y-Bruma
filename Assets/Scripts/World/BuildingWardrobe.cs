@@ -1,4 +1,5 @@
 using BrumaPx.Player;
+using BrumaPx.Save;
 using UnityEngine;
 
 namespace BrumaPx.World
@@ -25,6 +26,18 @@ namespace BrumaPx.World
         float _t;
 
         void Awake() { _rest = transform.localPosition; }
+
+        string Key { get { return WorldState.PlaceKey("armario", transform.position); } }
+
+        void Start()
+        {
+            // pushed aside in an earlier session: already open, the room behind it there
+            if (!WorldState.WardrobesOpened.Contains(Key)) return;
+            Opened = true;
+            _t = 1f;
+            transform.localPosition = _rest + slide;
+            if (building != null && building.secretRoot != null) building.secretRoot.SetActive(true);
+        }
 
         void Update()
         {
@@ -55,6 +68,7 @@ namespace BrumaPx.World
         {
             if (Opened) return;
             Opened = true;
+            WorldState.WardrobesOpened.Add(Key);
             if (building != null && building.secretRoot != null) building.secretRoot.SetActive(true);
             MapWorld.Banner(revealText, 3.5f);
         }

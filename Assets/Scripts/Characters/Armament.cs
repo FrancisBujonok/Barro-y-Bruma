@@ -22,6 +22,9 @@ namespace BrumaPx.Characters
         /// <summary>The shield in use. A heavy weapon takes both hands, so there is none with it.</summary>
         public WeaponDef Shield { get { return _weapon != null && _weapon.TwoHanded ? null : _shield; } }
 
+        /// <summary>The shield he owns, even while a two-handed weapon keeps it on his back (saving reads it).</summary>
+        public WeaponDef OwnedShield { get { return _shield; } }
+
         public void SetWeapon(WeaponDef weapon)
         {
             if (weapon != null && weapon.Class == WeaponClass.Escudo) { SetShield(weapon); return; }

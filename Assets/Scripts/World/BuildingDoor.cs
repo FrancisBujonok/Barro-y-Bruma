@@ -1,5 +1,6 @@
 using BrumaPx.Combat;
 using BrumaPx.Player;
+using BrumaPx.Save;
 using UnityEngine;
 
 namespace BrumaPx.World
@@ -63,16 +64,27 @@ namespace BrumaPx.World
 
         void OnDamaged(float amount, Vector2 dir) { _shake = 0.25f; }
 
+        string Key { get { return WorldState.PlaceKey("puerta", transform.position); } }
+
+        void Start()
+        {
+            // broken in an earlier session: it stays broken, without the message
+            if (WorldState.DoorsBroken.Contains(Key)) Break(false);
+        }
+
         /// <summary>Breaks the door at once (blows, or a story event).</summary>
-        public void Break()
+        public void Break() { Break(true); }
+
+        void Break(bool announce)
         {
             if (_broken) return;
             _broken = true;
+            WorldState.DoorsBroken.Add(Key);
             if (leaf != null) leaf.gameObject.SetActive(false);
             if (broken != null) broken.SetActive(true);
             if (blocker != null) blocker.enabled = false;
             if (health != null) health.gameObject.SetActive(false);
-            MapWorld.Banner("La puerta cede.", 2.5f);
+            if (announce) MapWorld.Banner("La puerta cede.", 2.5f);
         }
 
         public void Unlock() { SetLocked(false); }

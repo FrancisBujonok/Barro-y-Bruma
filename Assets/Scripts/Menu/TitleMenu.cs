@@ -559,6 +559,7 @@ namespace BrumaPx.Menu
             AmbienceController.Override = quiet;
             _fadeTarget = 0f;
             if (fresh) GameProgress.NewGame(_def.chapter);
+            else GameProgress.Continue();
             yield return new WaitForSecondsRealtime(3.2f);
             // this object goes with the menu scene, so the sound system is handed back before loading
             AmbienceController.Override = null;

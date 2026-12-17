@@ -82,6 +82,24 @@ namespace BrumaPx.Player
             for (int i = 0; i < startingWardrobe.Length; i++) Add(startingWardrobe[i]);
         }
 
+        /// <summary>Replaces the wardrobe and what is worn (a saved game). worn has one entry per slot.</summary>
+        public void Restore(List<ArmorDef> wardrobe, ArmorDef[] worn)
+        {
+            _busy = false;
+            _target = null;
+            _wardrobe.Clear();
+            if (wardrobe != null)
+                foreach (var p in wardrobe) if (p != null && !_wardrobe.Contains(p)) _wardrobe.Add(p);
+            for (int s = 0; s < _worn.Length; s++)
+            {
+                ArmorDef p = worn != null && s < worn.Length ? worn[s] : null;
+                if (p != null && (int)p.Slot != s) p = null;
+                if (p != null && !_wardrobe.Contains(p)) _wardrobe.Add(p);
+                _worn[s] = p;
+            }
+            RaiseChanged();
+        }
+
         /// <summary>Adds a piece to the wardrobe. Returns false when he already has it.</summary>
         public bool Add(ArmorDef piece)
         {

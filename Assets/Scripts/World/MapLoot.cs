@@ -1,5 +1,6 @@
 using BrumaPx.Data;
 using BrumaPx.Player;
+using BrumaPx.Save;
 using UnityEngine;
 
 namespace BrumaPx.World
@@ -23,6 +24,16 @@ namespace BrumaPx.World
         public static event System.Action<Vector3, bool> Picked;
 
         bool _taken;
+
+        string Key { get { return WorldState.PlaceKey("suelo", transform.position); } }
+
+        void Start()
+        {
+            // picked up in an earlier session: nothing is left on the ground
+            if (!WorldState.LootTaken.Contains(Key)) return;
+            _taken = true;
+            if (visual != null) visual.SetActive(false);
+        }
 
         void Update()
         {
@@ -60,6 +71,7 @@ namespace BrumaPx.World
             if (Picked != null) Picked(transform.position, got.Length > 0);
             if (got.Length == 0) { MapWorld.Banner("No te cabe nada mas", 2f); return; }
             _taken = true;
+            WorldState.LootTaken.Add(Key);
             if (visual != null) visual.SetActive(false);
             MapWorld.Banner(title + ": " + got.TrimEnd(',', ' '), 3f);
         }

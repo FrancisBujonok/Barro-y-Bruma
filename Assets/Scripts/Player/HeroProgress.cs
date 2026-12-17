@@ -46,6 +46,18 @@ namespace BrumaPx.Player
             return true;
         }
 
+        public IEnumerable<string> Learned { get { return _learned; } }
+
+        /// <summary>Puts back points and learned nodes (a saved game).</summary>
+        public void Restore(int savedPoints, string[] learned)
+        {
+            points = Mathf.Max(0, savedPoints);
+            _learned.Clear();
+            if (learned != null)
+                for (int i = 0; i < learned.Length; i++) if (!string.IsNullOrEmpty(learned[i])) _learned.Add(learned[i]);
+            if (Changed != null) Changed();
+        }
+
         public void AddPoints(int amount)
         {
             points = Mathf.Max(0, points + amount);
