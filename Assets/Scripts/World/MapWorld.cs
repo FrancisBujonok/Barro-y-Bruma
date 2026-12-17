@@ -46,7 +46,6 @@ namespace BrumaPx.World
         readonly List<MapMarker> _zones = new List<MapMarker>();
         readonly List<MapMarker> _exits = new List<MapMarker>();
         readonly Dictionary<string, int> _prendaIndex = new Dictionary<string, int>();
-        readonly HashSet<string> _exitShown = new HashSet<string>();
 
         Transform _hero;
         Texture2D _tex;
@@ -210,6 +209,9 @@ namespace BrumaPx.World
                 string ll = (m.label ?? string.Empty).ToLowerInvariant();
                 if (ll.Contains("capilla") && m.type == "poi") _clear.Add(new Vector3(m.x, m.z - 11f, 9.5f));
                 if (ll.Contains("capilla") && m.type == "refugio") _clear.Add(new Vector3(m.x - 4f, m.z - 6.5f, 8f));
+                // the rockslide stands where the road meets the cliffs: no edge boulders or trees over it
+                Vector3 slide;
+                if (ll.Contains("derrumbe") && m.type == "poi" && DerrumbeSpot(m, out slide)) _clear.Add(new Vector3(slide.x - 3f, slide.z, 8.5f));
                 if (m.type == "zona") _zones.Add(m);
                 if (m.type == "salida") _exits.Add(m);
                 if (m.type == "prenda") _prendaIndex[m.id] = prenda++;
@@ -409,14 +411,43 @@ namespace BrumaPx.World
                 Banner(best.label, 3.5f);
             }
 
-            for (int i = 0; i < _exits.Count; i++)
+            // the end of the chapter is ChapterExit's (on the "Límite del capítulo" marker); other exits are gates
+        }
+
+        /// <summary>The marker that closes the chapter (type salida, "Límite del capítulo").</summary>
+        static bool IsChapterLimit(MapMarker m)
+        {
+            string l = (m.label ?? string.Empty).ToLowerInvariant();
+            return m.type == "salida" && (l.Contains("límite") || l.Contains("limite"));
+        }
+
+        /// <summary>
+        /// Where the rockslide model stands: the east face of the blocked cells that close the road near the
+        /// marker, centred on the road. False when there is no road running into blocked cells there.
+        /// </summary>
+        static bool DerrumbeSpot(MapMarker m, out Vector3 at)
+        {
+            at = Vector3.zero;
+            float sumZ = 0f, minX = float.MaxValue;
+            int n = 0;
+            for (float z = m.z - 10f; z <= m.z + 10f; z += 1f)
             {
-                var m = _exits[i];
-                float dx = m.x - f.x, dz = m.z - f.z;
-                if (dx * dx + dz * dz > 3.5f * 3.5f || _exitShown.Contains(m.id)) continue;
-                _exitShown.Add(m.id);
-                Banner(m.label + " - fin del prototipo del capitulo 1", 6f);
+                if (!MapGrid.BlockedAt(m.x, z)) continue;
+                for (float x = m.x; x <= m.x + 24f; x += 0.5f)
+                {
+                    if (MapGrid.BlockedAt(x, z)) continue;
+                    if (MapGrid.IdAtWorld(x + 1f, z) == 5)
+                    {
+                        sumZ += z;
+                        n++;
+                        if (x < minX) minX = x;
+                    }
+                    break;
+                }
             }
+            if (n == 0) return false;
+            at = new Vector3(minX - 0.25f, 0f, sumZ / n);
+            return true;
         }
 
         // ------------------------------------------------------------------------------------------ chunk generation
@@ -1010,9 +1041,11 @@ namespace BrumaPx.World
             {
                 case "start":
                     Spawn("Lantern", p + new Vector3(1.6f, 0f, 0.6f), 0f, 1f, parent);
+                    if (HasProp("Cartel")) Spawn("Cartel", p + new Vector3(-0.4f, 0f, 0.5f), 200f, 1.15f, parent);
                     break;
                 case "carruaje":
-                    Spawn("Cart", p, 40f, 1.2f, parent);
+                    // the coach of the start menu, on its side in the ditch
+                    if (SpawnBuilding("CarruajeRoto", p, 0f, parent) == null) Spawn("Cart", p, 40f, 1.2f, parent);
                     break;
                 case "aldea":
                     Spawn("Well", p + new Vector3(3f, 0f, -3f), 0f, 1f, parent);
@@ -1026,6 +1059,15 @@ namespace BrumaPx.World
                 case "salida":
                     Spawn("Lantern", p + new Vector3(-2.4f, 0f, 0f), 0f, 1f, parent);
                     Spawn("Lantern", p + new Vector3(2.4f, 0f, 0f), 0f, 1f, parent);
+                    if (IsChapterLimit(m))
+                    {
+                        // the end of the chapter: a sign pointing on, and the way out
+                        if (HasProp("Cartel")) Spawn("Cartel", p + new Vector3(0f, 0f, 1.2f), 45f, 1.15f, parent);
+                        var exit = new GameObject("Fin del capitulo " + m.id);
+                        exit.transform.SetParent(parent, false);
+                        exit.transform.position = p;
+                        exit.AddComponent<ChapterExit>().chapter = 1;
+                    }
                     break;
                 case "refugio":
                     SpawnRefuge(parent, m, p);
@@ -1283,6 +1325,9 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
 
         void SpawnLoot(Transform parent, MapMarker m, Vector3 p, System.Random rng)
         {
+            // the cargo of the coach (k41) lies in the burst trunk of the coach model: no box of its own
+            bool inCoach = m.type == "cofre" && (m.label ?? string.Empty).ToLowerInvariant().Contains("carruaje")
+                           && Resources.Load<GameObject>("Buildings/CarruajeRoto") != null;
             var go = new GameObject("Loot " + m.type + " " + m.id);
             go.transform.SetParent(parent, false);
             go.transform.position = p;
@@ -1330,6 +1375,12 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
                     break;
             }
             Box(vis, new Vector3(0f, 0.95f, 0f), new Vector3(0.1f, 0.1f, 0.1f), glow);
+            if (inCoach)
+            {
+                for (int i = vis.childCount - 1; i >= 0; i--) Destroy(vis.GetChild(i).gameObject);
+                loot.title = m.label;
+                loot.radius = 1.4f;
+            }
         }
 
         static void Box(Transform parent, Vector3 lpos, Vector3 size, Material mat)
@@ -1398,6 +1449,15 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             }
             else if (l.Contains("derrumbe"))
             {
+                Vector3 at;
+                GameObject slide = DerrumbeSpot(m, out at) ? SpawnBuilding("Derrumbe", at, 0f, parent) : null;
+                if (slide != null)
+                {
+                    var note = slide.AddComponent<PlaceNotice>();
+                    note.radius = 9f;
+                    note.text = "El derrumbe tapó el paso por donde llegó el carruaje: no hay vuelta atrás.";
+                    return;
+                }
                 for (int i = 0; i < 6; i++)
                     Spawn("RockBig", p + new Vector3((R(rng) - 0.5f) * 3f, 0f, (i - 2.5f) * 1.9f), R(rng) * 360f, 1.9f, parent);
             }

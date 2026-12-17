@@ -69,13 +69,22 @@ namespace BrumaPx.Save
         // ------------------------------------------------------------------------------------------ write
 
         /// <summary>Saves the game as it stands now. The hero must be at the refuge he rested at.</summary>
-        public static bool Save(string refugeName)
+        public static bool Save(string refugeName) { return Write(refugeName, 0); }
+
+        /// <summary>
+        /// The chapter is over: saves what the hero carries and what he did, marked for the next chapter (the menu
+        /// reads it). The place is kept too, though the next chapter will start where it starts.
+        /// </summary>
+        public static bool SaveChapterEnd(int nextChapter) { return Write(string.Empty, nextChapter); }
+
+        static bool Write(string refugeName, int chapter)
         {
             var hero = UnityEngine.Object.FindFirstObjectByType<DioramaHero>();
             if (hero == null) return false;
             try
             {
                 SaveData d = Capture(hero, refugeName);
+                if (chapter > 0) d.chapter = chapter;
                 string json = JsonUtility.ToJson(d, true);
                 string tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, json);

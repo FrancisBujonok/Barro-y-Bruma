@@ -209,12 +209,11 @@ namespace BrumaPx.Player
 
         static int _debugInteractFrame = -1;
 
-        /// <summary>Test hook: Interact counts as pressed during the next frame that asks for it.</summary>
-        public static void DebugPressInteract() { _debugInteractFrame = -2; }
+        /// <summary>Test hook: Interact counts as pressed during the whole next frame (called between frames).</summary>
+        public static void DebugPressInteract() { _debugInteractFrame = Time.frameCount + 1; }
 
         public static bool InteractPressed()
         {
-            if (_debugInteractFrame == -2) _debugInteractFrame = Time.frameCount;
             if (_debugInteractFrame == Time.frameCount) return true;
             var k = Keyboard.current;
             return k != null && k.eKey.wasPressedThisFrame;

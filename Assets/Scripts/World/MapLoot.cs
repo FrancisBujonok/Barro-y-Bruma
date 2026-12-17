@@ -25,6 +25,17 @@ namespace BrumaPx.World
 
         bool _taken;
 
+        // Play in the editor keeps statics between runs: a prompt left from the last run (with a frame number
+        // from that run, higher than this one's) would stay on screen until something else asked for one.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            _near = null;
+            _nearFrame = -1;
+            _extra = string.Empty;
+            _extraFrame = -1;
+        }
+
         string Key { get { return WorldState.PlaceKey("suelo", transform.position); } }
 
         void Start()

@@ -312,7 +312,13 @@ namespace BrumaPx.Menu
             switch (_screen)
             {
                 case Screen.Main:
-                    if (it == "Continuar") { Ui("ui_confirmar", 0.7f); StartCoroutine(Leave(false)); }
+                    if (it == "Continuar" && ChapterMissing)
+                    {
+                        Ui("ui_cursor", 0.6f);
+                        _notice = ChapterLabel + " todavía no está hecho.";
+                        _noticeUntil = Time.unscaledTime + 4f;
+                    }
+                    else if (it == "Continuar") { Ui("ui_confirmar", 0.7f); StartCoroutine(Leave(false)); }
                     else if (it == "Nueva partida")
                     {
                         Ui("ui_confirmar", 0.7f);
@@ -479,12 +485,37 @@ namespace BrumaPx.Menu
             int ly = y + (_title != null ? _titleH + 6 : 16);
             // a short rule and the chapter
             for (int i = 0; i < 18; i++) _canvas.Set(x + 2 + i, ly + 5, Mark);
-            _font.Draw(_canvas, _def.chapterLabel, x + 26, ly, TextOff);
+            _font.Draw(_canvas, ChapterLabel, x + 26, ly, TextOff);
         }
+
+        // The chapter the player is in. A chapter without a menu of its own uses chapter one's picture, but says
+        // its own number.
+        string ChapterLabel
+        {
+            get
+            {
+                int ch = GameProgress.HasSave ? GameProgress.CurrentChapter : _def.chapter;
+                return ch == _def.chapter ? _def.chapterLabel : "Capítulo " + BrumaPx.World.ChapterEnd.Roman(ch);
+            }
+        }
+
+        // The saved game is in a chapter that is not made yet (chapter one was finished).
+        bool ChapterMissing
+        {
+            get { return GameProgress.HasSave && GameProgress.CurrentChapter != _def.chapter; }
+        }
+
+        string _notice = string.Empty;
+        float _noticeUntil;
 
         void DrawList()
         {
             int x = _def.listAt.x, y0 = ListY();
+            if (_screen == Screen.Main && Time.unscaledTime < _noticeUntil)
+            {
+                _font.Draw(_canvas, _notice, x - 8, y0 - 30, TextOn);
+                _font.Draw(_canvas, "Tu partida queda guardada.", x - 8, y0 - 18, TextOff);
+            }
             if (_screen == Screen.Confirm)
             {
                 _font.Draw(_canvas, "Ya hay una partida guardada.", x - 8, y0 - 30, TextOn);
