@@ -207,12 +207,15 @@ def apply(state, d=0):
     set_sword(state.get('sword', 'hand'))
     set_axe(state.get('axe', 'back'))
     set_shield(state.get('shield', 'back' if state.get('sword', 'hand') != 'hand' else 'hand'))
-    if 'cloak' in state:
+    if state.get('cloaksim'):
+        set_cloak((0, 0, 0))      # the simulated shape is measured on the cloak hanging straight from the torso
+    elif 'cloak' in state:
         set_cloak(state['cloak'])
     else:   # keep the cloak hanging when he leans: undo most of the spine's forward lean
         b = state.get('b', {})
         lean = sum(b.get(n, (0, 0, 0))[0] for n in ('waist', 'chest', 'upchest'))
         set_cloak((-0.8 * lean, 0, 0))
+    set_cloak_sim(state.get('cloaksim'))     # first: it puts the rest shape back when leaving a simulated pose
     set_cloak_wrap(state.get('cloakwrap'))
     bpy.context.view_layer.update()
     return D
@@ -360,6 +363,44 @@ def set_cloak_wrap(w):
     me.vertices.foreach_set('co', out)
     me.update()
     o['wrapped'] = True
+    o['simmed'] = False
+
+
+# ---- the cloak as cloth (2026-12-22) ------------------------------------------------------------------
+# hero_cloak_sim.py runs a cloth simulation over a clip (the rolls) and stores the cloak's and the scarf tail's
+# shape for each frame in art_src/heroe_blender/cloak_sim/<clip>.json, in the meshes' own coordinates. A pose with
+# 'cloaksim': (clip, frame) puts that shape on; any other pose puts the rest shape back.
+_CLOAK_SIM = {}
+
+
+def _sim_shapes(clip):
+    if clip not in _CLOAK_SIM:
+        p = os.path.join(SRC, "cloak_sim", clip + ".json")
+        _CLOAK_SIM[clip] = json.load(open(p))['shapes'] if os.path.exists(p) else None
+    return _CLOAK_SIM[clip]
+
+
+def set_cloak_sim(key):
+    for n in CLOAK_PARTS:
+        o = bpy.data.objects[n]
+        me = o.data
+        rk = 'rest_co' if n == 'Cloak' else 'rest_co_sim'
+        if rk not in o:
+            o[rk] = [c for v in me.vertices for c in v.co]
+        shape = None
+        if key:
+            sh = _sim_shapes(key[0])
+            if sh and n in sh and key[1] < len(sh[n]):
+                shape = sh[n][key[1]]
+        if shape is not None:
+            me.vertices.foreach_set('co', shape)
+            me.update()
+            o['simmed'] = True
+            o['wrapped'] = False
+        elif o.get('simmed'):
+            me.vertices.foreach_set('co', list(o[rk]))
+            me.update()
+            o['simmed'] = False
 
 
 def hold_rest():

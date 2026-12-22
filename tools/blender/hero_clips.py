@@ -415,7 +415,15 @@ def build():
     if bpy_has_shield():
         CLIPS.update(build_shield_clips())
     mark(CLIPS)
+    # the rolls: the cloak and the scarf tail are cloth (hero_cloak_sim.py), not one piece swung about the neck
+    for name in ROLL_CLOTH:
+        for i, s in enumerate(CLIPS.get(name, [])):
+            s.pop('cloak', None)
+            s['cloaksim'] = (name, i)
     return CLIPS
+
+
+ROLL_CLOTH = ['roll', 'roll_s', 'roll_h']
 
 
 # ==== war axe (session 5, 2026-12-13) ================================================================

@@ -391,28 +391,6 @@
    ]
   },
   {
-   "name": "roll",
-   "frames": 10,
-   "w": 78,
-   "h": 79,
-   "feetX": 39,
-   "feetY": 26,
-   "layers": [
-    "base",
-    "espada",
-    "vaina",
-    "escudo",
-    "capucha_cuero",
-    "cofia_malla",
-    "jubon_cuero",
-    "cota_malla",
-    "mangas_cuero",
-    "mangas_malla",
-    "polainas_cuero",
-    "grebas_malla"
-   ]
-  },
-  {
    "name": "hurt",
    "frames": 3,
    "w": 56,
@@ -507,28 +485,6 @@
    "h": 57,
    "feetX": 28,
    "feetY": 6,
-   "layers": [
-    "base",
-    "vaina",
-    "hacha_espalda",
-    "escudo_espalda",
-    "capucha_cuero",
-    "cofia_malla",
-    "jubon_cuero",
-    "cota_malla",
-    "mangas_cuero",
-    "mangas_malla",
-    "polainas_cuero",
-    "grebas_malla"
-   ]
-  },
-  {
-   "name": "roll_s",
-   "frames": 10,
-   "w": 78,
-   "h": 80,
-   "feetX": 39,
-   "feetY": 26,
    "layers": [
     "base",
     "vaina",
@@ -850,27 +806,6 @@
    "h": 53,
    "feetX": 27,
    "feetY": 6,
-   "layers": [
-    "base",
-    "hacha",
-    "hacha_espalda",
-    "capucha_cuero",
-    "cofia_malla",
-    "jubon_cuero",
-    "cota_malla",
-    "mangas_cuero",
-    "mangas_malla",
-    "polainas_cuero",
-    "grebas_malla"
-   ]
-  },
-  {
-   "name": "roll_h",
-   "frames": 10,
-   "w": 78,
-   "h": 77,
-   "feetX": 39,
-   "feetY": 26,
    "layers": [
     "base",
     "hacha",
@@ -1241,6 +1176,74 @@
    ],
    "hitFrom": 2,
    "hitTo": 5
+  },
+  {
+   "name": "roll",
+   "frames": 10,
+   "w": 74,
+   "h": 71,
+   "feetX": 37,
+   "feetY": 17,
+   "layers": [
+    "base",
+    "espada",
+    "vaina",
+    "hacha_espalda",
+    "escudo",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
+   ]
+  },
+  {
+   "name": "roll_s",
+   "frames": 10,
+   "w": 68,
+   "h": 71,
+   "feetX": 34,
+   "feetY": 17,
+   "layers": [
+    "base",
+    "vaina",
+    "hacha_espalda",
+    "escudo_espalda",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
+   ]
+  },
+  {
+   "name": "roll_h",
+   "frames": 10,
+   "w": 68,
+   "h": 68,
+   "feetX": 34,
+   "feetY": 17,
+   "layers": [
+    "base",
+    "vaina",
+    "hacha",
+    "hacha_espalda",
+    "escudo_espalda",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
+   ]
   }
  ]
 }
