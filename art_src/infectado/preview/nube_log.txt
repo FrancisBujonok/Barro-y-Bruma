@@ -1,0 +1,15 @@
+0 Idle polvo=0 nube=0
+HIT
+1 Dead polvo=0 nube=1
+2 Dead polvo=1 nube=1
+3 Dead polvo=1 nube=1
+4 Dead polvo=1 nube=1
+5 Dead polvo=1 nube=1
+6 Dead polvo=1 nube=1
+7 Dead polvo=1 nube=1
+8 Dead polvo=0 nube=1
+9 Dead polvo=0 nube=1
+10 Dead polvo=0 nube=1
+11 Dead polvo=0 nube=1
+12 Dead polvo=0 nube=1
+13 Dead polvo=0 nube=1

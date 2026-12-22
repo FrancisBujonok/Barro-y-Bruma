@@ -210,7 +210,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0fdac4354adda57478df73af13be0dc0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Combat.EnemyTraits
-  cloudMaterial: {fileID: 2100000, guid: 7e4777714b3d5ff4e97d1127ec875f46, type: 2}
+  cloudMaterial: {fileID: 2100000, guid: 977ed4cc1b9b05242bedb464e0b77034, type: 2}
   npcId: 
 --- !u!1 &2832887657722866352
 GameObject:

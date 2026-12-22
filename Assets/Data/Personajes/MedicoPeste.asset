@@ -17,24 +17,20 @@ MonoBehaviour:
   columns: 8
   rows: 16
   feet: {x: 64, y: 36}
-  layers:
-  - id: cuerpo
-    sheet: {fileID: 2800000, guid: a3b3f5399f2dfc145b3e3025c14b5769, type: 3}
-    order: 10
-  baseLayers:
-  - cuerpo
+  layers: []
+  baseLayers: []
   hiddenUnderHeadgear: []
   zoneMap: {fileID: 0}
   zoneIds: []
   clips:
   - name: idle
-    frames: 1
+    frames: 6
     directions: 8
     fps: 5
     loop: 1
-    sheet: {fileID: 0}
-    size: {x: 0, y: 0}
-    feet: {x: 0, y: 0}
+    sheet: {fileID: 2800000, guid: 41eec1fbe2ec17440a13357499383c30, type: 3}
+    size: {x: 34, y: 57}
+    feet: {x: 17, y: 7}
     zoneSheet: {fileID: 0}
     reverse: 0
     reverseOf: 
@@ -45,9 +41,35 @@ MonoBehaviour:
     directions: 8
     fps: 9
     loop: 1
-    sheet: {fileID: 0}
-    size: {x: 0, y: 0}
-    feet: {x: 0, y: 0}
+    sheet: {fileID: 2800000, guid: 233146a4e10cd6b4c889262ea4da618f, type: 3}
+    size: {x: 42, y: 59}
+    feet: {x: 21, y: 9}
+    zoneSheet: {fileID: 0}
+    reverse: 0
+    reverseOf: 
+    hitFrom: 0
+    hitTo: 0
+  - name: examinar
+    frames: 8
+    directions: 8
+    fps: 5
+    loop: 0
+    sheet: {fileID: 2800000, guid: f985feddf80409f4ea48745d363f0e37, type: 3}
+    size: {x: 34, y: 57}
+    feet: {x: 17, y: 7}
+    zoneSheet: {fileID: 0}
+    reverse: 0
+    reverseOf: 
+    hitFrom: 0
+    hitTo: 0
+  - name: saludo
+    frames: 6
+    directions: 8
+    fps: 7
+    loop: 0
+    sheet: {fileID: 2800000, guid: 07aa6f4a1fb8c6c40aa4c5ae30bfca6d, type: 3}
+    size: {x: 36, y: 58}
+    feet: {x: 18, y: 7}
     zoneSheet: {fileID: 0}
     reverse: 0
     reverseOf: 

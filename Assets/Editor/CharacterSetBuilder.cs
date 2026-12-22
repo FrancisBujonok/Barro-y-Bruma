@@ -165,8 +165,20 @@ namespace BrumaPx.EditorTools
                 EditorUtility.SetDirty(config);
             }
 
-            var medico = GridSet("Assets/Characters/MedicoPeste", DataFolder + "/MedicoPeste.asset", log);
-            if (medico != null) Actor("MedicoPeste", medico, mat, shadow);
+            // plague doctor: one sheet per clip since 2026-12-22 (idle, walk, examinar, saludo); the old grid as fallback
+            var medico = System.IO.File.Exists("Assets/Characters/MedicoPeste/_meta.json")
+                ? ClipSheetSet("Assets/Characters/MedicoPeste", DataFolder + "/MedicoPeste.asset", log)
+                : GridSet("Assets/Characters/MedicoPeste", DataFolder + "/MedicoPeste.asset", log);
+            if (medico != null)
+            {
+                var a = Actor("MedicoPeste", medico, mat, shadow);
+                a.greetClip = "saludo";
+                a.greetRange = 4.5f;
+                a.greetLoopFrom = -2;
+                a.ambientClip = "examinar";
+                a.ambientEvery = new Vector2(9f, 18f);
+                a.ambientRange = 14f;
+            }
 
             var sapo = ClipSheetSet("Assets/Characters/ReySapo", DataFolder + "/ReySapo.asset", log);
             if (sapo != null) Actor("ReySapo", sapo, mat, shadow);
@@ -295,6 +307,7 @@ namespace BrumaPx.EditorTools
                 case "alto": fps = 8f; loop = false; break;
                 case "saludo": fps = 7f; loop = false; break;
                 case "tos": fps = 8f; loop = false; break;
+                case "examinar": fps = 5f; loop = false; break;
                 case "attack": fps = 10f; loop = false; break;
             }
         }
@@ -424,6 +437,7 @@ namespace BrumaPx.EditorTools
             a.set = set;
             a.material = mat;
             a.shadowMaterial = shadow;
+            a.dustMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Diorama/PP_Puff.mat");
             EditorUtility.SetDirty(a);
             return a;
         }

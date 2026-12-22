@@ -54,6 +54,10 @@ namespace BrumaPx.Characters
         public Vector2 obstacleOffset;
         public Vector2 obstacleHalf;
 
+        [Header("Details")]
+        [Tooltip("PPPuff material for the mud puffs (the Rey Sapo's landing, a body hitting the ground). None = no dust.")]
+        public Material dustMaterial;
+
         public static ActorSpriteConfig Load(string id) { return Resources.Load<ActorSpriteConfig>(Folder + id); }
     }
 }

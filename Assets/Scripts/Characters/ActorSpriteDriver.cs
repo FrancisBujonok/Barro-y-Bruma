@@ -28,6 +28,7 @@ namespace BrumaPx.Characters
         EnemyTraits _traits;
         ReySapoBoss _boss;
         Health _health;
+        ActorFlair _flair;
         float _speedNow;
         bool _wasHidden;
         Transform _hero;
@@ -92,6 +93,7 @@ namespace BrumaPx.Characters
         void SetUpExtras()
         {
             ScheduleAmbient();
+            _flair = ActorFlair.Attach(gameObject, _sprite.transform, mode, config.dustMaterial);
             if (config.lamp)
             {
                 var go = new GameObject("Farol");
@@ -191,8 +193,17 @@ namespace BrumaPx.Characters
                 Vector3 d = _hero.position - transform.position;
                 d.y = 0f;
                 dist = d.magnitude;
-                if (config.faceHero && dist < config.lookAtHeroRange && d.sqrMagnitude > 0.01f)
+                // during its own clip (the doctor's sample) it turns to the hero from further away,
+                // so the action is shown instead of its back
+                float lookRange = _ambientPlaying ? Mathf.Max(config.lookAtHeroRange, config.ambientRange) : config.lookAtHeroRange;
+                if (config.faceHero && dist < lookRange && d.sqrMagnitude > 0.01f)
                     yaw = Mathf.Round(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg / 45f) * 45f;
+            }
+            // with the hero away, it looks around now and then (only NPCs that can turn)
+            if (_flair != null && config.faceHero)
+            {
+                _flair.TickGlance(dist < config.lookAtHeroRange, _greeting || _ambientPlaying || _moving);
+                yaw += _flair.GlanceYaw;
             }
             Face(yaw);
 

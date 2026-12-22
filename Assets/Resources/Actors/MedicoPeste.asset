@@ -21,13 +21,13 @@ MonoBehaviour:
   lookAtHeroRange: 7
   faceHero: 1
   fixedYaw: 180
-  greetClip: 
-  greetRange: 5
+  greetClip: saludo
+  greetRange: 4.5
   greetMin: 0
-  greetLoopFrom: -1
-  ambientClip: 
-  ambientEvery: {x: 18, y: 35}
-  ambientRange: 12
+  greetLoopFrom: -2
+  ambientClip: examinar
+  ambientEvery: {x: 9, y: 18}
+  ambientRange: 14
   lamp: 0
   lampOffset: {x: 0, y: 1.4, z: 0}
   lampRadius: 4
@@ -35,3 +35,4 @@ MonoBehaviour:
   lampIntensity: 0.9
   obstacleOffset: {x: 0, y: 0}
   obstacleHalf: {x: 0, y: 0}
+  dustMaterial: {fileID: 2100000, guid: 17b3c06cb37dc2c458d0760ca34d96a6, type: 2}

@@ -35,3 +35,4 @@ MonoBehaviour:
   lampIntensity: 0.8
   obstacleOffset: {x: 0, y: 0}
   obstacleHalf: {x: 0, y: 0}
+  dustMaterial: {fileID: 2100000, guid: 17b3c06cb37dc2c458d0760ca34d96a6, type: 2}

@@ -1,25 +1,41 @@
 {
- "cell": 128,
- "cols": 8,
- "rows": 16,
  "views": 8,
- "anims": [
+ "clips": [
   {
    "name": "idle",
-   "frames": 1,
-   "dirs": 8
+   "frames": 6,
+   "dirs": 8,
+   "w": 34,
+   "h": 57,
+   "feetX": 17,
+   "feetY": 7
   },
   {
    "name": "walk",
    "frames": 8,
-   "dirs": 8
-  }
- ],
- "layers": [
+   "dirs": 8,
+   "w": 42,
+   "h": 59,
+   "feetX": 21,
+   "feetY": 9
+  },
   {
-   "id": "cuerpo",
-   "z": 10
+   "name": "examinar",
+   "frames": 8,
+   "dirs": 8,
+   "w": 34,
+   "h": 57,
+   "feetX": 17,
+   "feetY": 7
+  },
+  {
+   "name": "saludo",
+   "frames": 6,
+   "dirs": 8,
+   "w": 36,
+   "h": 58,
+   "feetX": 18,
+   "feetY": 7
   }
- ],
- "zones": []
+ ]
 }
