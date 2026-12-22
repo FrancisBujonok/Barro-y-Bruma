@@ -30,6 +30,7 @@ MonoBehaviour:
   ambientRange: 12
   lamp: 1
   lampOffset: {x: 0, y: 1.55, z: -0.1}
+  lampFollowsFacing: 0
   lampRadius: 1.6
   lampColor: {r: 0.62, g: 0.45, b: 0.95, a: 1}
   lampIntensity: 0.45

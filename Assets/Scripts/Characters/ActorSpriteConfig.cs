@@ -46,6 +46,9 @@ namespace BrumaPx.Characters
         [Tooltip("A warm lamp carried by the NPC (the healer's lantern).")]
         public bool lamp;
         public Vector3 lampOffset = new Vector3(0f, 1.4f, 0f);
+        [Tooltip("On: lampOffset is (right, up, forward) of the figure as the sprite shows it, so the light sits on the "
+                 + "lantern whatever way it faces (the healer's lantern hangs from her staff on her right).")]
+        public bool lampFollowsFacing;
         public float lampRadius = 4f;
         public Color lampColor = new Color(1f, 0.62f, 0.3f, 1f);
         [Range(0f, 2f)] public float lampIntensity = 0.9f;

@@ -19,6 +19,7 @@ Shader "BrumaPx/Diorama/PPSprite"
         _LightHeight ("Height where lamp light is read", Float) = 0.9
         _BrumaReach ("Share of a zone the Bruma covers at 100", Range(0.2, 1)) = 0.95
         _Flash ("Hit flash (1 = bone white)", Range(0, 1)) = 0
+        _MoonRim ("Moonlight rim at night (0 = off)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -46,6 +47,7 @@ Shader "BrumaPx/Diorama/PPSprite"
             float _LightHeight;
             float _BrumaReach;
             float _Flash;    // set per sprite by DioramaSprite.Flash() when it takes a blow
+            float _MoonRim;
             float4 _Grid;    // x columns, y rows, z cell width in texels, w cell height (0 = square)
             float4 _Feet;    // xy: feet inside the cell, texels from the left and from the bottom
             float4 _Frame;   // x column, y row (row 0 is the top row of the sheet)
@@ -161,6 +163,23 @@ Shader "BrumaPx/Diorama/PPSprite"
                 }
 
                 col = PP_Atmos(col, i.feetWS + float3(0.0, _LightHeight, 0.0), lat);
+
+                // Moonlight rim (2026-12-22): at night a dark figure sinks into the dark ground. The pixels of the
+                // body on its upper and left edge (where the moon comes from, like the HUD and the title) take a cool
+                // grey-blue, so the silhouette still reads. Nothing by day; it grows as the tone of the hour darkens.
+                if (_MoonRim > 0.0 && c.a >= 0.5)
+                {
+                    float tone = dot(_PP_Tone.rgb, float3(0.3, 0.59, 0.11));
+                    float night = saturate((0.8 - tone) / 0.45) * _MoonRim;
+                    bool rim = Alpha(p + int2(0, 1), org, cell) < 0.5 || Alpha(p + int2(-1, 0), org, cell) < 0.5;
+                    if (night > 0.05 && rim)
+                    {
+                        float3 moon = PP_Hex(0x4F5A5C);
+                        float3 lifted = max(col, moon);
+                        // stepped, not a fade: half the rim at dusk (dithered), all of it at full night
+                        col = PP_Bayer(lat) < night * 1.4 ? lifted : col;
+                    }
+                }
                 // hit flash: the body turns bone white (its darker parts a pale grey, so it keeps its shape);
                 // after the fog and the night, so it reads at any hour. The outline stays dark.
                 if (_Flash > 0.5 && c.a >= 0.5)

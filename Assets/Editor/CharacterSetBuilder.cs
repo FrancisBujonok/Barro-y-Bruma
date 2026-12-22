@@ -206,7 +206,11 @@ namespace BrumaPx.EditorTools
                 a.greetClip = "ofrecer";
                 a.greetRange = 3.5f;
                 a.lamp = true;
-                a.lampOffset = new Vector3(0f, 1.45f, 0f);
+                // the lantern on the crook of her staff: curandera_pose.py puts it 0.38 m to her right, 0.26 m
+                // ahead and 1.24 m up in Blender, where sprites are drawn at 28 px a metre against the 20 of the
+                // world, so in world units it is 1.4 times that
+                a.lampOffset = new Vector3(0.53f, 1.74f, 0.36f);
+                a.lampFollowsFacing = true;
                 a.lampRadius = 4.5f;
                 a.lampIntensity = 0.9f;
             }

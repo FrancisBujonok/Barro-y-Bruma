@@ -29,6 +29,8 @@ namespace BrumaPx.Characters
         ReySapoBoss _boss;
         Health _health;
         ActorFlair _flair;
+        Transform _lamp;
+        float _faceYaw;
         float _speedNow;
         bool _wasHidden;
         Transform _hero;
@@ -99,7 +101,12 @@ namespace BrumaPx.Characters
                 var go = new GameObject("Farol");
                 go.transform.SetParent(transform, false);
                 var l = go.AddComponent<PixelLight>();
-                l.offset = config.lampOffset;
+                l.offset = config.lampFollowsFacing ? Vector3.zero : config.lampOffset;
+                if (config.lampFollowsFacing)
+                {
+                    _lamp = go.transform;
+                    go.AddComponent<LanternGlow>();          // the glass glows at night
+                }
                 l.radius = config.lampRadius;
                 l.color = config.lampColor;
                 l.intensity = config.lampIntensity;
@@ -182,6 +189,20 @@ namespace BrumaPx.Characters
         void Face(float yaw)
         {
             _sprite.direction = CharacterLayerSet.ViewFor(yaw - CameraYaw(), _sprite.set.views);
+            _faceYaw = yaw;
+            if (_lamp != null) PlaceLamp();
+        }
+
+        // The lantern light follows the view the sprite shows (the facing snapped to its 8 views), with a small
+        // sway while walking, so the pool sits where the lantern is drawn.
+        void PlaceLamp()
+        {
+            float cam = CameraYaw();
+            float step = 360f / Mathf.Max(1, _sprite.set.views);
+            float shown = cam + Mathf.Round((_faceYaw - cam) / step) * step;
+            Vector3 o = config.lampOffset;
+            if (_moving) o.x += Mathf.Sin(Time.time * 6f) * 0.03f;
+            _lamp.position = transform.position + Quaternion.Euler(0f, shown, 0f) * o;
         }
 
         void Npc()
