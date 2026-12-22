@@ -50,13 +50,13 @@ MonoBehaviour:
     hitFrom: 0
     hitTo: 0
   - name: attack
-    frames: 8
+    frames: 12
     directions: 8
     fps: 10
     loop: 0
     sheet: {fileID: 2800000, guid: 01306edda1fe8e54c949bbab74cc27a7, type: 3}
-    size: {x: 56, y: 53}
-    feet: {x: 28, y: 4}
+    size: {x: 56, y: 61}
+    feet: {x: 28, y: 12}
     zoneSheet: {fileID: 0}
     reverse: 0
     reverseOf: 

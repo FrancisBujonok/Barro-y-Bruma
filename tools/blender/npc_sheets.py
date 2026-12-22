@@ -57,6 +57,15 @@ def sheets(g, unity_dir, clips=None, views=8):
         g['px_save'](sheet, os.path.join(unity_dir, name + ".png"))
         meta["clips"].append({"name": name, "frames": n, "dirs": views, "w": w, "h": h,
                               "feetX": int(FEET[0] - x0), "feetY": int(FEET[1] - (CELL - y1))})
+    # clips that were not rendered this time stay in the meta (their sheets are untouched)
+    old_path = os.path.join(unity_dir, "_meta.json")
+    if clips and os.path.exists(old_path):
+        try:
+            old = json.load(open(old_path))
+            done = {c["name"] for c in meta["clips"]}
+            meta["clips"] = [c for c in old.get("clips", []) if c["name"] not in done] + meta["clips"]
+        except Exception:
+            pass
     with open(os.path.join(unity_dir, "_meta.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
     return meta

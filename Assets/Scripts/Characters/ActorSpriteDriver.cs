@@ -318,7 +318,8 @@ namespace BrumaPx.Characters
             if (attacking)
             {
                 if (!_wasAttacking) _attackStart = Time.time;
-                _sprite.Hold("attack", BiteFrame(Time.time - _attackStart, _brain.AttackStartupNow, _brain.profile.AttackActive, _brain.AttackRecoveryNow));
+                _sprite.Hold("attack", BiteFrame(Time.time - _attackStart, _brain.AttackStartupNow, _brain.profile.AttackActive,
+                    _brain.AttackRecoveryNow, _sprite.FramesOf("attack")));
             }
             else if (_moving)
                 _sprite.Play("walk", Mathf.Clamp(_speedNow / Mathf.Max(0.1f, config.walkSpeedRef), 0.6f, 2.2f), false);
@@ -327,8 +328,9 @@ namespace BrumaPx.Characters
         }
 
         // 8 frames: 0 rest, 1-3 rears up during the startup (3 held), 4-5 the lunge and the snap while the hit is
-        // active, 6-7 back during the recovery.
-        static int BiteFrame(float t, float startup, float active, float recovery)
+        // active, 6-7 back during the recovery. A longer clip (the crossbowman's 12, with the reload) spreads its
+        // frames from 6 on evenly over the recovery.
+        static int BiteFrame(float t, float startup, float active, float recovery, int frames = 8)
         {
             float s = Mathf.Max(0.01f, startup), a = Mathf.Max(0.01f, active), r = Mathf.Max(0.01f, recovery);
             if (t < s)
@@ -337,7 +339,8 @@ namespace BrumaPx.Characters
                 return k < 0.2f ? 1 : (k < 0.45f ? 2 : 3);
             }
             if (t < s + a) return (t - s) / a < 0.5f ? 4 : 5;
-            return (t - s - a) / r < 0.5f ? 6 : 7;
+            int rest = Mathf.Max(2, frames - 6);
+            return 6 + Mathf.Min(rest - 1, (int)((t - s - a) / r * rest));
         }
     }
 }

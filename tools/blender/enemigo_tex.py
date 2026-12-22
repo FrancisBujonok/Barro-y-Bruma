@@ -3,6 +3,7 @@
 #   skin     mottled pallor and, on the infected, patches of Bruma (violet) that eat the shadows
 #   cloth    grime blotches and stains, mud up the shins
 #   leather  scuffs and mud
+#   fur      (the hound) mottled coat with darker streaks; mud only on the paws (upgrade(mud_h=0.06))
 # Every layer stays inside the 24-colour palette and the constant 4-tone ramps. Blotches use the Generated
 # coordinates (the mesh before the armature bends it), so they stick to the cloth while it walks; the mud uses
 # the world height, so it is always where the ground is.
@@ -20,6 +21,7 @@ SKIN = ('piel', 'carne', 'cara', 'brazo')
 CLOTH = ('camisa', 'calza', 'falda', 'delantal', 'mandil', 'tunica', 'túnica', 'tabardo', 'capa', 'manto', 'panuelo',
          'pañuelo', 'sobreveste', 'gambeson', 'capucha', 'ropa', 'pantalon', 'chaleco', 'trapo', 'harapo', 'jubon', 'abrigo', 'camison')
 LEATHER = ('cuero', 'bota', 'zapato', 'calzado', 'correa')
+FUR = ('pelaje', 'pelo')          # the hound
 
 
 def lin(h):
@@ -106,6 +108,8 @@ def _chain(mat):
 
 def kind_of(name):
     n = name.lower()
+    if any(k in n for k in FUR):
+        return 'fur'
     if any(k in n for k in SKIN):
         return 'skin'
     if any(k in n for k in LEATHER):
@@ -115,7 +119,7 @@ def kind_of(name):
     return None
 
 
-def build(mat, kind, infected):
+def build(mat, kind, infected, mud_h=None):
     ch = _chain(mat)
     if ch is None:
         return False
@@ -138,12 +142,19 @@ def build(mat, kind, infected):
     z = sep.outputs['Z']
 
     L = bw.outputs[0]
-    mott = {'skin': (5.0, 0.22), 'cloth': (4.0, 0.3), 'leather': (5.0, 0.25)}[kind]
+    mott = {'skin': (5.0, 0.22), 'cloth': (4.0, 0.3), 'leather': (5.0, 0.25), 'fur': (7.0, 0.3)}[kind]
     n = g.noise(gen, mott[0], 3.0)
     L = g.math('MULTIPLY_ADD', n, mott[1], L)
     L = g.math('ADD', L, -0.5 * mott[1])
     col = g.ramp(keys, L)
 
+    if kind == 'fur':
+        # darker streaks along the coat (stretched noise), the lit tones one step down
+        st_ = g.node('ShaderNodeMapping')
+        st_.inputs['Scale'].default_value = (1.0, 0.35, 1.0)
+        g.link(gen, st_.inputs['Vector'])
+        streak = g.math('GREATER_THAN', g.noise(st_.outputs[0], 9.0, 2.0), 0.6)
+        col = g.mix(streak, col, g.ramp(darker(keys), L))
     if kind == 'cloth':
         stains = g.math('GREATER_THAN', g.noise(gen, 3.0, 2.0), 0.64)
         col = g.mix(stains, col, g.ramp(darker(keys), L))
@@ -156,6 +167,8 @@ def build(mat, kind, infected):
         col = g.mix(both, col, g.ramp(BRUMA, L))
     # mud up the legs: below 0.32 m (0.45 for boots), the edge broken by noise
     h = 0.45 if kind == 'leather' else 0.36
+    if mud_h is not None:
+        h = mud_h
     mn = g.noise(gen, 6.0, 2.0)
     zz = g.math('MULTIPLY_ADD', mn, 0.18, z)
     mud = g.math('LESS_THAN', zz, h + 0.09)
@@ -167,7 +180,7 @@ def build(mat, kind, infected):
     return True
 
 
-def upgrade(infected=False, only=None):
+def upgrade(infected=False, only=None, mud_h=None):
     done = []
     for m in bpy.data.materials:
         if m.users == 0 or not m.use_nodes:
@@ -175,7 +188,7 @@ def upgrade(infected=False, only=None):
         if only and m.name not in only:
             continue
         k = kind_of(m.name)
-        if k and build(m, k, infected):
+        if k and build(m, k, infected, mud_h):
             done.append((m.name, k))
     return done
 

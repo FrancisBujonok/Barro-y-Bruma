@@ -8,7 +8,7 @@ namespace BrumaPx.Audio
     /// The sounds of one enemy. AudioManager adds it to every EnemyBrain; it only watches the brain's state and the
     /// Health, so no enemy script calls it.
     /// - Alert when it starts chasing; a wind-up sound when it starts an attack and the blow (claw, bite, axe, bolt)
-    ///   at the end of the wind-up; hurt; death. The impact of the hero's sword is HeroAudio's.
+    ///   at the end of the wind-up (the crossbowman then cranks his bow back during the recovery); hurt; death. The impact of the hero's sword is HeroAudio's.
     /// - Now and then a voice (groan, growl, whisper) while the hero is near, so he can tell where they are.
     /// - Footsteps by distance walked, on the surface under it (the hound pads, the toad king splats, the ambusher
     ///   of the mist makes no sound at all).
@@ -21,6 +21,8 @@ namespace BrumaPx.Audio
         sealed class Kit
         {
             public string voz, alerta, ataque, golpe, dano, muerte, paso;
+            public string recarga;          // after the blow, during the recovery (the crossbowman's ratchet)
+            public float recargaAt = 0.25f; // seconds after the blow
             public float stride = 0.9f, stepVol = 0.28f, stepPitch = 1f, voiceVol = 0.7f, height = 1f;
             public bool aura, snore, boss;
         }
@@ -37,7 +39,8 @@ namespace BrumaPx.Audio
                 dano = "en_sabueso_dano", muerte = "en_sabueso_muerte", paso = "en_patas", stride = 0.7f, stepVol = 0.35f, height = 0.5f } },
             { "Saqueador", new Kit { alerta = "en_desenvainar", golpe = "en_hacha", dano = "en_humano_dano", muerte = "en_humano_muerte",
                 paso = "surface" } },
-            { "Ballestero", new Kit { alerta = "en_desenvainar", ataque = "en_ballesta_tensar", golpe = "en_ballesta_disparo", dano = "en_humano_dano",
+            { "Ballestero", new Kit { alerta = "en_desenvainar", ataque = "en_ballesta_apuntar", golpe = "en_ballesta_disparo",
+                recarga = "en_ballesta_tensar", recargaAt = 0.3f, dano = "en_humano_dano",
                 muerte = "en_humano_muerte", paso = "surface" } },
             { "Emboscador", new Kit { voz = "en_emboscador_voz", alerta = "en_emboscador_alerta", ataque = "en_emboscador_ataque", golpe = "en_tajo",
                 dano = "en_emboscador_dano", muerte = "en_emboscador_muerte", voiceVol = 0.55f } },
@@ -60,6 +63,7 @@ namespace BrumaPx.Audio
         bool _wasDormant;
         float _voiceTimer, _hurtUntil, _alertUntil, _lastWake = -999f;
         float _attackClock = -1f;
+        float _reloadAt = -1f;
         float _walked;
         Vector3 _lastPos;
         AudioSource _aura, _snore;
@@ -166,8 +170,16 @@ namespace BrumaPx.Audio
                     {
                         _attackClock = -1f;
                         if (near) Say(_kit.golpe, 0.85f, 0.05f);
+                        if (!string.IsNullOrEmpty(_kit.recarga)) _reloadAt = Time.time + _kit.recargaAt;
                     }
                 }
+            }
+
+            // the reload after the shot (only if it is still standing)
+            if (_reloadAt > 0f && Time.time >= _reloadAt)
+            {
+                _reloadAt = -1f;
+                if (near && st != EnemyBrain.State.Dead) Say(_kit.recarga, 0.8f, 0.1f);
             }
 
             // a voice now and then while the hero is around (never while hidden or asleep)

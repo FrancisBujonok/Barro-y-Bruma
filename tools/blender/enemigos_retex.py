@@ -15,12 +15,14 @@ def _exec(path, ns):
     return ns
 
 
-def run(name, build_file, variants, infected, clips=None):
+def run(name, build_file, variants, infected, clips=None, mud_h=None, before=None):
     eb = _exec('enemigo_base.py', {})
     ns = eb['setup'](name, fresh=False)
     _exec(build_file, ns)
     tx = _exec('enemigo_tex.py', {})
-    done = tx['upgrade'](infected=infected)
+    if before:
+        before(ns)                      # build-file extras that must exist before the pass (the hound's face)
+    done = tx['upgrade'](infected=infected, mud_h=mud_h)
     st = {'queue': list(variants), 'g': None, 'jobs': [], 'k': 0, 'done': False, 'err': None, 'log': [str(done)],
           'current': None}
     bpy.app.driver_namespace['RETEX'] = st

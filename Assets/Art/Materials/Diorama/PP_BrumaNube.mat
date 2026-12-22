@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: PP_BrumaNube
-  m_Shader: {fileID: 4800000, guid: 223fdd40f7b68a543987afd6d97987bb, type: 3}
+  m_Shader: {fileID: 4800000, guid: 1061a5a1e7ea4c042bc7bd555feeae45, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -29,12 +29,18 @@ Material:
     - _CastShadow: 1
     - _Dither: 0
     - _Emissive: 0
+    - _Fade: 1
+    - _Glow: 0
     - _Grain: 0
     - _GrainScale: 3
     - _Levels: 4
     - _OutlineTexels: 1
+    - _Ring: 0
+    - _Seed: 0
     m_Colors:
     - _BaseColor: {r: 0.17254902, g: 0.15294118, b: 0.21960784, a: 1}
+    - _Color: {r: 0.17254902, g: 0.15294118, b: 0.21960784, a: 1}
+    - _Color2: {r: 0.35686275, g: 0.31764707, b: 0.4392157, a: 1}
     - _OutlineColor: {r: 0.079999976, g: 0.06999998, b: 0.059999965, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

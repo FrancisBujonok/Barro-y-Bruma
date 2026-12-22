@@ -266,8 +266,31 @@ def dog_clips():
 
 
 # Seen straight from the front or the back (views 0 and 4) a dog is only its chest or its rump: it read as a
-# column. Those two views are rendered turned a little (a sprite cheat), so the flank and the length show.
-CHEAT = {0: 38, 4: -38}
+# column. Until 2026-12-22 those views were rendered with the whole dog turned 38 degrees, which made them copies of
+# the diagonals next to them (and the back view looked like a dog standing up). Now they use a sprite cheat of
+# foreshortening: the dog is rendered 45 % shorter (scale on its length axis) and only slightly turned, the head
+# raised so the grey face sits on top of the silhouette, the legs a little apart so all four show; from the back
+# the tail goes up. Distinct from the diagonals and the face reads.
+# view: (turn in degrees, length scale, extra bone rotations added to every pose)
+_SPLAY = {'fl.L': (0, -7, 0), 'fl.R': (0, 7, 0), 'hl.L': (0, -6, 0), 'hl.R': (0, 6, 0)}
+BEND = {
+    0: (14, 0.55, dict(_SPLAY, **{'neck': (-30, 0, 0), 'head': (-12, 0, 0)})),
+    4: (-14, 0.55, dict(_SPLAY, **{'hl.L': (0, -11, 0), 'hl.R': (0, 11, 0), 'neck': (-20, 0, 0), 'head': (-6, 0, 0),
+                                   'tail': (40, 0, 30), 'tail2': (20, 0, 10)})),
+}
+
+
+def _bent(state, d):
+    b = BEND.get(d % 8)
+    if not b:
+        return state, 0, 1.0
+    s = dict(state)
+    bones = dict(state.get('b', {}))
+    for n, (x, y, z) in b[2].items():
+        ox, oy, oz = bones.get(n, (0, 0, 0))
+        bones[n] = (ox + x, oy + y, oz + z)
+    s['b'] = bones
+    return s, b[0], b[1]
 
 
 def tweak(g):
@@ -276,11 +299,41 @@ def tweak(g):
     g['apply_straight'] = base
 
     def apply(state, d=0):
-        D = base(state, d)
-        turn = CHEAT.get(d % 8, 0)
-        if turn:
+        st, turn, k = _bent(state, d)
+        D = base(st, d)
+        if turn or k != 1.0:
             rig = g['RIG']
-            rig.matrix_world = Matrix.Rotation(math.radians(turn), 4, 'Z') @ rig.matrix_world
+            rig.matrix_world = (Matrix.Rotation(math.radians(turn), 4, 'Z') @ rig.matrix_world
+                                @ Matrix.Diagonal((1.0, k, 1.0, 1.0)))
             bpy.context.view_layer.update()
         return D
     g['apply'] = apply
+
+
+# ---- face and chest (2026-12-22): so the front view has a face --------------------------------------------
+# An old hunting dog: grey muzzle and jaw, a pale blaze on the chest under the head, the milky eyes a little bigger
+# (at 40 px they were one pixel or nothing). Idempotent: removes its own objects before building them.
+def build_face():
+    pm = bpy.app.driver_namespace['pal_mat']
+    pm('S_Hocico', ['3f3e3b', '6e6c66', '9a968c', '9a968c'])
+    pm('S_PechoClaro', ['3d332b', '594a3c', '7a6650', '9c8a70'])
+    for n in ('S_Hocico', 'S_Pecho_Claro', 'S_Ojos'):
+        o = bpy.data.objects.get(n)
+        if o:
+            bpy.data.objects.remove(o, do_unlink=True)
+    V = Vector
+    bm = bmesh.new()
+    tube(bm, [V((0, -0.515, 0.795)), V((0, -0.575, 0.778)), V((0, -0.632, 0.757))], [0.046, 0.038, 0.029], 8)
+    to_bone(new_obj('S_Hocico', bm, 'S_Hocico', parent_rig=True), 'head')
+    jaw = bpy.data.objects.get('S_Mandibula')
+    if jaw:
+        jaw.data.materials.clear()
+        jaw.data.materials.append(bpy.data.materials['S_Hocico'])
+    bm = bmesh.new()
+    ellipsoid(bm, (0, -0.345, 0.6), (0.062, 0.035, 0.085), 10, 6)
+    to_bone(new_obj('S_Pecho_Claro', bm, 'S_PechoClaro', parent_rig=True), 'chest')
+    bm = bmesh.new()
+    for s in (-1, 1):
+        ellipsoid(bm, (s * 0.045, -0.505, 0.818), (0.017, 0.016, 0.014), 6, 5)
+    to_bone(new_obj('S_Ojos', bm, 'S_Ojo', parent_rig=True), 'head')
+    bpy.context.view_layer.update()

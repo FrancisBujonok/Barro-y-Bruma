@@ -40,6 +40,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: fe9b89c1089be564b89a3ba739bb7db7, type: 3}
   - key: en_aura_bruma
     clip: {fileID: 8300000, guid: e2a3bab8a8da9b343851714513536d59, type: 3}
+  - key: en_ballesta_apuntar_1
+    clip: {fileID: 8300000, guid: 303e832458334c9448c6d64aa1df7c1e, type: 3}
+  - key: en_ballesta_apuntar_2
+    clip: {fileID: 8300000, guid: d5ea08e3692b62347a7e4096bae383e0, type: 3}
   - key: en_ballesta_disparo_1
     clip: {fileID: 8300000, guid: c4f946ecb4d2d464fbf3180f4fbea4f0, type: 3}
   - key: en_ballesta_disparo_2

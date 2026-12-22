@@ -238,6 +238,101 @@ STYLE = STYLES[1]
 LOW_R, LOW_L = (-0.12, -0.24, 1.04), (0.08, -0.4, 1.08)
 
 
+# ---- reload (2026-12-22) -----------------------------------------------------------------------------------
+# The crossbowman's attack grows from 8 to 12 frames: 0 low, 1-3 aim (3 held), 4 the shot (the string goes slack,
+# the bolt is gone), 5 still aiming, then the reload over the recovery: 6 lowers the bow nose down, 7 and 8 stand
+# it on the ground in front of the right foot and turn the crank at the butt (cranequin: the ratchet sound
+# en_ballesta_tensar), 9 holds the bow in the left hand and takes a bolt from the bandolier, 10 lays it in the
+# groove, 11 low again. (Hauling the string by hand was tried first: from the side the forearms covered the bow.) Unity spreads frames 6-11 over the EnemyProfile recovery.
+# Q2_Cuerda (string drawn + bolt) is the loaded crossbow; the reload parts are separate objects shown by state.
+def build_reload_parts():
+    for n in ('Q2_CuerdaSuelta', 'Q2_CuerdaTensa', 'Q2_Virote'):
+        o = bpy.data.objects.get(n)
+        if o:
+            bpy.data.objects.remove(o, do_unlink=True)
+    xb = bpy.data.objects['Q2_Ballesta']
+    bm = bmesh.new()
+    tube(bm, [Vector((-0.267, 0.46, 0.012)), Vector((0, 0.462, 0.016)), Vector((0.267, 0.46, 0.012))], [0.004] * 3, 3,
+         cap_tip=False)
+    o = tag(new_obj('Q2_CuerdaSuelta', bm, 'Q_Pluma', parent_rig=True), 2)
+    o.parent = xb
+    o.matrix_basis = Matrix.Identity(4)
+    bm = bmesh.new()
+    tube(bm, [Vector((-0.28, 0.43, 0.012)), Vector((0, 0.22, 0.03)), Vector((0.28, 0.43, 0.012))], [0.004] * 3, 3,
+         cap_tip=False)
+    o = tag(new_obj('Q2_CuerdaTensa', bm, 'Q_Pluma', parent_rig=True), 2)
+    o.parent = xb
+    o.matrix_basis = Matrix.Identity(4)
+    bm = bmesh.new()
+    tube(bm, [Vector((0, -0.18, 0)), Vector((0, 0.18, 0))], [0.01, 0.008], 4)
+    tag(new_obj('Q2_Virote', bm, 'Q_Pluma', parent_rig=True), 2)
+    bpy.context.view_layer.update()
+
+
+def thicken_stock():
+    """The stock was 4 x 5 cm, about one game pixel: seen from the side it vanished in the pixelizer. Made 1.8 times
+    wider and taller (the first 8 vertices of the mesh are the stock box). Idempotent."""
+    me = bpy.data.objects['Q2_Ballesta'].data
+    if me.get('thick'):
+        return
+    for v in me.vertices[:8]:
+        v.co.x *= 1.8
+        v.co.z *= 1.8
+    me['thick'] = True
+    me.update()
+
+
+def _frame(origin, ydir, up=(0, -1, 0)):
+    y = Vector(ydir).normalized()
+    x = y.cross(Vector(up))
+    if x.length < 1e-4:
+        x = Vector((1, 0, 0))
+    x.normalize()
+    z = x.cross(y)
+    M = Matrix((x, y, z)).transposed().to_4x4()
+    M.translation = Vector(origin)
+    return M
+
+
+def reload_attack(g):
+    st, body = g['st'], g['body']
+    low = {'ikR': (-0.12, -0.25, 1.05), 'ikL': (0.08, -0.4, 1.08)}
+    aim = {'ikR': (-0.06, -0.42, 1.38), 'ikL': (0.06, -0.62, 1.36)}
+    kick = {'ikR': (-0.06, -0.38, 1.42), 'ikL': (0.06, -0.58, 1.42)}
+    crouch = {'kn.R': (-46, 0, -5), 'an.R': (40, 0, 0), 'kn.L': (-30, 0, 6), 'an.L': (44, 0, 0)}
+    half = {'kn.R': (-26, 0, -5), 'an.R': (32, 0, 0), 'kn.L': (-14, 0, 6), 'an.L': (18, 0, 0)}
+    # cranequin reload: the bow stands nose down on the ground in front of the right foot (the stirrup), the butt
+    # at hip height; the left hand steadies the stock, the right one turns the crank at the butt (two frames)
+    dn = Vector((0, -0.45, -0.89)).normalized()
+    nose = Vector((0.0, -0.78, 0.04))
+    B = nose - dn * 0.54                                           # the butt, about 0.52 m up
+    grip = B + dn * 0.1
+    f = [
+        st(body(), load='loaded', **low),
+        st(body(lean=-2), load='loaded', **low),
+        st(body(lean=-4, headx=6), load='loaded', **aim),
+        st(body(lean=-4, headx=8), load='loaded', **aim),
+        st(body(lean=-10, headx=2), load='loose', **kick),
+        st(body(lean=-6, headx=6), load='loose', **aim),
+        st(body(lean=14, headx=8, legs=half), pl=(0, 0.02, -0.05), load='loose',
+           ikR=(-0.08, -0.46, 0.78), ikL=(0.06, -0.38, 0.92), xb=((0.0, -0.36, 0.96), (0, -0.5, -0.87))),
+        st(body(lean=34, headx=14, legs=crouch), pl=(0, 0.02, -0.12), load='loose',
+           ikR=tuple(B + Vector((-0.13, 0.03, 0.09))), ikL=tuple(grip + Vector((0.07, 0.02, 0.0))),
+           xb=(tuple(B), tuple(dn))),
+        st(body(lean=36, headx=16, legs=crouch), pl=(0, 0.02, -0.13), load='cocked',
+           ikR=tuple(B + Vector((-0.13, -0.08, -0.03))), ikL=tuple(grip + Vector((0.07, 0.02, 0.0))),
+           xb=(tuple(B), tuple(dn))),
+        st(body(lean=4, headx=10), load='cocked', bolt='hand',
+           ikR=(0.02, -0.2, 1.2), ikL=(0.12, -0.36, 1.0), xb=((0.12, -0.33, 1.02), (0, -0.6, -0.8))),
+        st(body(lean=6, headx=12), load='loaded', ikR=(-0.06, -0.33, 1.07), ikL=(0.08, -0.4, 1.08)),
+        st(body(), load='loaded', **low),
+    ]
+    for i, s in enumerate(f):
+        s['phase'] = i / len(f)
+        s['clip'] = 'attack'
+    return f
+
+
 def tweak(g, variant):
     if variant != 2:
         return
@@ -245,16 +340,32 @@ def tweak(g, variant):
         for s in g['CLIPS'][name]:
             s['ikR'] = LOW_R
             s['ikL'] = LOW_L
+    if bpy.data.objects.get('Q2_Virote') is None:
+        build_reload_parts()
+    thicken_stock()
+    g['CLIPS']['attack'] = reload_attack(g)
     xb = bpy.data.objects['Q2_Ballesta']
+    parts = {k: bpy.data.objects[k] for k in ('Q2_Cuerda', 'Q2_CuerdaSuelta', 'Q2_CuerdaTensa', 'Q2_Virote')}
 
     def place(state, D):
+        load = state.get('load', 'loaded')
+        parts['Q2_Cuerda'].hide_render = load != 'loaded'
+        parts['Q2_CuerdaSuelta'].hide_render = load != 'loose'
+        parts['Q2_CuerdaTensa'].hide_render = load != 'cocked'
+        bolt = parts['Q2_Virote']
+        bolt.hide_render = state.get('bolt') != 'hand'
+        if state.get('bolt') == 'hand':
+            hR = g['tail'](D, 'ha.R')
+            bolt.matrix_basis = _frame(hR + Vector((0, -0.02, 0.02)), (0.2, -0.5, 0.85), (0, -1, 0))
         if state.get('clip') == 'death' and state.get('phase', 0) > 0.3:
-            M = Matrix.Translation((0.25, -0.75, 0.03)) @ Matrix.Rotation(math.radians(70), 4, 'Z')
-            xb.matrix_basis = M
+            xb.matrix_basis = Matrix.Translation((0.25, -0.75, 0.03)) @ Matrix.Rotation(math.radians(70), 4, 'Z')
             return
         if state.get('clip') == 'death':
-            M = Matrix.Translation((0.15, -0.45, 0.6)) @ Matrix.Rotation(math.radians(-50), 4, 'X')
-            xb.matrix_basis = M
+            xb.matrix_basis = Matrix.Translation((0.15, -0.45, 0.6)) @ Matrix.Rotation(math.radians(-50), 4, 'X')
+            return
+        if 'xb' in state:
+            o, yd = state['xb']
+            xb.matrix_basis = _frame(o, yd)
             return
         hR = (g['head'](D, 'ha.R') + g['tail'](D, 'ha.R')) * 0.5
         hL = (g['head'](D, 'ha.L') + g['tail'](D, 'ha.L')) * 0.5

@@ -14,9 +14,9 @@
    "name": "walk",
    "frames": 8,
    "dirs": 8,
-   "w": 40,
-   "h": 37,
-   "feetX": 20,
+   "w": 42,
+   "h": 36,
+   "feetX": 21,
    "feetY": 7
   },
   {
@@ -24,9 +24,9 @@
    "frames": 8,
    "dirs": 8,
    "w": 62,
-   "h": 47,
+   "h": 45,
    "feetX": 31,
-   "feetY": 9
+   "feetY": 8
   },
   {
    "name": "death",
