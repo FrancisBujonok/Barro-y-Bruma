@@ -2,9 +2,9 @@
 # Until now the roll swung the cloak as one stiff piece about the neck (set_cloak), so it turned like a board.
 # This simulates it as cloth: particles on the vertices of the cloak (405) and of the scarf tail (5), position
 # based dynamics, played over the roll as the game plays it.
-#   - The body goes through the clip's poses with the game's timing (HeroCombat: 3.4 m in 0.5 s, eased out with
+#   - The body goes through the clip's poses with the game's timing (HeroCombat: 3.6 m in 0.8 s, eased out with
 #     DodgeTimer's curve 1-(1-u)^1.6; the 10 frames take the RollTiming shares), interpolated in between, and it
-#     really travels those 3.4 m forward: the cloak trails behind because the body runs away from it.
+#     really travels those 3.6 m forward: the cloak trails behind because the body runs away from it.
 #   - The neck and shoulder band of the cloak (and the knot of the scarf) are pinned to the torso; under them a
 #     soft band blends into free cloth.
 #   - Gravity, air drag, stretch and bend constraints along the mesh, collision with capsules on the bones (sized
@@ -20,8 +20,8 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 SIM_DIR = os.path.join(SRC, "cloak_sim")
-DODGE_DIST, DODGE_TIME, DODGE_EASE = 3.4, 0.5, 0.6
-ROLL_TIMING = [0.7, 0.7, 0.6, 0.55, 0.55, 0.65, 1.25, 1.1, 1.0, 1.2]
+DODGE_DIST, DODGE_TIME, DODGE_EASE = 3.6, 0.8, 0.6   # keep in step with HeroCombatProfile
+ROLL_TIMING = [0.8, 0.85, 0.95, 1.0, 1.0, 0.9, 1.1, 1.0, 0.95, 1.05]   # HeroSpriteDriver.RollTiming
 HZ = 300                      # simulation steps per second
 ITERS = 12                    # constraint passes per step
 PREWARM = 0.45                # seconds standing in the first pose before the roll, so the cloth settles

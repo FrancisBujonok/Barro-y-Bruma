@@ -475,9 +475,10 @@ namespace BrumaPx.Characters
         }
 
         // Share of the dodge time each frame of the 10-frame roll gets (tools/blender/hero_clips.py roll()):
-        // load, dive, shoulder, two tucked turns, legs opening, squashed landing, skid, rise, settle. The dive and
-        // the turn go fast; the landing and getting up are held, which is what gives the roll its weight.
-        static readonly float[] RollTiming = { 0.7f, 0.7f, 0.6f, 0.55f, 0.55f, 0.65f, 1.25f, 1.1f, 1.0f, 1.2f };
+        // load, dive, shoulder, two tucked turns, legs opening, squashed landing, skid, rise, settle. Souls-like
+        // pacing: with the 0.8 s roll every frame of the turn stays on screen about 80 ms (about 12 fps), so the
+        // tumble reads; the landing and getting up are held a little longer, which gives the roll its weight.
+        static readonly float[] RollTiming = { 0.8f, 0.85f, 0.95f, 1.0f, 1.0f, 0.9f, 1.1f, 1.0f, 0.95f, 1.05f };
 
         /// <summary>Like Hold, but each frame lasts its own share of the action (weights, any scale).</summary>
         void HoldTimed(string clip, float progress, float[] weights)
