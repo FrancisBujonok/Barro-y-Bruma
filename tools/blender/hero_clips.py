@@ -445,10 +445,13 @@ AXE_READY = {'ikR': (-0.20, -0.25, 0.92), 'sw': (nrm((-0.30, -0.35, -0.88)), (-1
 AXE_BODY = {'b': {'waist': (4, 0, -6), 'chest': (2, 0, -4), 'neck': (-2, 0, 6)}}
 # Standing and walking (session 8): the head held out to his right at knee height, the haft across the body,
 # so from the front the head stands clear of the leg and the cloak instead of hiding by the shin. The other
-# clips still start and end on AXE_READY (it only shifts the head about 20 cm).
-AXE_IDLE_HAND = (-0.26, -0.20, 0.98)
-AXE_IDLE_HEAD = (-0.74, -0.27, -0.62)
-AXE_IDLE_EDGE = (-0.62, 0, 0.74)        # out and up, the flat of the blade to the front
+# clips still start and end on AXE_READY (it shifts the head about 30 cm).
+# 2026-12-23: the head goes further out to his side and up to hip height (was out and forward at knee height):
+# in the lower-right view (1) it hid behind the cloak by his foot; now it stands clear of the silhouette in
+# views 0, 1 and 7 too.
+AXE_IDLE_HAND = (-0.30, -0.14, 1.00)
+AXE_IDLE_HEAD = (-0.95, 0.05, -0.30)
+AXE_IDLE_EDGE = (-0.3, 0, 0.95)         # out and up, the flat of the blade to the front
 
 
 def idle_h(n=4):

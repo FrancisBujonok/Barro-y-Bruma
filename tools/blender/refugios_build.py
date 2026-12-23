@@ -62,6 +62,11 @@ def mats():
     pmat('flour', 'noise', ['9a968c', 'c4bfb2', 'e6e2d4'], scale=6.0)
     pmat('sign', 'noise', ['3d332b', '594a3c', '7a6650'], scale=3.0)
     pmat('paint', 'flat', ['b08a6a', 'd2ac88', 'd2ac88'])
+    pmat('stone_light', 'stone', ['3f3e3b', '6e6c66', '9a968c', '9a968c'], scale=1.5, grime=0.3)
+    pmat('moss', 'noise', ['1f2a1f', '2b3a2a', '3b4a33', '4f5c40'], scale=7.0, detail=4.0)
+    pmat('water', 'noise', ['2f3436', '4f5a5c', '4f5a5c', '7d8584'], scale=5.0)
+    pmat('foam', 'noise', ['7d8584', '9a968c', 'c4bfb2', 'e6e2d4'], scale=9.0)
+    pmat('reed_g', 'stripes', ['4e4b34', '6f6a45', '7a6650', '6f6a45'], scale=14.0, dir='X')
     pmat('ember', 'noise', ['b24a36', 'd2ac88', 'b24a36'], scale=8.0, glow=True)
     pmat('flame', 'flat', ['d2ac88', 'e6e2d4', 'd2ac88'], glow=True)
 
@@ -233,7 +238,7 @@ def gable(side, mat):
     prism('gable_' + side, [(-Y - 0.1, H - 0.02), (Y + 0.1, H - 0.02), (0.0, R)], 'x', x - t / 2, x + t / 2, mat, 'wall_%s_up' % side)
 
 
-def roof(mat, rows=6, holes=(), sag=0.0, over_y=0.55, over_x=0.45, thick=None, boards=True):
+def roof(mat, rows=6, holes=(), sag=0.0, over_y=0.55, over_x=0.45, thick=None, boards=True, trim=True, moss=6):
     """Two slopes of strips (shingle courses or bundles of thatch); `holes` = (side, row, third) left out."""
     X, Y, H, R = S['X'], S['Y'], S['H'], S['ridge']
     Yo, Xo = Y + over_y, X + over_x
@@ -270,7 +275,72 @@ def roof(mat, rows=6, holes=(), sag=0.0, over_y=0.55, over_x=0.45, thick=None, b
                 'char' if burnt else 'beam', 'roof', sides=5)
     ridge_mat = 'thatch' if mat in ('thatch', 'reed') else 'wood'
     cyl('ridge', (-Xo - 0.05, 0, z_r + th * 0.6), (Xo + 0.05, 0, z_r + th * 0.6), 0.1 if ridge_mat == 'wood' else 0.16, ridge_mat, 'roof', sides=7)
+    if trim:
+        roof_trim(mat, Xo, Yo, z_r, z_e, a, L, th, holes, sag, moss, rnd)
     return z_r, z_e
+
+
+def roof_trim(mat, Xo, Yo, z_r, z_e, a, L, th, holes, sag, moss, rnd):
+    """What makes a roof read from above (2026-12-23): verge boards on the gable edges, a fascia (or the thick
+    rolled edge of a thatch), caps along the ridge (or the crossed sticks that pin a thatch), clumps of moss and a
+    few slipped shingles or patches. The camera sees roofs more than anything else."""
+    soft = mat in ('thatch', 'reed')
+    for s in (-1, 1):
+        ny, nz = s * math.sin(a), math.cos(a)
+        yc, zc = s * Yo / 2, (z_r + z_e) / 2
+        for gx in (-Xo - 0.02, Xo + 0.02):
+            if soft:
+                continue
+            ob = box('verge_%d_%d' % (s, gx > 0), (-0.035, -L / 2 - 0.04, -0.12), (0.035, L / 2 + 0.02, 0.05), 'beam', 'roof', rot=(-s * a, 0, 0))
+            ob.location = (gx, yc + ny * th, zc + nz * th - sag * 0.3)
+        if soft:
+            # the eave of a thatch is a thick, rounded, uneven roll
+            for j in range(3):
+                x0, x1 = -Xo + j * 2 * Xo / 3, -Xo + (j + 1) * 2 * Xo / 3
+                cyl('eave_roll_%d_%d' % (s, j), (x0 - 0.02, s * (Yo + 0.02), z_e + th * 0.35 + rnd.uniform(-0.02, 0.02) - sag * (j == 1)),
+                    (x1 + 0.02, s * (Yo + 0.03), z_e + th * 0.35 + rnd.uniform(-0.02, 0.02) - sag * (j == 1)), th * 0.55, mat, 'roof', sides=7)
+            # liggers: long hazel rods along the slope near the ridge and the eave
+            for k, tt in enumerate((0.12, 0.85)):
+                cyl('ligger_%d_%d' % (s, k), (-Xo + 0.25, s * Yo * tt + ny * th * 0.6, z_r - (z_r - z_e) * tt + nz * th * 0.6),
+                    (Xo - 0.25, s * Yo * tt + ny * th * 0.6, z_r - (z_r - z_e) * tt + nz * th * 0.6), 0.025, 'wood', 'roof', sides=4)
+        else:
+            box('fascia_%d' % s, (-Xo, s * (Yo + 0.06) - 0.025, z_e - 0.12), (Xo, s * (Yo + 0.06) + 0.025, z_e + 0.04), 'beam', 'roof')
+    if soft:
+        # crossed sticks over the ridge roll
+        n = max(3, int(2 * Xo / 0.55))
+        for k in range(n):
+            x = -Xo + 0.3 + k * (2 * Xo - 0.6) / (n - 1)
+            for d in (-1, 1):
+                cyl('ridge_stick_%d_%d' % (k, d), (x - 0.13 * d, -0.42, z_r + th * 0.45), (x + 0.13 * d, 0.42, z_r + th * 0.45), 0.02, 'wood', 'roof', sides=4)
+    else:
+        n = int(2 * Xo / 0.4)
+        for k in range(n):
+            x = -Xo + 0.2 + k * (2 * Xo - 0.4) / max(n - 1, 1)
+            if any((ss, 0, jj) in holes for ss in (-1, 1) for jj in range(3) if (-Xo + jj * 2 * Xo / 3) <= x <= (-Xo + (jj + 1) * 2 * Xo / 3)):
+                continue
+            for d in (-1, 1):
+                boxc('cap_%d_%d' % (k, d), (x + rnd.uniform(-0.02, 0.02), d * 0.12, z_r + th + 0.05), (0.19, 0.14, 0.025), 'wood', 'roof',
+                     rot=(-d * (a - 0.15), 0, rnd.uniform(-0.05, 0.05)))
+    # moss clumps, mostly low on the slopes where the water runs
+    for k in range(moss if 'moss' in MATS else 0):
+        s = rnd.choice((-1, 1))
+        tt = rnd.uniform(0.35, 0.92)
+        x = rnd.uniform(-Xo + 0.4, Xo - 0.4)
+        if any((s, int(tt * 6), jj) in holes for jj in range(3)):
+            continue
+        ny, nz = s * math.sin(a), math.cos(a)
+        ob = blob('moss_%d' % k, 'roof', (x, s * Yo * tt + ny * (th + 0.01), z_r - (z_r - z_e) * tt + nz * (th + 0.01) - sag * 0.5),
+                  (rnd.uniform(0.25, 0.5), rnd.uniform(0.18, 0.35), 0.05), 900 + k, 'moss', n=14, under=0.2)
+        ob.rotation_euler = (-s * a, 0, rnd.uniform(0, 3.14))
+    if not soft:
+        # a patch of new boards nailed over a leak (loose light shingles read as holes from the camera)
+        s = 1
+        tt = 0.45
+        x = rnd.uniform(-Xo * 0.5, Xo * 0.5)
+        ny, nz = s * math.sin(a), math.cos(a)
+        for j in range(3):
+            boxc('patch_%d' % j, (x + (j - 1) * 0.2, s * Yo * tt + ny * (th + 0.02), z_r - (z_r - z_e) * tt + nz * (th + 0.02)), (0.09, 0.4, 0.015),
+                 'boards_f', 'roof', rot=(-s * a, 0, 0.04 * (j - 1)))
 
 
 def door_leaf(u0, u1, top, mat='boards_x', hang=0.0):
@@ -453,6 +523,269 @@ def pelt_rug(cx, cy, rot, mat='pelt'):
     _obj('pelt_rug_%d' % int(cx * 10), bm, mat, 'interior', loc=(cx, cy, FLOOR), rot=(0, 0, rot))
 
 
+
+# ------------------------------------------------------------------------------------------------ yard pieces (2026-12-23)
+# Outbuildings and yard clutter that give each refuge a silhouette of its own from the camera: porches, sheds,
+# fences, a well, a cart, an outhouse, stepping stones. Everything solid adds its obstacle to OBS.
+
+def porch(x0, x1, depth, h, mat='shingle', posts=2, part_roof='roof'):
+    """A gabled porch over the south door: two posts with knee braces carry a beam and a small gable; its ridge
+    runs back into the main roof like a dormer (a lean-to would have to start under the main eave and come down
+    below the hero's head)."""
+    Y, t, H, R = S['Y'], S['t'], S['H'], S['ridge']
+    y_wall = -Y - t / 2
+    y_out = y_wall - depth
+    w = x1 - x0
+    xc = (x0 + x1) / 2
+    zr = h + 0.12 + w * 0.42
+    # where the porch ridge meets the main roof (the main slope: z_r - slope * |y|)
+    slope = (R - H) / (Y + 0.07)
+    y_meet = -max((R + 0.08 - zr) / slope, Y * 0.3)
+    xs = [x0 + w * k / (posts - 1) for k in range(posts)]
+    for k, x in enumerate(xs):
+        cyl('porch_post_%d' % k, (x, y_out, 0.0), (x, y_out, h), 0.075, 'beam', 'ext', sides=6)
+        for d in (-1, 1):
+            if (k == 0 and d < 0) or (k == posts - 1 and d > 0):
+                continue
+            cyl('porch_brace_%d_%d' % (k, d), (x, y_out, h - 0.5), (x + d * 0.42, y_out, h - 0.02), 0.032, 'beam', 'ext', sides=4)
+        cyl('porch_brace_y_%d' % k, (x, y_out, h - 0.5), (x, y_out + 0.42, h - 0.02), 0.032, 'beam', 'ext', sides=4)
+        cyl('porch_plate_%d' % k, (x, y_out, h), (x, y_wall, h), 0.06, 'beam', part_roof, sides=5)
+        OBS.append((x - 0.12, y_out - 0.12, x + 0.12, y_out + 0.12))
+    box('porch_beam', (x0 - 0.12, y_out - 0.07, h - 0.02), (x1 + 0.12, y_out + 0.07, h + 0.12), 'beam', part_roof)
+    prism('porch_gable', [(x0 - 0.1, h + 0.12), (x1 + 0.1, h + 0.12), (xc, zr)], 'y', y_out - 0.04, y_out + 0.02, 'boards_x', part_roof)
+    a = math.atan2(zr - h - 0.12, w / 2 + 0.1)
+    Ls = math.hypot(w / 2 + 0.3, zr - h) + 0.1
+    for d in (-1, 1):
+        ob = box('porch_roof_%d' % d, (-Ls / 2, y_out - 0.35, -0.045), (Ls / 2, y_meet, 0.045), mat, part_roof, rot=(0, -d * a, 0))
+        ob.location = (xc - d * (w / 4 + 0.1), 0.0, (h + zr) / 2 + 0.1)
+        ob = box('porch_verge_%d' % d, (-Ls / 2 - 0.02, -0.03, -0.11), (Ls / 2, 0.03, 0.04), 'beam', part_roof, rot=(0, -d * a, 0))
+        ob.location = (xc - d * (w / 4 + 0.1), y_out - 0.37, (h + zr) / 2 + 0.12)
+    cyl('porch_ridge', (xc, y_out - 0.38, zr + 0.13), (xc, y_meet, zr + 0.13), 0.07, 'wood', part_roof, sides=6)
+    return y_out
+
+
+def lean_to(x0, x1, y0, y1, h_lo, h_hi, wall_mat='grey', roof_mat='shingle', open_side='S', part='ext', name='shed'):
+    """A small shed against a wall: three plank walls (one side open) under a single slope falling to y0."""
+    a = math.atan2(h_hi - h_lo, y1 - y0)
+    L = math.hypot(y1 - y0, h_hi - h_lo) + 0.3
+    ob = box(name + '_roof', (x0 - 0.18, -L / 2, -0.04), (x1 + 0.18, L / 2, 0.04), roof_mat, part, rot=(a, 0, 0))
+    ob.location = ((x0 + x1) / 2, (y0 + y1) / 2 - 0.1, (h_lo + h_hi) / 2 + 0.06)
+    for k, (xa, xb) in enumerate(((x0, x0 + 0.08), (x1 - 0.08, x1))):
+        prism(name + '_side_%d' % k, [(y0, 0.0), (y1, 0.0), (y1, h_hi), (y0, h_lo)], 'x', xa, xb, wall_mat, part)
+    if open_side != 'S':
+        box(name + '_front', (x0, y0, 0.0), (x1, y0 + 0.08, h_lo), wall_mat.replace('grey', 'grey_x') if wall_mat == 'grey' else wall_mat, part)
+    for k, x in enumerate((x0 + 0.04, x1 - 0.04)):
+        cyl(name + '_post_%d' % k, (x, y0 + 0.04, 0.0), (x, y0 + 0.04, h_lo), 0.06, 'beam', part, sides=6)
+    OBS.append((x0, y0, x1, y1))
+
+
+def fence(points, kind='rail', gaps=(), seed=0, part='ext', solid=True):
+    """Posts along a polyline with rails (rail), pointed stakes (stake) or woven hurdles (wattle).
+    `gaps` are segment indices left out (a gate, a stretch that fell)."""
+    rnd = random.Random(seed)
+    for i, (p, q) in enumerate(zip(points[:-1], points[1:])):
+        if i in gaps:
+            continue
+        p, q = Vector((p[0], p[1], 0)), Vector((q[0], q[1], 0))
+        d = q - p
+        L = d.length
+        n = max(1, int(L / (0.32 if kind == 'stake' else 1.6)))
+        for k in range(n + 1):
+            c = p + d * (k / n)
+            lean = Vector((rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05), 0))
+            if kind == 'stake':
+                h = rnd.uniform(1.0, 1.35)
+                cyl('stake_%d_%d_%d' % (seed, i, k), c, c + lean + Vector((0, 0, h)), 0.06, 'wood', part, sides=5)
+                cyl('stake_tip_%d_%d_%d' % (seed, i, k), c + lean + Vector((0, 0, h)), c + lean * 1.1 + Vector((0, 0, h + 0.14)), 0.06, 'wood', part, sides=5, r1=0.005)
+            else:
+                cyl('fpost_%d_%d_%d' % (seed, i, k), c, c + lean + Vector((0, 0, 1.0)), 0.06, 'beam', part, sides=5)
+        if kind == 'rail':
+            for z in (0.45, 0.85):
+                if rnd.random() < 0.15:
+                    # a rail that came off one post and hangs to the ground
+                    cyl('rail_%d_%d_%.0f' % (seed, i, z * 10), p + Vector((0, 0, z)), q + Vector((0, 0, 0.08)), 0.035, 'wood', part, sides=4)
+                else:
+                    cyl('rail_%d_%d_%.0f' % (seed, i, z * 10), p + Vector((0, 0, z)), q + Vector((0, 0, z + rnd.uniform(-0.04, 0.04))), 0.035, 'wood', part, sides=4)
+        elif kind == 'stake':
+            cyl('stake_rail_%d_%d' % (seed, i), p + Vector((0, 0, 0.75)), q + Vector((0, 0, 0.75)), 0.03, 'rope', part, sides=3)
+        elif kind == 'wattle':
+            ang = math.atan2(d.y, d.x)
+            ob = box('hurdle_%d_%d' % (seed, i), (-L / 2, -0.04, 0.0), (L / 2, 0.04, 0.75), 'wicker', part, rot=(0, 0, ang))
+            ob.location = ((p.x + q.x) / 2, (p.y + q.y) / 2, 0.38)
+        if solid:
+            OBS.append((min(p.x, q.x) - 0.08, min(p.y, q.y) - 0.08, max(p.x, q.x) + 0.08, max(p.y, q.y) + 0.08))
+
+
+def woodpile(x, y, length, rows=3, axis='x', part='ext', name='pile'):
+    """Split logs stacked crosswise, the ends showing (the light end grain reads from above)."""
+    for row in range(rows):
+        n = int(length / 0.2) - row
+        for k in range(n):
+            u = -length / 2 + 0.1 + k * 0.2 + row * 0.1
+            z = 0.1 + row * 0.18
+            if axis == 'x':
+                cyl('%s_%d_%d' % (name, row, k), (x + u, y - 0.35, z), (x + u, y + 0.35, z), 0.09, 'logs', part, sides=6, roll=k)
+            else:
+                cyl('%s_%d_%d' % (name, row, k), (x - 0.35, y + u, z), (x + 0.35, y + u, z), 0.09, 'logs', part, sides=6, roll=k)
+    if axis == 'x':
+        OBS.append((x - length / 2, y - 0.4, x + length / 2, y + 0.4))
+    else:
+        OBS.append((x - 0.4, y - length / 2, x + 0.4, y + length / 2))
+
+
+def well(x, y, roofed=True, part='ext', seed=0):
+    rnd = random.Random(seed)
+    n = 11
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        rock('well_st_%d' % k, (x + 0.62 * math.cos(a), y + 0.62 * math.sin(a), 0.18), (0.24, 0.17, 0.22), 'stone', part, seed=950 + k + seed, squash=1.0)
+        rock('well_st2_%d' % k, (x + 0.6 * math.cos(a + 0.28), y + 0.6 * math.sin(a + 0.28), 0.5), (0.22, 0.15, 0.17), 'stone', part, seed=970 + k + seed, squash=1.0)
+    cyl('well_water', (x, y, 0.5), (x, y, 0.52), 0.46, 'soot', part, sides=10)
+    if roofed:
+        for d in (-1, 1):
+            cyl('well_post_%d' % d, (x + d * 0.72, y, 0.0), (x + d * 0.72, y, 1.75), 0.06, 'beam', part, sides=6)
+        cyl('well_crank', (x - 0.8, y, 1.25), (x + 0.85, y, 1.25), 0.05, 'wood', part, sides=6)
+        cyl('well_rope', (x, y, 1.2), (x, y, 0.85), 0.012, 'rope', part, sides=3)
+        cyl('well_bucket', (x, y, 0.62), (x, y, 0.85), 0.13, 'boards', part, sides=8, r1=0.15)
+        for d in (-1, 1):
+            ob = box('well_roof_%d' % d, (-0.95, -0.5, -0.03), (0.95, 0.5, 0.03), 'shingle', part, rot=(-d * 0.7, 0, 0))
+            ob.location = (x, y + d * 0.34, 2.02)
+    else:
+        cyl('well_bucket', (x + 0.75, y - 0.3, 0.0), (x + 0.75, y - 0.3, 0.26), 0.14, 'boards', part, sides=8, r1=0.16)
+    OBS.append((x - 0.82, y - 0.82, x + 0.82, y + 0.82))
+
+
+def cart(x, y, rot=0.0, broken=False, part='ext', seed=0, load=None):
+    """A two-wheeled hand cart; `rot` turns it about its centre (radians); broken: one wheel off, tipped."""
+    ca, sa = math.cos(rot), math.sin(rot)
+    def P(u, v, z):
+        return (x + u * ca - v * sa, y + u * sa + v * ca, z)
+    tip = 0.22 if broken else 0.0
+    zb = 0.55 - (0.25 if broken else 0)
+    ob = box('cart_bed_%d' % seed, (-0.75, -0.5, -0.04), (0.75, 0.5, 0.04), 'boards_f', part, rot=(tip, 0, rot))
+    ob.location = P(0, 0, zb)
+    for d in (-1, 1):
+        ob = box('cart_side_%d_%d' % (seed, d), (-0.75, -0.03, 0.0), (0.75, 0.03, 0.3), 'boards', part, rot=(0, 0, rot))
+        ob.location = P(0, d * 0.5, zb + 0.04 - (tip * 0.5 * d if broken else 0))
+        cyl('cart_shaft_%d_%d' % (seed, d), P(0.7, d * 0.42, zb), P(2.0, d * 0.38, 0.08 if not broken else 0.05), 0.04, 'wood', part, sides=5)
+    for d in (-1, 1):
+        if broken and d > 0:
+            # the wheel lies flat beside the cart
+            cyl('cart_wheel_%d_%d' % (seed, d), P(-0.2, 1.15, 0.0), P(-0.2, 1.15, 0.08), 0.5, 'wood', part, sides=12)
+            continue
+        c = Vector(P(0, d * 0.62, 0.5))
+        axis = Vector((-sa, ca, 0)) * 0.05
+        cyl('cart_wheel_%d_%d' % (seed, d), c - axis, c + axis, 0.5, 'wood', part, sides=12)
+        cyl('cart_hub_%d_%d' % (seed, d), c - axis * 2, c + axis * 2, 0.09, 'iron', part, sides=6)
+    if load == 'sacks':
+        for k in range(3):
+            sack('cart_sack_%d_%d' % (seed, k), P(-0.4 + 0.4 * k, 0.05 * k, 0)[0], P(-0.4 + 0.4 * k, 0.05 * k, 0)[1], part, mat='linen')
+            PIECES[-1].location.z = zb + 0.2
+    if load == 'hay':
+        blob('cart_hay_%d' % seed, part, P(0, 0, zb + 0.1), (0.75, 0.45, 0.45), 990 + seed, 'straw', n=18)
+    r = 1.1
+    OBS.append((x - r, y - r, x + r, y + r))
+
+
+def outhouse(x, y, part='ext', seed=0):
+    box('oh_back', (x - 0.55, y + 0.5, 0.0), (x + 0.55, y + 0.58, 2.0), 'grey_x', part)
+    for d in (-1, 1):
+        prism('oh_side_%d' % d, [(y - 0.55, 0.0), (y + 0.58, 0.0), (y + 0.58, 2.0), (y - 0.55, 2.25)], 'x', x + d * 0.55 - 0.04, x + d * 0.55 + 0.04, 'grey', part)
+    box('oh_door', (x - 0.48, y - 0.58, 0.02), (x + 0.48, y - 0.52, 2.15), 'grey_x', part, rot=(0, 0, 0.04))
+    box('oh_moon', (x - 0.06, y - 0.6, 1.75), (x + 0.06, y - 0.58, 1.9), 'soot', part)
+    ob = box('oh_roof', (-0.75, -0.75, -0.04), (0.75, 0.75, 0.04), 'shingle', part, rot=(-0.2, 0, 0))
+    ob.location = (x, y, 2.2)
+    OBS.append((x - 0.6, y - 0.6, x + 0.6, y + 0.6))
+
+
+def stepping_stones(points, part='ext', seed=0):
+    rnd = random.Random(seed)
+    for k, (x, y) in enumerate(points):
+        rock('step_st_%d_%d' % (seed, k), (x + rnd.uniform(-0.05, 0.05), y, 0.01), (rnd.uniform(0.22, 0.32), rnd.uniform(0.18, 0.26), 0.05), 'stone_light', part, seed=1000 + k + seed, squash=0.5)
+
+
+def quoins(height, step=0.36):
+    """Dressed corner stones, lighter than the walls, alternating long and short."""
+    X, Y, t = S['X'], S['Y'], S['t']
+    k = 0
+    z = 0.0
+    while z < height - 0.05:
+        long_ = k % 2 == 0
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                ex, ey = (0.5, 0.28) if long_ else (0.28, 0.5)
+                cx = sx * (X + t / 2 + 0.015) - sx * ex / 2
+                cy = sy * (Y + t / 2 + 0.015) - sy * ey / 2
+                side = 'S' if sy < 0 else 'N'
+                part = 'wall_%s_%s' % (side, 'base' if z < BASE else 'up')
+                box('quoin_%d_%d_%d' % (k, sx, sy), (cx - ex / 2, cy - ey / 2, z), (cx + ex / 2, cy + ey / 2, z + step - 0.02), 'stone_light', part)
+        z += step
+        k += 1
+
+
+def herbs_bundle(x, y, z, part, seed, n=3):
+    for k in range(n):
+        cyl('herb_str_%d_%d' % (seed, k), (x + k * 0.18, y, z), (x + k * 0.18, y, z - 0.12), 0.006, 'rope', part, sides=3)
+        cyl('herb_%d_%d' % (seed, k), (x + k * 0.18, y, z - 0.12), (x + k * 0.18, y, z - 0.42), 0.05, 'reed_g', part, sides=5, r1=0.09)
+
+
+def dormer(xc, w, z0, h, depth=1.4, wall='plaster', roof_mat='shingle'):
+    """A small gabled window coming out of the south slope; its front sits on the wall line."""
+    Y, t = S['Y'], S['t']
+    yf = -Y - t / 2 + 0.02
+    x0, x1 = xc - w / 2, xc + w / 2
+    for k, (xa, xb) in enumerate(((x0, x0 + 0.1), (x1 - 0.1, x1))):
+        box('dormer_side_%d_%d' % (int(xc * 10), k), (xa, yf, z0), (xb, yf + depth, z0 + h), wall, 'roof')
+    zr = z0 + h + w * 0.45
+    prism('dormer_front_%d' % int(xc * 10), [(x0, z0), (x1, z0), (x1, z0 + h), (xc, zr), (x0, z0 + h)], 'y', yf, yf + 0.1, wall, 'roof')
+    box('dormer_pane_%d' % int(xc * 10), (xc - w * 0.28, yf - 0.012, z0 + 0.18), (xc + w * 0.28, yf + 0.01, z0 + h - 0.12), 'soot', 'roof')
+    box('dormer_sill_%d' % int(xc * 10), (xc - w * 0.34, yf - 0.06, z0 + 0.12), (xc + w * 0.34, yf + 0.04, z0 + 0.18), 'beam', 'roof')
+    a = math.atan2(zr - (z0 + h), w / 2)
+    Ls = math.hypot(w / 2, zr - (z0 + h)) + 0.15
+    for d in (-1, 1):
+        ob = box('dormer_roof_%d_%d' % (int(xc * 10), d), (-Ls / 2, -0.1, -0.04), (Ls / 2, depth + 0.25, 0.04), roof_mat, 'roof', rot=(0, -d * a, 0))
+        ob.location = (xc - d * (w / 4 + 0.04), yf - 0.18, (z0 + h + zr) / 2 + 0.04)
+    cyl('dormer_ridge_%d' % int(xc * 10), (xc, yf - 0.2, zr + 0.06), (xc, yf + depth, zr + 0.06), 0.06, 'wood', 'roof', sides=6)
+
+
+def smokehouse(x, y, part='ext'):
+    """A little plank smokehouse with a peaked roof and a smoke slit under the ridge."""
+    w, d, h, r = 0.65, 0.6, 1.6, 2.25
+    box('sh_n', (x - w, y + d - 0.06, 0.0), (x + w, y + d, h), 'grey_x', part)
+    box('sh_s', (x - w, y - d, 0.0), (x + w, y - d + 0.06, h), 'grey_x', part)
+    for k, xx in enumerate((x - w, x + w - 0.06)):
+        prism('sh_gable_%d' % k, [(y - d, 0.0), (y + d, 0.0), (y + d, h), (y, r), (y - d, h)], 'x', xx, xx + 0.06, 'grey', part)
+    box('sh_door', (x - w - 0.02, y - 0.3, 0.05), (x - w + 0.01, y + 0.3, 1.35), 'boards', part)
+    a = math.atan2(r - h, d)
+    Ls = math.hypot(d, r - h) + 0.2
+    for dd in (-1, 1):
+        ob = box('sh_roof_%d' % dd, (-w - 0.15, -Ls / 2, -0.04), (w + 0.15, Ls / 2, 0.04), 'shingle', part, rot=(-dd * a, 0, 0))
+        ob.location = (x, y + dd * d / 2, (h + r) / 2 + 0.06)
+    box('sh_slit', (x - 0.3, y - 0.05, r - 0.02), (x + 0.3, y + 0.05, r + 0.08), 'soot', part)
+    OBS.append((x - w, y - d, x + w, y + d))
+    return (x, y, r + 0.15)
+
+
+def bench_out(x0, x1, y, seed, part='ext'):
+    box('obench_%d' % seed, (x0, y - 0.16, 0.42), (x1, y + 0.16, 0.48), 'wood', part)
+    for k, x in enumerate((x0 + 0.12, x1 - 0.12)):
+        box('obench_leg_%d_%d' % (seed, k), (x - 0.05, y - 0.13, 0.0), (x + 0.05, y + 0.13, 0.42), 'wood', part)
+    OBS.append((x0, y - 0.18, x1, y + 0.18))
+
+
+def reed_bundles(x, y, n, axis='y', part='ext', seed=0):
+    rnd = random.Random(seed)
+    for k in range(n):
+        u = k * 0.32
+        px, py = (x, y + u) if axis == 'y' else (x + u, y)
+        lean = rnd.uniform(0.15, 0.3)
+        cyl('reedb_%d_%d' % (seed, k), (px, py, 0.0), (px - lean, py, 1.7 + rnd.uniform(-0.15, 0.15)), 0.14, 'reed_g', part, sides=6, r1=0.08)
+        cyl('reedb_tie_%d_%d' % (seed, k), (px - lean * 0.45, py, 0.7), (px - lean * 0.5, py, 0.78), 0.125, 'rope', part, sides=6)
+    if axis == 'y':
+        OBS.append((x - 0.35, y - 0.2, x + 0.2, y + n * 0.32))
+    else:
+        OBS.append((x - 0.2, y - 0.35, x + n * 0.32, y + 0.2))
+
 # ------------------------------------------------------------------------------------------------ styles
 
 def setup(style):
@@ -570,7 +903,7 @@ def style_cazador():
         for j, (a, b) in enumerate((((-0.5, 0.3), (0.5, 0.3)), ((-0.5, 1.5), (0.5, 1.5)), ((-0.5, 0.3), (-0.5, 1.5)), ((0.5, 0.3), (0.5, 1.5)))):
             cyl('pframe_%d_%d' % (k, j), (fx, yy + a[0], a[1]), (fx, yy + b[0], b[1]), 0.025, 'wood', 'ext', sides=4)
         box('pelt_%d' % k, (fx - 0.02, yy - 0.42, 0.38), (fx + 0.01, yy + 0.42, 1.42), 'pelt' if k else 'pelt_d', 'ext')
-    rx, ry = -1.6, -Y - 1.4
+    rx, ry = -2.9, -Y - 1.7          # (2026-12-23: moved west, the porch now covers the door)
     for k, x in enumerate((rx - 0.9, rx + 0.9)):
         cyl('rack_post_%d' % k, (x, ry, 0.0), (x, ry, 1.5), 0.04, 'wood', 'ext', sides=5)
     cyl('rack_bar', (rx - 0.95, ry, 1.45), (rx + 0.95, ry, 1.45), 0.025, 'wood', 'ext', sides=4)
@@ -587,8 +920,19 @@ def style_cazador():
     cyl('axe_haft', (1.45, -Y - 1.45, 0.5), (1.3, -Y - 1.25, 1.0), 0.02, 'wood', 'ext', sides=4)
     boxc('axe_head', (1.47, -Y - 1.48, 0.53), (0.09, 0.02, 0.06), 'iron', 'ext', rot=(0, 0.3, 0.6))
     OBS.append((1.2, -Y - 1.8, 1.8, -Y - 1.2))
+    # 2026-12-23: a porch over the door with the antlers on its beam, a smokehouse, a rail fence round the
+    # west yard, a woodshed roof over the logs and stones to the door
+    y_out = porch(-1.15, 1.15, 1.3, 2.05)
+    antlers(0.0, y_out - 0.1, 2.32, "ext", 2)
+    bench_out(-1.0, -0.2, -Y - 0.45, 5)
+    smk = smokehouse(-X - 2.2, 1.6)
+    fence([(-X - 3.4, 2.9), (-X - 3.4, -1.3), (-X - 2.6, -Y - 2.7), (-1.6, -Y - 2.9)], 'rail', gaps=(1,), seed=3)
+    lean_to(X + 0.14, X + 1.15, -Y - 0.45, 0.2, 1.45, 1.85, roof_mat='shingle', name='woodshed')
+    OBS.pop()            # the woodpile below already has its obstacle
+    stepping_stones([(0.05, y_out - 0.55), (-0.2, y_out - 1.1), (0.1, y_out - 1.65), (-0.1, y_out - 2.2)], seed=1)
+    herbs_bundle(0.45, y_out + 0.15, 2.0, 'ext', 7, n=3)
     S['rest'] = (fire[0] - 0.75, fire[1])
-    S['smoke'] = [(X + 0.42, 0.75, S['ridge'] + 0.86)]
+    S['smoke'] = [(X + 0.42, 0.75, S['ridge'] + 0.86), smk]
     S['lights'] = [((fire[0] + 0.2, fire[1], 0.6), 4.2, (1.0, 0.6, 0.3), 0.85, 0.45)]
 
 
@@ -633,6 +977,21 @@ def style_soto():
     for k in range(3):
         boxc('lean_plank_%d' % k, (-X - 0.3, 0.6 + k * 0.28, 0.9), (0.025, 0.12, 0.9), 'grey', 'ext', rot=(0.0, -0.3, 0.05 * k))
     OBS.append((-X - 0.55, 0.4, -X - 0.1, 1.5))
+    # 2026-12-23: the yard of a burnt farmstead: a woodshed that came down, a broken rail fence, an old well
+    # without its roof, a scorched cart and the ash where the fire ran
+    for k, (x, y) in enumerate(((-X - 2.0, -Y - 1.8), (-X - 0.6, -Y - 2.3))):
+        cyl('shed_post_%d' % k, (x, y, 0.0), (x + 0.25 * (k - 0.5), y, 1.5 - 0.6 * k), 0.07, 'char' if k else 'beam', 'ext', sides=6)
+        OBS.append((x - 0.12, y - 0.12, x + 0.12, y + 0.12))
+    boxc('shed_roof_fallen', (-X - 1.3, -Y - 1.5, 0.75), (0.95, 0.8, 0.04), 'grey_x', 'ext', rot=(0.5, 0.55, 0.15))
+    for k in range(5):
+        cyl('shed_log_%d' % k, (-X - 1.9 + k * 0.28, -Y - 1.1, 0.09 + 0.05 * (k % 2)), (-X - 1.75 + k * 0.3, -Y - 0.45, 0.09), 0.09, 'logs', 'ext', sides=6)
+    OBS.append((-X - 2.2, -Y - 1.3, -X - 0.4, -Y - 0.3))
+    fence([(-X - 2.6, -Y - 3.6), (-0.8, -Y - 4.0), (1.6, -Y - 3.8), (X + 1.6, -Y - 3.0), (X + 2.6, -0.8)], 'rail', gaps=(1,), seed=5)
+    well(-X - 2.0, 1.6, roofed=False, seed=2)
+    cart(X + 2.6, -Y - 1.6, rot=0.5, broken=True, seed=4)
+    for k, (x, y, a, b) in enumerate(((X + 0.9, -0.4, 1.4, 2.4), (X + 2.0, 1.6, 1.0, 0.9))):
+        blob('ash_ground_%d' % k, 'ext', (x, y, 0.0), (a, b, 0.03), 940 + k, 'ash', n=18, under=0.1)
+    stepping_stones([(0.0, -Y - 0.75), (0.25, -Y - 1.35), (0.0, -Y - 1.95)], seed=2)
     S['rest'] = (0.0, -0.45)
     S['smoke'] = [(1.7, 0.55, S['ridge'] - 0.2)]
     S['lights'] = [((0.7, 0.35, 0.5), 3.8, (1.0, 0.6, 0.3), 0.9, 0.45)]
@@ -693,9 +1052,35 @@ def style_marisma():
         rock('ward_eye_%d' % s, (wx + 0.03 + s * 0.07, wy - 0.07, 1.7), (0.025, 0.02, 0.025), 'soot', 'ext', seed=431 + s)
     for k in range(3):
         cyl('ward_bone_%d' % k, (wx + 0.03, wy, 1.5), (wx + 0.03 + 0.07 * (k - 1), wy - 0.03, 1.2), 0.008, 'bone', 'ext', sides=3)
+    # 2026-12-23: a boardwalk on stilts out into the marsh, reed bundles drying against the west wall, an
+    # upturned punt on trestles and an eel smoking frame
+    bw = [(1.2, dy0), (1.6, dy0 - 1.6), (1.4, dy0 - 3.2), (2.2, dy0 - 4.6)]
+    for k, (p, q) in enumerate(zip(bw[:-1], bw[1:])):
+        L = math.hypot(q[0] - p[0], q[1] - p[1])
+        ang = math.atan2(q[1] - p[1], q[0] - p[0])
+        ob = box('walk_%d' % k, (-L / 2 - 0.05, -0.42, -0.03), (L / 2 + 0.05, 0.42, 0.03), 'boards', 'ext', rot=(0, 0, ang))
+        ob.location = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.08 - 0.02 * k)
+        for d in (-1, 1):
+            ox, oy = -math.sin(ang) * 0.42 * d, math.cos(ang) * 0.42 * d
+            cyl('walk_post_%d_%d' % (k, d), (q[0] + ox, q[1] + oy, -0.25), (q[0] + ox, q[1] + oy, 0.32), 0.055, 'beam', 'ext', sides=5)
+    reed_bundles(-X - 0.55, -1.2, 6, seed=8)
+    hx, hy = -X - 2.3, 0.6
+    for d in (-1, 1):
+        box('punt_trestle_%d' % d, (hx - 0.6, hy + d * 0.9 - 0.05, 0.0), (hx + 0.6, hy + d * 0.9 + 0.05, 0.55), 'wood', 'ext')
+    prism('punt_hull', [(hx - 0.55, 0.55), (hx + 0.55, 0.55), (hx + 0.42, 0.85), (hx - 0.42, 0.85)], 'y', hy - 1.6, hy + 1.6, 'grey', 'ext')
+    box('punt_keel', (hx - 0.05, hy - 1.65, 0.85), (hx + 0.05, hy + 1.65, 0.9), 'beam', 'ext')
+    OBS.append((hx - 0.65, hy - 1.65, hx + 0.65, hy + 1.65))
+    ex, ey = -1.2, dy0 - 1.4
+    for d in (-1, 1):
+        cyl('eel_post_%d' % d, (ex + d * 0.6, ey, 0.0), (ex + d * 0.6, ey, 1.4), 0.04, 'beam', 'ext', sides=5)
+    cyl('eel_bar', (ex - 0.65, ey, 1.35), (ex + 0.65, ey, 1.35), 0.025, 'wood', 'ext', sides=4)
+    for k in range(5):
+        cyl('eel_%d' % k, (ex - 0.45 + k * 0.22, ey, 1.33), (ex - 0.45 + k * 0.22 + 0.04, ey, 0.75 + 0.08 * (k % 2)), 0.03, 'pelt_d', 'ext', sides=5, r1=0.012)
+    fire_pit(ex, ey, r=0.3, seed=7)
+    OBS.append((ex - 0.7, ey - 0.4, ex + 0.7, ey + 0.4))
     S['rest'] = (0.05, -0.35)
-    S['smoke'] = [(0.75, 0.0, S['ridge'] + 0.3)]
-    S['lights'] = [((0.75, 0.3, 0.5), 3.6, (1.0, 0.6, 0.3), 0.85, 0.45)]
+    S['smoke'] = [(0.75, 0.0, S['ridge'] + 0.3), (ex, ey, 0.5)]
+    S['lights'] = [((0.75, 0.3, 0.5), 3.6, (1.0, 0.6, 0.3), 0.85, 0.45), ((ex, ey, 0.4), 2.6, (1.0, 0.6, 0.3), 0.6, 0.5)]
     S['deck'] = (dx0, dy0, dx1, dy1)
 
 
@@ -774,6 +1159,20 @@ def style_posada():
         blob('hay_%d' % k, 'ext', (lx + 0.8 + 0.4 * k, 0.6 + 0.3 * k, 0.0), (0.45, 0.4, 0.3), 520 + k, 'straw', n=16)
     barrel('door_barrel_a', 1.1, -Y - 0.5, 0.8, 'ext')
     barrel('door_barrel_b', 1.6, -Y - 0.45, 0.7, 'ext')
+    # 2026-12-23: a porch over the door with a bench, a dormer in the sound end of the south slope, the yard
+    # with a well, a hay cart and an outhouse, a hitching rail and a path of stones to the door
+    y_out = porch(-1.4, 0.95, 1.5, 2.35)
+    bench_out(-1.3, -0.7, -Y - 0.45, 6)
+    dormer(3.0, 1.3, H - 0.1, 1.05, depth=2.0)
+    well(-3.6, -Y - 2.6, roofed=True, seed=1)
+    cart(-X - 1.6, -1.6, rot=1.45, seed=2, load='hay')
+    outhouse(-X - 1.5, 2.6)
+    for k, x in enumerate((2.6, 4.2)):
+        cyl('hitch_post_%d' % k, (x, -Y - 1.7, 0.0), (x, -Y - 1.7, 1.05), 0.07, 'beam', 'ext', sides=6)
+    cyl('hitch_bar', (2.5, -Y - 1.7, 0.98), (4.3, -Y - 1.7, 0.98), 0.045, 'wood', 'ext', sides=5)
+    OBS.append((2.5, -Y - 1.8, 4.3, -Y - 1.6))
+    stepping_stones([(-0.2, y_out - 0.5), (0.05, y_out - 1.1), (-0.25, y_out - 1.7), (0.0, y_out - 2.3), (-0.3, y_out - 2.9)], seed=3)
+    fence([(-X - 2.9, 4.4), (-X - 2.9, -Y - 1.0), (-X - 1.6, -Y - 3.6)], 'rail', gaps=(), seed=6)
     S['rest'] = (fire[0], fire[1] - 0.8)
     S['smoke'] = [((cx0 + cx1) / 2, Y + t / 2 + 0.35, S['ridge'] + 0.76)]
     S['lights'] = [((fire[0], fire[1] + 0.2, 0.7), 4.8, (1.0, 0.6, 0.3), 0.9, 0.45)]
@@ -854,6 +1253,45 @@ def style_molino():
     # outside: a spare millstone against the wall, sacks
     cyl('spare_stone', (-1.6, -Y - 0.32, 0.72), (-1.6, -Y - 0.12, 0.72), 0.7, 'stone', 'ext', sides=14)
     OBS.append((-2.3, -Y - 0.4, -0.9, -Y - 0.05))
+    # 2026-12-23: dressed corner stones, a plank store leaning on the west wall, the loft door in the west gable
+    # with the sack hoist, the wooden flume that brings the water over the top of the wheel, a cart of sacks,
+    # a rail fence and stones to the door
+    quoins(H)
+    sx0, sx1, sy0, sy1, hl, hh = -X - t / 2 - 1.9, -X - t / 2, -1.5, 1.3, 1.55, 2.3
+    for k, (ya, yb) in enumerate(((sy0, sy0 + 0.08), (sy1 - 0.08, sy1))):
+        prism('store_end_%d' % k, [(sx0, 0.0), (sx1, 0.0), (sx1, hh), (sx0, hl)], 'y', ya, yb, 'boards_x', 'ext')
+    box('store_back', (sx0, sy0, 0.0), (sx0 + 0.08, sy1, hl), 'boards', 'ext')
+    a = math.atan2(hh - hl, sx1 - sx0)
+    Ls = math.hypot(sx1 - sx0, hh - hl) + 0.3
+    ob = box('store_roof', (-Ls / 2, sy0 - 0.2, -0.04), (Ls / 2, sy1 + 0.2, 0.04), 'shingle', 'ext', rot=(0, -a, 0))
+    ob.location = ((sx0 + sx1) / 2 - 0.1, 0.0, (hl + hh) / 2 + 0.06)
+    box('store_door', (sx0 + 0.45, sy0 - 0.02, 0.02), (sx0 + 1.25, sy0 + 0.02, 1.45), 'soot', 'ext')
+    OBS.append((sx0, sy0, sx1, sy1))
+    gx0 = -X - t / 2 - 0.02
+    box('loft_door', (gx0 - 0.01, -0.42, 3.05), (gx0 + 0.01, 0.42, 3.95), 'soot', 'wall_W_up')
+    box('loft_frame', (gx0 - 0.05, -0.5, 3.95), (gx0 + 0.02, 0.5, 4.05), 'beam', 'wall_W_up')
+    cyl('hoist_beam', (-X + 0.1, 0.0, 4.3), (-X - 1.25, 0.0, 4.3), 0.08, 'beam', 'wall_W_up', sides=6)
+    cyl('hoist_brace', (-X - t / 2, 0.0, 3.8), (-X - 0.85, 0.0, 4.25), 0.05, 'beam', 'wall_W_up', sides=5)
+    cyl('hoist_pulley', (-X - 1.1, -0.04, 4.18), (-X - 1.1, 0.04, 4.18), 0.1, 'wood', 'wall_W_up', sides=8)
+    cyl('hoist_rope', (-X - 1.15, 0.0, 4.15), (-X - 1.15, 0.0, 2.95), 0.014, 'rope', 'wall_W_up', sides=3)
+    rock('hoist_sack', (-X - 1.15, 0.0, 2.75), (0.22, 0.2, 0.3), 'flour', 'wall_W_up', seed=777, squash=1.0)
+    # the flume: a trough on trestles along +y, its end over the top of the wheel; water in it and pouring out
+    fx, ftop = ax, az + R + 0.12
+    box('flume_bottom', (fx - 0.32, -0.1, ftop), (fx + 0.32, 5.8, ftop + 0.06), 'boards_f', 'ext')
+    for d in (-1, 1):
+        box('flume_side_%d' % d, (fx + d * 0.32 - 0.04, -0.1, ftop), (fx + d * 0.32 + 0.04, 5.8, ftop + 0.34), 'boards', 'ext')
+    box('flume_water', (fx - 0.28, 0.1, ftop + 0.2), (fx + 0.28, 5.8, ftop + 0.24), 'water', 'ext')
+    box('flume_fall', (fx - 0.24, -0.16, az + R - 0.35), (fx + 0.24, -0.08, ftop + 0.22), 'foam', 'ext')
+    for k in range(3):
+        blob('flume_spray_%d' % k, 'ext', (fx + (k - 1) * 0.2, -0.05 - 0.1 * k, az + R - 0.3), (0.2, 0.16, 0.12), 960 + k, 'foam', n=12)
+    for k, y in enumerate((2.9, 4.3, 5.6)):
+        for d in (-1, 1):
+            cyl('trestle_%d_%d' % (k, d), (fx + d * 0.55, y, -1.2), (fx + d * 0.36, y, ftop), 0.07, 'beam', 'ext', sides=6)
+        cyl('trestle_x_%d' % k, (fx - 0.5, y, 0.4), (fx + 0.42, y, ftop - 0.3), 0.045, 'beam', 'ext', sides=4)
+        box('trestle_cap_%d' % k, (fx - 0.5, y - 0.08, ftop - 0.12), (fx + 0.5, y + 0.08, ftop), 'beam', 'ext')
+    cart(-X - 1.4, -Y - 2.0, rot=0.35, seed=3, load='sacks')
+    fence([(-X - 3.2, 3.0), (-X - 3.2, -Y - 1.1), (-X - 2.0, -Y - 3.4), (-1.6, -Y - 3.6)], 'rail', gaps=(2,), seed=7)
+    stepping_stones([(0.0, -Y - 0.7), (0.25, -Y - 1.3), (-0.05, -Y - 1.9), (0.2, -Y - 2.5)], seed=4)
     S['rest'] = (-1.15, -0.35)
     S['smoke'] = [(-1.15, 0.45, S['ridge'] + 0.4)]                # through a smoke hole by the ridge
     S['lights'] = [((-1.15, 0.45, 0.5), 3.8, (1.0, 0.6, 0.3), 0.85, 0.45)]

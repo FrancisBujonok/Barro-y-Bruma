@@ -180,6 +180,8 @@ def style_granja():
     OBS.append((cx - 1.3, cy - 0.35, cx + 1.3, cy + 0.35))
 
     # ------------------------------------------------------------------ south: dead wheat and the scarecrow
+    # 2026-12-23: each sheaf is two light meshes (stalks with their foot, and the bent heads) instead of about
+    # ten pieces: from some 11,000 triangles and 13 minutes of baking down to a fraction, the same look
     rnd = random.Random(17)
     for row in range(6):
         y = -Y - 2.6 - row * 0.75
@@ -187,15 +189,7 @@ def style_granja():
             x = -4.4 + k * 0.42 + rnd.uniform(-0.08, 0.08)
             if rnd.random() < 0.12:
                 continue                                   # trampled
-            # a sheaf of dead wheat: thin stalks fanning out, bent heads, the dry leaves at the foot
-            for j in range(5):
-                h = rnd.uniform(0.55, 0.95)
-                lx, ly = rnd.uniform(-0.14, 0.14), rnd.uniform(-0.1, 0.1)
-                top = (x + lx * 2.2, y + ly * 2.0, h)
-                cyl('wheat_%d_%d_%d' % (row, k, j), (x + lx * 0.4, y + ly * 0.4, 0.0), top, 0.022, rnd.choice(('crop', 'crop', 'crop_dark')), 'ext', sides=3, r1=0.01)
-                if rnd.random() < 0.7:
-                    cyl('ear_%d_%d_%d' % (row, k, j), top, (top[0] + rnd.uniform(-0.12, 0.12), top[1] - 0.05, top[2] - 0.12), 0.035, 'crop_head', 'ext', sides=4, r1=0.012)
-            rock('wheat_foot_%d_%d' % (row, k), (x, y, 0.08), (0.16, 0.12, 0.1), 'crop_dark', 'ext', seed=200 + row * 20 + k, squash=1.0)
+            sheaf('wheat_%d_%d' % (row, k), x, y, rnd, 'crop_dark' if rnd.random() < 0.3 else 'crop')
     scx, scy = -1.6, -Y - 4.6
     cyl('scare_post', (scx, scy, 0.0), (scx, scy, 2.2), 0.05, 'beam', 'ext', sides=5)
     cyl('scare_arm', (scx - 0.75, scy, 1.6), (scx + 0.75, scy, 1.65), 0.04, 'beam', 'ext', sides=4)
@@ -206,6 +200,49 @@ def style_granja():
         boxc('scare_sleeve_%d' % k, (scx + s * 0.5, scy - 0.02, 1.5), (0.22, 0.05, 0.12), 'rag', 'ext', rot=(0, s * 0.3, 0))
     OBS.append((scx - 0.12, scy - 0.12, scx + 0.12, scy + 0.12))
 
+
+
+def sheaf(name, x, y, rnd, mat):
+    """A sheaf of dead wheat as two meshes: stalks (thin crossed blades fanning out of a low foot of dry leaves)
+    and the bent heads."""
+    V, F = [], []
+    # foot: a low five-sided pyramid of dry leaves
+    base = len(V)
+    for i in range(5):
+        a = 2 * math.pi * i / 5 + rnd.uniform(-0.2, 0.2)
+        V.append((x + 0.15 * math.cos(a), y + 0.12 * math.sin(a), 0.0))
+    V.append((x, y, 0.2))
+    for i in range(5):
+        F.append((base + i, base + (i + 1) % 5, base + 5))
+    heads = []
+    for j in range(5):
+        h = rnd.uniform(0.55, 0.95)
+        lx, ly = rnd.uniform(-0.14, 0.14), rnd.uniform(-0.1, 0.1)
+        b = (x + lx * 0.4, y + ly * 0.4, 0.0)
+        tp = (x + lx * 2.2, y + ly * 2.0, h)
+        # a thin three-sided spike, wide at the foot and pointed at the top (seen from every side)
+        i0 = len(V)
+        for q in range(3):
+            a = 2 * math.pi * q / 3
+            V.append((b[0] + 0.024 * math.cos(a), b[1] + 0.024 * math.sin(a), b[2]))
+        V.append(tp)
+        for q in range(3):
+            F.append((i0 + q, i0 + (q + 1) % 3, i0 + 3))
+        if rnd.random() < 0.7:
+            heads.append(tp)
+    mesh(name, V, F, mat, 'ext')
+    if heads:
+        V, F = [], []
+        for tp in heads:
+            e = (tp[0] + rnd.uniform(-0.12, 0.12), tp[1] - 0.05, tp[2] - 0.12)
+            i0 = len(V)
+            for q in range(3):
+                a = 2 * math.pi * q / 3
+                V.append((tp[0] + 0.035 * math.cos(a), tp[1] + 0.035 * math.sin(a), tp[2]))
+            V.append(e)
+            for q in range(3):
+                F.append((i0 + q, i0 + (q + 1) % 3, i0 + 3))
+        mesh(name + '_heads', V, F, 'crop_head', 'ext')
 
 STYLES['granja'] = style_granja
 PARTS['pantry'] = {'group': 'cabin', 'role': 'static'}

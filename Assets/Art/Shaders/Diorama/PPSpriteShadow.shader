@@ -4,6 +4,11 @@ Shader "BrumaPx/Diorama/PPSpriteShadow"
     // multiplied over what is there, like PPShadow does with meshes (same stencil, so shadows never darken twice).
     // A sprite has no thickness, so its width is laid across the light instead of across the screen: the shadow
     // keeps the shape of the figure whatever the hour.
+    // At night, inside the pool of a lamp or a fire, the shadow turns away from that light (the strongest one
+    // where the feet stand): it falls on the far side, short right under the light and longer at the edge of the
+    // pool, and blends back into the moon shadow as the pool fades. The moon shadow is almost white (night tint
+    // E4E7F2), so inside a pool the shadow takes its own darker, cool tint: where the figure stands between the
+    // flame and the ground, that ground only has the night light.
     Properties
     {
         _MainTex ("Composed sheet", 2D) = "black" {}
@@ -50,7 +55,36 @@ Shader "BrumaPx/Diorama/PPSpriteShadow"
             {
                 float4 positionCS : SV_POSITION;
                 float2 cellPx : TEXCOORD0;
+                float lamp : TEXCOORD1;
             };
+
+            // Lamps live in _PP_LightPos/_PP_LightCol only while they are lit (their colour already carries the
+            // night factor and the flicker). The pick goes by how deep the feet are in each pool, so a flicker never
+            // swaps the lamp; the brightness only decides how much of the lamp shadow wins over the moon one.
+            float2 LampAlong(float3 feet, float2 sun, out float weight)
+            {
+                int n = (int)_PP_LightCount.x;
+                float best = 0.0;
+                float2 lamp = sun;
+                for (int k = 0; k < 8; k++)
+                {
+                    if (k >= n) break;
+                    float4 P = _PP_LightPos[k];
+                    float2 d = feet.xz - P.xz;
+                    float depth = saturate(1.0 - length(d) / max(P.w, 0.01));
+                    float lum = dot(_PP_LightCol[k].rgb, float3(0.333, 0.333, 0.333));
+                    float w = depth * saturate(lum * 3.0);
+                    if (w > best)
+                    {
+                        best = w;
+                        lamp = d / max(P.y - feet.y, 0.8);          // a light h high throws a point 1 high d/h away
+                    }
+                }
+                float len = length(lamp);
+                lamp *= min(len, 2.2) / max(len, 1e-4);
+                weight = smoothstep(0.0, 0.3, best);
+                return lerp(sun, lamp, weight);
+            }
 
             Varyings Vert(Attributes v)
             {
@@ -70,14 +104,17 @@ Shader "BrumaPx/Diorama/PPSpriteShadow"
                 // interpolation and lift the feet off the ground. Rows under the feet are discarded below.
                 float h = (px.y - _Feet.y) / (ppu * max(U.y, 0.2));
                 float3 L = normalize(_PP_LightDir.xyz);
-                float2 along = -L.xz / max(L.y, 0.05);                  // where a point one unit high falls
-                float2 dir = normalize(along + float2(1e-4, 0.0));
+                float2 sun = -L.xz / max(L.y, 0.05);                    // where a point one unit high falls
+                float lampW;
+                float2 along = LampAlong(feet, sun, lampW);
+                float2 dir = normalize(along + sun * 0.04 + float2(1e-4, 0.0));
                 float2 across = float2(dir.y, -dir.x);                  // the ground axis the width lies on
                 if (dot(across, R.xz) < 0.0) across = -across;
                 float2 g = feet.xz + across * ((px.x - _Feet.x) / ppu * _Width) + along * h;
                 float3 s = float3(g.x, PP_GROUND_Y + 0.02, g.y);
                 o.positionCS = TransformWorldToHClip(s);
                 o.cellPx = px;
+                o.lamp = lampW;
                 return o;
             }
 
@@ -88,7 +125,8 @@ Shader "BrumaPx/Diorama/PPSpriteShadow"
                 if (i.cellPx.y < _Feet.y - 1.0) discard;
                 int2 org = int2((int)_Frame.x * cell.x, ((int)_Grid.y - 1 - (int)_Frame.y) * cell.y);
                 if (LOAD_TEXTURE2D(_MainTex, org + p).a < 0.5) discard;
-                return float4(_PP_ShadowTint.rgb, 1.0);
+                float3 lampTint = float3(0.36, 0.37, 0.47);             // linear, multiplied over the lit ground
+                return float4(lerp(_PP_ShadowTint.rgb, lampTint, i.lamp), 1.0);
             }
             ENDHLSL
         }

@@ -1107,52 +1107,6 @@
    ]
   },
   {
-   "name": "idle_h",
-   "frames": 4,
-   "w": 62,
-   "h": 51,
-   "feetX": 31,
-   "feetY": 5,
-   "layers": [
-    "base",
-    "vaina",
-    "hacha",
-    "hacha_espalda",
-    "escudo_espalda",
-    "capucha_cuero",
-    "cofia_malla",
-    "jubon_cuero",
-    "cota_malla",
-    "mangas_cuero",
-    "mangas_malla",
-    "polainas_cuero",
-    "grebas_malla"
-   ]
-  },
-  {
-   "name": "walk_h",
-   "frames": 8,
-   "w": 62,
-   "h": 54,
-   "feetX": 31,
-   "feetY": 7,
-   "layers": [
-    "base",
-    "vaina",
-    "hacha",
-    "hacha_espalda",
-    "escudo_espalda",
-    "capucha_cuero",
-    "cofia_malla",
-    "jubon_cuero",
-    "cota_malla",
-    "mangas_cuero",
-    "mangas_malla",
-    "polainas_cuero",
-    "grebas_malla"
-   ]
-  },
-  {
    "name": "heavy3_h",
    "frames": 8,
    "w": 68,
@@ -1229,6 +1183,52 @@
    "h": 68,
    "feetX": 34,
    "feetY": 17,
+   "layers": [
+    "base",
+    "vaina",
+    "hacha",
+    "hacha_espalda",
+    "escudo_espalda",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
+   ]
+  },
+  {
+   "name": "idle_h",
+   "frames": 4,
+   "w": 68,
+   "h": 51,
+   "feetX": 34,
+   "feetY": 5,
+   "layers": [
+    "base",
+    "vaina",
+    "hacha",
+    "hacha_espalda",
+    "escudo_espalda",
+    "capucha_cuero",
+    "cofia_malla",
+    "jubon_cuero",
+    "cota_malla",
+    "mangas_cuero",
+    "mangas_malla",
+    "polainas_cuero",
+    "grebas_malla"
+   ]
+  },
+  {
+   "name": "walk_h",
+   "frames": 8,
+   "w": 68,
+   "h": 54,
+   "feetX": 34,
+   "feetY": 7,
    "layers": [
     "base",
     "vaina",

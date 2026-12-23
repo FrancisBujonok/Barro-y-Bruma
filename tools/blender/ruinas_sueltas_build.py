@@ -36,6 +36,9 @@ def mats():
     pmat('iron', 'flat', ['141210', '2f3436', '3f3e3b'])
     pmat('soot', 'flat', ['141210', '141210', '2a2420'])
     pmat('weed', 'noise', ['2b3a2a', '3b4a33', '4f5c40'], scale=8.0)
+    pmat('weed_dry', 'noise', ['4e4b34', '6f6a45', '7a6650', '9c8a70'], scale=8.0)
+    pmat('leaf', 'noise', ['1f2a1f', '2b3a2a', '3b4a33', '4f5c40'], scale=12.0)
+    pmat('bloom', 'flat', ['9c8a70', 'b08a6a', 'd2ac88'])
 
 
 def boxc(name, c, half, mat, part, rot=(0, 0, 0)):
@@ -92,11 +95,76 @@ def rubble(name, part, c, r, n, seed, mat='rubble'):
 
 
 def weeds(name, part, c, r, n, seed):
+    """Clumps of weeds (2026-12-23; they were round blobs): tufts of grass blades fanning out, some dry with seed
+    heads, and now and then a broad-leaved weed (nettle, dock) with its leaves spread low. Each clump is one or two
+    light meshes."""
     rnd = random.Random(seed)
     for k in range(n):
         x, y = c[0] + rnd.uniform(-r, r), c[1] + rnd.uniform(-r, r)
-        h = rnd.uniform(0.25, 0.6)
-        rock('%s_%d' % (name, k), (x, y, h * 0.45), (0.18, 0.14, h * 0.5), 'weed', part, seed=seed * 17 + k, squash=1.0)
+        if rnd.random() < 0.28:
+            leafy('%s_%d' % (name, k), part, x, y, rnd)
+        else:
+            tuft('%s_%d' % (name, k), part, x, y, rnd, dry=rnd.random() < 0.35)
+
+
+def _spike(V, F, b, tp, w):
+    i0 = len(V)
+    for q in range(3):
+        a = 2 * math.pi * q / 3
+        V.append((b[0] + w * math.cos(a), b[1] + w * math.sin(a), b[2]))
+    V.append(tp)
+    for q in range(3):
+        F.append((i0 + q, i0 + (q + 1) % 3, i0 + 3))
+
+
+def tuft(name, part, x, y, rnd, dry=False):
+    V, F, heads = [], [], []
+    nb = rnd.randint(7, 12)
+    h0 = rnd.uniform(0.35, 0.75)
+    for j in range(nb):
+        a = rnd.uniform(0, 2 * math.pi)
+        lean = rnd.uniform(0.05, 0.35) * h0
+        h = h0 * rnd.uniform(0.6, 1.1)
+        b = (x + 0.04 * math.cos(a), y + 0.04 * math.sin(a), 0.0)
+        tp = (x + lean * math.cos(a), y + lean * math.sin(a), h)
+        _spike(V, F, b, tp, 0.03)
+        if dry and rnd.random() < 0.4:
+            heads.append(tp)
+    mesh(name, V, F, 'weed_dry' if dry else 'weed', part)
+    if heads:
+        V, F = [], []
+        for tp in heads:
+            _spike(V, F, (tp[0], tp[1], tp[2] - 0.1), (tp[0], tp[1], tp[2] + 0.06), 0.03)
+        mesh(name + '_seed', V, F, 'bloom', part)
+
+
+def leafy(name, part, x, y, rnd):
+    V, F = [], []
+    nl = rnd.randint(5, 7)
+    h = rnd.uniform(0.3, 0.6)
+    _spike(V, F, (x, y, 0.0), (x, y, h + 0.2), 0.025)
+    for j in range(nl):
+        a = 2 * math.pi * j / nl + rnd.uniform(-0.3, 0.3)
+        z = rnd.uniform(0.05, h)
+        L = rnd.uniform(0.22, 0.38) * (1.2 - z / (h + 0.2))
+        ca, sa = math.cos(a), math.sin(a)
+        # a pointed leaf: four points, rising a little then drooping at the tip
+        p0 = (x, y, z)
+        p1 = (x + ca * L * 0.45 - sa * 0.08, y + sa * L * 0.45 + ca * 0.08, z + 0.05)
+        p2 = (x + ca * L, y + sa * L, z - 0.03)
+        p3 = (x + ca * L * 0.45 + sa * 0.08, y + sa * L * 0.45 - ca * 0.08, z + 0.05)
+        i0 = len(V)
+        V += [p0, p1, p2, p3]
+        F += [(i0, i0 + 1, i0 + 2), (i0, i0 + 2, i0 + 3)]
+        # and its underside (own vertices a hair below), so it shows from any side
+        i1 = len(V)
+        V += [(q[0], q[1], q[2] - 0.006) for q in (p0, p1, p2, p3)]
+        F += [(i1, i1 + 2, i1 + 1), (i1, i1 + 3, i1 + 2)]
+    bm = bmesh.new()
+    vs = [bm.verts.new(v) for v in V]
+    for f in F:
+        bm.faces.new([vs[i] for i in f])
+    _obj(name, bm, 'leaf', part)
 
 
 # ------------------------------------------------------------------------------------------------ the props

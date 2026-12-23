@@ -287,7 +287,8 @@ namespace BrumaPx.World
                     if (l.Contains("curandera")) return 14f;        // the healer's hut and garden need a clearing
                     if (l.Contains("posada")) return 12f;
                     if (l.Contains("capilla")) return 12f;          // the chapel and its graveyard
-                    if (RefugeBuilding(l) != null) return 9f;
+                    if (l.Contains("molino")) return 11f;           // with its flume, store, cart and fence (2026-12-23)
+                    if (RefugeBuilding(l) != null) return 10f;      // the yards grew: porch, sheds, fences
                     return 6f;
                 }
                 case "poi":
