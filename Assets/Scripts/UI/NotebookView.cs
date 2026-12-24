@@ -12,6 +12,8 @@ namespace BrumaPx.UI
     /// The hero's notebook (N). One page per skill branch; every skill is a note on the page tied to the ones it needs
     /// with thread. It can be read anywhere, but points are only spent inside a refuge. Opening it pauses the game.
     /// For now the example branch has blank notes ("???") and nothing earns points yet.
+    /// The last page is the diary (Journal): what the hero found out, by day, newest first. It opens on the diary
+    /// when something new was written since the last look.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class NotebookView : MonoBehaviour
@@ -49,6 +51,10 @@ namespace BrumaPx.UI
         readonly List<Text> _tabTexts = new List<Text>();
         readonly List<NodeView> _nodes = new List<NodeView>();
         readonly List<GameObject> _threads = new List<GameObject>();
+        Text _diary;
+        int _diaryScroll;
+
+        bool OnDiary { get { return _branch == branches.Length; } }
 
         public bool IsOpen { get { return _open; } }
 
@@ -103,6 +109,7 @@ namespace BrumaPx.UI
             Time.timeScale = 0f;
             _panel.SetActive(true);
             _panel.transform.SetAsLastSibling();
+            if (Journal.Unread > 0) { _branch = branches.Length; _diaryScroll = 0; }
             ShowBranch(_branch);
         }
 
@@ -120,10 +127,15 @@ namespace BrumaPx.UI
             Time.timeScale = 0f;
 
             Vector2Int step = DioramaInput.MenuStep();
-            if (step != Vector2Int.zero) MoveSelection(step);
+            if (step != Vector2Int.zero)
+            {
+                if (OnDiary) ScrollDiary(-step.y);
+                else MoveSelection(step);
+            }
 
+            int pages = branches.Length + 1;
             int page = DioramaInput.PageStep();
-            if (page != 0 && branches.Length > 1) ShowBranch((_branch + page + branches.Length) % branches.Length);
+            if (page != 0) ShowBranch((_branch + page + pages) % pages);
 
             if (DioramaInput.AdvancePressed()) TryLearn();
             RefreshTexts();
@@ -158,6 +170,17 @@ namespace BrumaPx.UI
                 _tabFrames.Add(tab);
                 _tabTexts.Add(t);
             }
+            {
+                // the diary, last
+                int i = branches.Length;
+                var tab = UiKit.Img(inner.transform, "Tab diario", UiKit.PanelBg);
+                UiKit.Place(tab.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -52f - i * 34f), new Vector2(142f, 28f));
+                var t = UiKit.Txt(tab.transform, "Label", 14, FontStyle.Bold, UiKit.Cream, TextAnchor.MiddleLeft);
+                UiKit.Stretch(t.rectTransform, 10f, 0f, 4f, 0f);
+                t.text = "Diario";
+                _tabFrames.Add(tab);
+                _tabTexts.Add(t);
+            }
 
             var page = UiKit.Img(inner.transform, "Page", PageColor);
             _page = page.rectTransform;
@@ -174,13 +197,27 @@ namespace BrumaPx.UI
 
         void ShowBranch(int index)
         {
-            _branch = Mathf.Clamp(index, 0, Mathf.Max(0, branches.Length - 1));
+            _branch = Mathf.Clamp(index, 0, branches.Length);
             for (int i = _page.childCount - 1; i >= 0; i--) Destroy(_page.GetChild(i).gameObject);
             _nodes.Clear();
             _threads.Clear();
             _selected = 0;
+            _diary = null;
 
-            var def = branches.Length > 0 ? branches[_branch] : null;
+            if (OnDiary)
+            {
+                Journal.Unread = 0;
+                _diary = UiKit.Txt(_page, "Diario", 14, FontStyle.Normal, UiKit.Cream, TextAnchor.UpperLeft);
+                UiKit.Stretch(_diary.rectTransform, 18f, 14f, 18f, 14f);
+                _diary.horizontalOverflow = HorizontalWrapMode.Wrap;
+                _diary.verticalOverflow = VerticalWrapMode.Truncate;
+                _diary.supportRichText = true;
+                FillDiary();
+                Refresh();
+                return;
+            }
+
+            var def = branches.Length > 0 && _branch < branches.Length ? branches[_branch] : null;
             if (def != null)
             {
                 var list = def.Nodes;
@@ -210,6 +247,32 @@ namespace BrumaPx.UI
                 for (int i = 0; i < _nodes.Count; i++) BuildNode(_nodes[i]);
             }
             Refresh();
+        }
+
+        // newest first, from the entry the scroll points at
+        void FillDiary()
+        {
+            if (_diary == null) return;
+            var list = Journal.Entries;
+            if (list.Count == 0)
+            {
+                _diary.text = "Todavía no anoté nada.";
+                return;
+            }
+            _diaryScroll = Mathf.Clamp(_diaryScroll, 0, list.Count - 1);
+            var sb = new System.Text.StringBuilder();
+            for (int i = list.Count - 1 - _diaryScroll; i >= 0; i--)
+            {
+                var e = list[i];
+                sb.Append("<b>Día ").Append(e.day).Append(" · ").Append(e.title).Append("</b>\n").Append(e.text).Append("\n\n");
+            }
+            _diary.text = sb.ToString();
+        }
+
+        void ScrollDiary(int by)
+        {
+            _diaryScroll += by;
+            FillDiary();
         }
 
         static Vector2 OnPage(NodeView n)
@@ -283,6 +346,13 @@ namespace BrumaPx.UI
         void RefreshTexts()
         {
             if (_detail == null) return;
+            if (OnDiary)
+            {
+                int n = Journal.Entries.Count;
+                _detail.text = n == 0 ? "Lo que vaya descubriendo se anota solo." : "Lo que fui anotando, del último día al primero (" + n + (n == 1 ? " nota)." : " notas).");
+                _footer.text = "Día " + ChapterState.Day + "\nFlechas arriba y abajo: leer   Q W: cambiar de página   N o Esc: cerrar";
+                return;
+            }
             if (_selected >= 0 && _selected < _nodes.Count)
             {
                 var node = _nodes[_selected].node;

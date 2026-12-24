@@ -488,8 +488,15 @@ namespace BrumaPx.UI.Hud
             WoodPanel(426, 8, 46, 15);
             _c.Bits(night ? Moon : Sun, 430, 13, Map(HudCanvas.g8, night ? HudCanvas.g9 : HudCanvas.p1));
             Text(hh.ToString("00") + ":" + mm.ToString("00"), 438, 12, HudCanvas.bo, HudCanvas.None);
+            // the day of the chapter (ChapterState), under the clock, and the zone under it
+            int zy = 29;
+            if (ChapterState.Started)
+            {
+                TextR("Día " + ChapterState.Day, 472, 27, HudCanvas.g8, HudCanvas.k0);
+                zy = 38;
+            }
             string zone = MapWorld.ZoneName;
-            if (!string.IsNullOrEmpty(zone)) TextR(_f.Fit(zone, 150), 472, 29, HudCanvas.g9, HudCanvas.k0);
+            if (!string.IsNullOrEmpty(zone)) TextR(_f.Fit(zone, 150), 472, zy, HudCanvas.g9, HudCanvas.k0);
         }
 
         void DrawBoss()

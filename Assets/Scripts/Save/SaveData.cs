@@ -57,6 +57,17 @@ namespace BrumaPx.Save
         public Leftover[] leftovers = new Leftover[0];
         public string[] plagueIds = new string[0];
         public int[] plagueStates = new int[0];
+
+        // the chapter's story (ChapterState) and the diary of the notebook (Journal); chapterHours -1: not started
+        public int jump;
+        public float chapterHours = -1f;
+        public float chapterStartHour = 16f;
+        public float jumpAtHours;
+        public string[] flags = new string[0];
+        public int[] journalDays = new int[0];
+        public string[] journalTitles = new string[0];
+        public string[] journalTexts = new string[0];
+        public string[] journalDone = new string[0];
     }
 
     /// <summary>What was left inside a piece of furniture because it did not fit in the bag.</summary>
