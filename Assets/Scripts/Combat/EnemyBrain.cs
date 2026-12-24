@@ -452,7 +452,7 @@ namespace BrumaPx.Combat
             _deadYaw = transform.eulerAngles.y;
             _attack.Cancel();
             All.Remove(this);
-            Destroy(gameObject, 60f);
+            BrumaPx.World.Corpse.Begin(gameObject);      // stays a while, then thins out (Corpse.Linger)
         }
 
         void TickDead(float dt)

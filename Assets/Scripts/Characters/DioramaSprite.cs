@@ -21,6 +21,8 @@ namespace BrumaPx.Characters
         public Material shadowMaterial;
         [Tooltip("View index. 4 views: 0 up (away), 1 left, 2 down (towards the camera), 3 right. 8 views: 0 down, 1 down-right, 2 right, 4 up, 6 left.")]
         public int direction = 2;
+        /// <summary>1 drawn whole, 0 gone: the sprite and its shadow thin out on the pixel lattice (a body going).</summary>
+        [System.NonSerialized] public float fade = 1f;
 
         static readonly int MainTexId = Shader.PropertyToID("_MainTex");
         static readonly int ZoneTexId = Shader.PropertyToID("_ZoneTex");
@@ -30,6 +32,7 @@ namespace BrumaPx.Characters
         static readonly int WoundId = Shader.PropertyToID("_ZoneWound");
         static readonly int BrumaId = Shader.PropertyToID("_ZoneBruma");
         static readonly int FlashId = Shader.PropertyToID("_Flash");
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
 
         // hit flash: two short white blinks (real time, so a hit stop does not stretch them)
         const float FlashOn = 0.07f, FlashGap = 0.05f;
@@ -261,6 +264,7 @@ namespace BrumaPx.Characters
             _block.SetFloatArray(WoundId, _wound);
             _block.SetFloatArray(BrumaId, _bruma);
             _block.SetFloat(FlashId, FlashLit ? 1f : 0f);
+            _block.SetFloat(FadeId, fade);
             _renderer.SetPropertyBlock(_block);
         }
 

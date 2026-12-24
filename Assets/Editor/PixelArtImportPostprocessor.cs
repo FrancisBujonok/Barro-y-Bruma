@@ -16,8 +16,24 @@ namespace BarroYBruma.Editor
         /// <summary>Source resolution of one world unit (one floor tile) in pixels.</summary>
         public const float PixelsPerUnit = 32f;
 
+        /// <summary>Dialogue portraits: read pixel by pixel by the HUD, so readable and untouched.</summary>
+        public const string PortraitRoot = "Assets/Resources/Retratos/";
+
         private void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith(PortraitRoot))
+            {
+                var ti = (TextureImporter)assetImporter;
+                ti.textureType = TextureImporterType.Default;
+                ti.isReadable = true;
+                ti.filterMode = FilterMode.Point;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                return;
+            }
             if (!assetPath.StartsWith(ArtRoot)) return;
 
             var importer = (TextureImporter)assetImporter;

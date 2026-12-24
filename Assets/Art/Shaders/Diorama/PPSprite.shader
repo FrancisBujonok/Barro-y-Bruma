@@ -19,6 +19,7 @@ Shader "BrumaPx/Diorama/PPSprite"
         _LightHeight ("Height where lamp light is read", Float) = 0.9
         _BrumaReach ("Share of a zone the Bruma covers at 100", Range(0.2, 1)) = 0.95
         _Flash ("Hit flash (1 = bone white)", Range(0, 1)) = 0
+        _Fade ("Density (1 whole, 0 gone)", Range(0, 1)) = 1
         _MoonRim ("Moonlight rim at night (0 = off)", Range(0, 1)) = 1
     }
 
@@ -47,6 +48,7 @@ Shader "BrumaPx/Diorama/PPSprite"
             float _LightHeight;
             float _BrumaReach;
             float _Flash;    // set per sprite by DioramaSprite.Flash() when it takes a blow
+            float _Fade;     // 1 whole, 0 gone: a body that goes thins out on the lattice (Corpse)
             float _MoonRim;
             float4 _Grid;    // x columns, y rows, z cell width in texels, w cell height (0 = square)
             float4 _Feet;    // xy: feet inside the cell, texels from the left and from the bottom
@@ -145,6 +147,7 @@ Shader "BrumaPx/Diorama/PPSprite"
 
                 float2 lat = PP_Lattice(i.feetWS) + float2(p) - _Feet.xy;
                 if (PP_IslandClip(i.feetWS, lat)) discard;
+                if (_Fade < 0.999 && PP_Bayer(lat) > _Fade) discard;
 
                 float4 c = LOAD_TEXTURE2D(_MainTex, org + p);
                 float3 col;

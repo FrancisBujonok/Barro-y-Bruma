@@ -1,0 +1,32 @@
+{
+ "views": 8,
+ "clips": [
+  {
+   "name": "idle",
+   "frames": 4,
+   "dirs": 8,
+   "w": 22,
+   "h": 19,
+   "feetX": 11,
+   "feetY": 5
+  },
+  {
+   "name": "peck",
+   "frames": 4,
+   "dirs": 8,
+   "w": 22,
+   "h": 17,
+   "feetX": 11,
+   "feetY": 4
+  },
+  {
+   "name": "fly",
+   "frames": 4,
+   "dirs": 8,
+   "w": 46,
+   "h": 39,
+   "feetX": 23,
+   "feetY": 13
+  }
+ ]
+}

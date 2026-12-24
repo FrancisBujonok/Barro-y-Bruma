@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7421804b5049392468adbd9ec12284ea, type: 3}
+  m_Name: Cuervo
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Characters.CharacterLayerSet
+  views: 8
+  cell: 128
+  columns: 9
+  rows: 13
+  feet: {x: 64, y: 36}
+  layers: []
+  baseLayers: []
+  hiddenUnderHeadgear: []
+  zoneMap: {fileID: 0}
+  zoneIds: []
+  clips:
+  - name: idle
+    frames: 4
+    directions: 8
+    fps: 5
+    loop: 1
+    sheet: {fileID: 2800000, guid: 38546e7297ed012468e7e5eb11604427, type: 3}
+    size: {x: 22, y: 19}
+    feet: {x: 11, y: 5}
+    zoneSheet: {fileID: 0}
+    reverse: 0
+    reverseOf: 
+    hitFrom: 0
+    hitTo: 0
+  - name: peck
+    frames: 4
+    directions: 8
+    fps: 7
+    loop: 1
+    sheet: {fileID: 2800000, guid: f22345b178cdc4046bf46f5d20e216c2, type: 3}
+    size: {x: 22, y: 17}
+    feet: {x: 11, y: 4}
+    zoneSheet: {fileID: 0}
+    reverse: 0
+    reverseOf: 
+    hitFrom: 0
+    hitTo: 0
+  - name: fly
+    frames: 4
+    directions: 8
+    fps: 12
+    loop: 1
+    sheet: {fileID: 2800000, guid: ae1691ffa2f11f54e87bf7619e946906, type: 3}
+    size: {x: 46, y: 39}
+    feet: {x: 23, y: 13}
+    zoneSheet: {fileID: 0}
+    reverse: 0
+    reverseOf: 
+    hitFrom: 0
+    hitTo: 0
+  layered: 0

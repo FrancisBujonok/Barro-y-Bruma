@@ -262,6 +262,14 @@ namespace BrumaPx.EditorTools
                 }
             }
 
+            // crows that come down to the bodies (CrowFlock): idle, peck, fly
+            var cuervo = ClipSheetSet("Assets/Characters/Cuervo", DataFolder + "/Cuervo.asset", log);
+            if (cuervo != null)
+            {
+                var a = Actor("Cuervo", cuervo, mat, shadow);
+                a.faceHero = false;
+            }
+
             var guardia = ClipSheetSet("Assets/Characters/Guardia", DataFolder + "/Guardia.asset", log);
             if (guardia != null)
             {
@@ -298,6 +306,8 @@ namespace BrumaPx.EditorTools
                 case "roll": case "roll_s": case "hurt_s": case "sheathe": case "draw": loop = false; break;
                 case "light1": case "light2": case "light3": case "heavy1": case "heavy2": case "heavy3": loop = false; fps = 10f; break;
                 case "crawl": fps = 7f; break;
+                case "fly": fps = 12f; break;
+                case "peck": fps = 7f; break;
                 case "crawl2": fps = 9f; break;
                 case "slash": fps = 10f; loop = false; break;
                 case "bite": case "bite2": fps = 10f; loop = false; break;

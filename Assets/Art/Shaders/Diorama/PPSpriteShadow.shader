@@ -13,6 +13,7 @@ Shader "BrumaPx/Diorama/PPSpriteShadow"
     {
         _MainTex ("Composed sheet", 2D) = "black" {}
         _Width ("Shadow width (1 = as wide as the sprite)", Range(0.3, 1.5)) = 0.8
+        _Fade ("Density (1 whole, 0 gone)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -44,6 +45,7 @@ Shader "BrumaPx/Diorama/PPSpriteShadow"
             float4 _Feet;
             float4 _Frame;
             float _Width;
+            float _Fade;
 
             struct Attributes
             {
@@ -125,6 +127,7 @@ Shader "BrumaPx/Diorama/PPSpriteShadow"
                 if (i.cellPx.y < _Feet.y - 1.0) discard;
                 int2 org = int2((int)_Frame.x * cell.x, ((int)_Grid.y - 1 - (int)_Frame.y) * cell.y);
                 if (LOAD_TEXTURE2D(_MainTex, org + p).a < 0.5) discard;
+                if (_Fade < 0.999 && PP_Bayer(floor(i.positionCS.xy)) > _Fade) discard;
                 float3 lampTint = float3(0.36, 0.37, 0.47);             // linear, multiplied over the lit ground
                 return float4(lerp(_PP_ShadowTint.rgb, lampTint, i.lamp), 1.0);
             }

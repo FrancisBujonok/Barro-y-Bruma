@@ -3,6 +3,7 @@ using BrumaPx.Atmosphere;
 using BrumaPx.Characters;
 using BrumaPx.Combat;
 using BrumaPx.Data;
+using BrumaPx.Dialogue;
 using BrumaPx.Player;
 using BrumaPx.World;
 using UnityEngine;
@@ -61,6 +62,8 @@ namespace BrumaPx.UI.Hud
         DayNightWeather _clock;
 
         readonly Dictionary<string, Sprite32> _icons = new Dictionary<string, Sprite32>();
+        readonly Dictionary<string, Sprite32> _portraits = new Dictionary<string, Sprite32>();
+        DialogueBox _dialogue;
         Sprite32 _dollFront, _dollBack, _zoneFront, _zoneBack;
         int[] _zoneToBody;
         Vector2Int[] _frontCentre;
@@ -97,11 +100,18 @@ namespace BrumaPx.UI.Hud
             _c = new HudCanvas();
             _f = new HudFont(Resources.Load<Texture2D>("Menu/menu_font"), Resources.Load<TextAsset>("Menu/menu_font"));
             LoadArt();
+            DialogueBox.PixelMode = true;
+            DialogueBox.Paginate = PaginateDialogue;
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+                DialogueBox.PixelMode = false;
+                DialogueBox.Paginate = null;
+            }
             if (_combat != null) { _combat.Announce -= OnAnnounce; _combat.Exhausted -= OnExhausted; }
             if (_health != null) _health.Damaged -= OnDamaged;
             if (_body != null) _body.Notice -= OnAnnounce;
@@ -123,6 +133,7 @@ namespace BrumaPx.UI.Hud
             if (_botica == null) _botica = hero.AddComponent<BoticaWindow>();
             _bodyPanel = FindFirstObjectByType<BodyPanel>();
             _clock = FindFirstObjectByType<DayNightWeather>();
+            _dialogue = FindFirstObjectByType<DialogueBox>(FindObjectsInactive.Include);
 
             _combat.Announce += OnAnnounce;
             _combat.Exhausted += OnExhausted;
@@ -142,6 +153,11 @@ namespace BrumaPx.UI.Hud
                 else if (t.name == "doll_back_l") _dollBack = new Sprite32(t);
                 else if (t.name == "doll_front_l_zonas") _zoneFront = new Sprite32(t);
                 else if (t.name == "doll_back_l_zonas") _zoneBack = new Sprite32(t);
+            }
+            foreach (var t in Resources.LoadAll<Texture2D>("Retratos"))
+            {
+                try { _portraits[t.name] = new Sprite32(t); }
+                catch (UnityException) { Debug.LogWarning("Retrato no legible (Read/Write): " + t.name); }
             }
             if (_zoneFront != null)
             {
@@ -288,6 +304,15 @@ namespace BrumaPx.UI.Hud
             bool bagOpen = _botica != null && _botica.IsOpen;
 
             if (bodyOpen) { DrawBodyWindow(t); return; }
+            if (_dialogue != null && _dialogue.IsOpen)
+            {
+                DrawClock();
+                DrawBoss();
+                DrawStatus(t);
+                DrawDialogue(t);
+                if (_hitFlash > 0f) _c.Frame(0, 0, HudCanvas.W, HudCanvas.H, HudCanvas.alr, HudCanvas.alr, HudCanvas.alr);
+                return;
+            }
 
             DrawBelt();
             DrawClock();
@@ -585,6 +610,79 @@ namespace BrumaPx.UI.Hud
                     for (int k = 3; k < 19; k++) { _c.Put(sx + i * 24 + k, y + 20 + k, HudCanvas.alr); _c.Put(sx + i * 24 + 21 - k, y + 20 + k, HudCanvas.alr); }
             }
             Text(_f.Fit(line, w - 16), x + 8, y + 47, left.Count > 0 ? HudCanvas.p1 : HudCanvas.k5, HudCanvas.None);
+        }
+
+        // ------------------------------------------------------------------------------------------ dialogue (368 x 72)
+
+        // Leather box along the bottom, where the belt was, with the speaker's portrait in an iron well that stands
+        // over its top edge and the name on a tab. 64 px portraits rendered in Blender (tools/blender/retratos_npc.py).
+        const int DlgX = 56, DlgY = 190, DlgW = 368, DlgH = 72, DlgTextX = DlgX + 90, DlgTextW = DlgW - 90 - 10, DlgLines = 4;
+
+        List<string> PaginateDialogue(string text)
+        {
+            var pages = new List<string>();
+            var lines = _f.Wrap(text, DlgTextW, 999);
+            for (int i = 0; i < lines.Count; i += DlgLines)
+                pages.Add(string.Join("\n", lines.GetRange(i, Mathf.Min(DlgLines, lines.Count - i)).ToArray()));
+            return pages;
+        }
+
+        Sprite32 Portrait(string id, string mood)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            Sprite32 s;
+            if (_portraits.TryGetValue(id + "_" + mood, out s)) return s;
+            return _portraits.TryGetValue(id + "_neutral", out s) ? s : null;
+        }
+
+        void DrawDialogue(float t)
+        {
+            var d = _dialogue;
+            int rise = Mathf.Clamp(6 - Mathf.RoundToInt(d.OpenAge / 0.12f * 6f), 0, 6);   // slides up into place
+            int x = DlgX, y = DlgY + rise, w = DlgW, h = DlgH;
+            _c.Panel(x, y, w, h, HudCanvas.k2, Leather);
+            for (int i = x + 4; i < x + w - 4; i += 3) { _c.Put(i, y + 3, HudCanvas.k4); _c.Put(i, y + h - 4, HudCanvas.k4); }
+            IronCorners(x, y, w, h, 6);
+
+            // portrait well
+            int px = x + 12, py = y - 8;
+            _c.Panel(px, py, 68, 68, HudCanvas.k1, Iron);
+            _c.Dith(px + 2, py + 2, 64, 64, HudCanvas.s0, 4);
+            var sp = Portrait(d.PortraitId, d.Mood);
+            if (sp != null) _c.Blit(sp, px + 2 + (64 - sp.w) / 2, py + 2 + (64 - sp.h));
+            else _c.Bits(Mist, px + 32, py + 30, Map(HudCanvas.k3, HudCanvas.k2));
+            _c.Put(px + 3, py + 3, HudCanvas.g9); _c.Put(px + 64, py + 3, HudCanvas.g9);
+            _c.Put(px + 3, py + 64, HudCanvas.g7); _c.Put(px + 64, py + 64, HudCanvas.g7);
+
+            // name tab
+            string name = _f.Fit(d.Speaker ?? string.Empty, DlgTextW - 20);
+            if (name.Length > 0)
+            {
+                int nw = _f.Measure(name) + 14, nx = DlgTextX - 6, ny = y - 12;
+                _c.Panel(nx, ny, nw, 15, HudCanvas.k1, Leather);
+                Text(name, nx + 7, ny + 4, HudCanvas.bo, HudCanvas.None);
+            }
+
+            // text, revealed over the pre-wrapped page so words never jump lines while they type
+            string page = d.PageText ?? string.Empty;
+            int shown = d.ShownChars, n = 0, ty = y + 10;
+            foreach (var line in page.Split('\n'))
+            {
+                int take = Mathf.Clamp(shown - n, 0, line.Length);
+                if (take > 0) Text(line.Substring(0, take), DlgTextX, ty, HudCanvas.g9, HudCanvas.None);
+                n += line.Length + 1;
+                ty += 12;
+            }
+
+            // advance hint, once the page is out
+            if (!d.Typing)
+            {
+                string hint = d.LastPage ? "cerrar" : "seguir";
+                int hx = x + w - 12 - (_f.Measure(hint) + 13), hy = y + h - 17;
+                Keybox("E", hx, hy);
+                bool on = ((int)(t * 2.5f) & 1) == 0;
+                Text(hint, hx + 13, hy + 2, on ? HudCanvas.k5 : HudCanvas.k4, HudCanvas.None);
+            }
         }
 
         // ------------------------------------------------------------------------------------------ the botica (bag)

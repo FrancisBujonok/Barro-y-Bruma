@@ -1271,6 +1271,7 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             }
             string id = NpcSpriteId(m.label);
             if (id != null) ActorSpriteDriver.Attach(g, id, ActorSpriteDriver.Mode.Npc);
+            if (t != null && id != null) t.portraitId = PortraitId(id);
 
             // The woodcutter lives chained in the basement of his cabin: he only exists down there.
             if (id == "Lenador")
@@ -1299,6 +1300,21 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
         }
 
         // NPCs with a sprite of their own, found by the label of the marker. The rest keep the hooded figure.
+        /// <summary>Sprite id -> key of its dialogue portraits (Resources/Retratos/&lt;key&gt;_&lt;mood&gt;.png).</summary>
+        static string PortraitId(string spriteId)
+        {
+            switch (spriteId)
+            {
+                case "MedicoPeste": return "medico";
+                case "Lenador": return "lenador";
+                case "Curandera": return "curandera";
+                case "Superviviente": return "superviviente";
+                case "Guardia": return "guardia";
+                case "Cochero": return "cochero";
+            }
+            return null;
+        }
+
         static string NpcSpriteId(string label)
         {
             if (string.IsNullOrEmpty(label)) return null;
