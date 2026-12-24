@@ -11,9 +11,11 @@ namespace BrumaPx.Audio
     /// The hero's sounds. AudioManager adds it to the hero; it only watches what DioramaHero, HeroCombat, Health and
     /// the sprite are already doing, so no gameplay script calls it.
     /// - Footsteps on the frames where a foot lands in the walk and sprint clips, by surface: grass, earth, mud,
-    ///   stone, wood, shallow water. Indoors the floor of the building decides; rain turns earth into mud.
+    ///   stone, wood, shallow water. Indoors the floor of the building decides; rain turns earth into mud. A foot in a
+    ///   puddle or a pool of the marsh adds a splash on top (sfx_chapoteo; GroundMarks.PuddleAt, claude/ambiente-vivo.md).
     /// - Sword: the swing sounds as the blade starts to move (end of the wind-up); light, heavy and the finisher.
     /// - A blow that lands on an enemy, a blocked blow, a parry, a broken guard, getting hurt, falling and coming back.
+    ///   Any blow that spills blood or Bruma (the splash of GroundMarks) adds a soft wet splat (sfx_salpicadura).
     /// - Roll (cloth, body on the ground and a footstep when he gets up), drawing and sheathing, running out of stamina.
     /// </summary>
     [DisallowMultipleComponent]
@@ -113,6 +115,8 @@ namespace BrumaPx.Audio
             int s = SurfaceAt(transform.position);
             float v = volume * (s == Agua ? 0.9f : (s == Piedra ? 0.85f : 1f));
             Am.Play("paso_" + Surfaces[s], Feet, v, AudioChannel.Efectos, 0.07f, 0.2f);
+            if (s != Agua && GroundMarks.PuddleAt(transform.position))
+                Am.Play("sfx_chapoteo", Feet, volume * 1.1f, AudioChannel.Efectos, 0.08f, 0.15f);
         }
 
         /// <summary>Surface under a point: 0 grass, 1 earth, 2 mud, 3 stone, 4 wood, 5 shallow water (enemies use it too).</summary>
@@ -140,7 +144,7 @@ namespace BrumaPx.Audio
                 case MapGrid.WaterDeckId: s = Madera; break;
                 default: s = Tierra; break;     // bosque muerto, camino, aldea
             }
-            if (s == Tierra && Raining()) s = Barro;
+            if (s == Tierra && (Raining() || DayNightWeather.Puddles > 0.3f)) s = Barro;     // still mud while the puddles last
             return s;
         }
 
@@ -235,6 +239,10 @@ namespace BrumaPx.Audio
 
         void OnAnyDamaged(Health victim, float amount, Vector2 dir)
         {
+            // the wet splat of the blood or Bruma that GroundMarks throws on the ground (same threshold)
+            if (victim != null && Am != null && amount >= 1.5f && !WorldAudio.IsDoor(victim))
+                Am.Play("sfx_salpicadura", victim.transform.position + Vector3.up * 0.5f, Mathf.Lerp(0.35f, 0.6f, Mathf.Clamp01(amount / 40f)),
+                        AudioChannel.Efectos, 0.08f, 0.15f);
             if (victim == null || victim == _health || _combat == null || Am == null) return;
             if (victim.team == (_health != null ? _health.team : 0) || !_combat.IsAttacking) return;
             if (WorldAudio.IsDoor(victim)) return;     // a door: WorldAudio plays wood, not flesh

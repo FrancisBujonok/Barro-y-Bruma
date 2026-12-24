@@ -20,6 +20,9 @@ float4 _PP_Weather;     // x: mist density multiplier, y: mist threshold shift, 
 float4 _PP_LightCount;  // x: number of lamp lights in use
 float4 _PP_LightPos[8]; // xyz: position, w: radius
 float4 _PP_LightCol[8]; // rgb: colour * intensity
+float4 _PP_Ground;      // set by DayNightWeather: x wind strength (0 calm, ~1.4 storm), y wind clock (seconds that run
+                        // faster with the wind), z puddles (0 dry, 1 full; fills in about 40 s of rain, dries in 150 s),
+                        // w rain falling now (0..1)
 
 static const float PP_GROUND_Y = 0.0;
 
@@ -57,6 +60,21 @@ float PP_Noise(float2 p)
     float c = PP_Hash(i + float2(0.0, 1.0));
     float d = PP_Hash(i + float2(1.0, 1.0));
     return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+// The wind blows east-south-east: to the right of the screen and a little towards the camera, like the smoke.
+static const float2 PP_WIND_DIR = float2(0.81, -0.59);
+
+// How hard the wind leans things at a point right now (0 calm .. about 1.4 in a storm gust). q is a position in
+// metres; gusts sweep across it with the wind: slow patches of noise and a rolling wave.
+float PP_Gust(float2 q, float along)
+{
+    float s = _PP_Ground.x;
+    if (s <= 0.0) return 0.0;
+    float clock = _PP_Ground.y;
+    float wave = 0.5 + 0.5 * sin(along * 0.45 - clock * 2.4);
+    float patchy = PP_Noise(q * 0.07 - float2(clock * 0.5, 0.0));
+    return s * (0.55 * patchy + 0.45 * wave);
 }
 
 float PP_Fbm(float2 p)

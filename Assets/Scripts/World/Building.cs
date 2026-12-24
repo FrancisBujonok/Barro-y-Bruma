@@ -53,6 +53,9 @@ namespace BrumaPx.World
         /// <summary>True while the hero stands inside the walls (ground floor).</summary>
         public bool HeroInside { get; private set; }
 
+        /// <summary>How far the roof is dissolved right now (0 solid, 1 gone): a crow on it flies off (PerchedCrows).</summary>
+        public float RoofCut { get { return _cut; } }
+
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 

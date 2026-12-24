@@ -313,6 +313,17 @@ namespace BrumaPx.EditorTools
                     pe.material = PuffMaterial();
                 }
             }
+            // where crows sit (claude/ambiente-vivo.md): the live crows of PerchedCrows take the place of the modelled ones
+            if (data.ContainsKey("perches"))
+            {
+                foreach (var o in (List<object>)data["perches"])
+                {
+                    var go = new GameObject("Perch");
+                    go.transform.SetParent(Group("cabin").transform, false);
+                    go.transform.localPosition = V3(o) * S;
+                    go.AddComponent<CrowPerch>();
+                }
+            }
             if (data.ContainsKey("bubbles"))
             {
                 foreach (var o in (List<object>)data["bubbles"])

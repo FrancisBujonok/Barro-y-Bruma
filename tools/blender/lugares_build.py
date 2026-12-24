@@ -366,6 +366,8 @@ def meta():
         info['smoke'] = [U(*p) for p in MORE['smoke']]
     if MORE['bubbles']:
         info['bubbles'] = [{'pos': U(*p), 'radius': r} for (p, r) in MORE['bubbles']]
+    if MORE['perches']:
+        info['perches'] = [U(*p) for p in MORE['perches']]
     return info
 
 
@@ -375,7 +377,8 @@ def meta():
 # strewn along the road; the altar an outer ring of toad totems, a path of candles, the cultists' lean-to with a
 # brewing cauldron, a sacrificial post with chains.
 
-MORE = {'lights': [], 'smoke': [], 'bubbles': []}
+MORE = {'lights': [], 'smoke': [], 'bubbles': [], 'perches': []}
+MODELLED_CROWS = False
 
 
 def mats_more():
@@ -415,6 +418,11 @@ def m_crown(name, c, r):
 
 
 def m_crow(name, c, yaw, seed):
+    # 2026-12-24: the crows are live now (PerchedCrows in Unity, claude/ambiente-vivo.md); the place only keeps the
+    # spot where one sits, and the crow comes and goes. MODELLED_CROWS = True brings the old static ones back.
+    if not MODELLED_CROWS:
+        MORE['perches'].append(tuple(c))
+        return
     c = Vector(c)
     d = Vector((math.cos(yaw), math.sin(yaw), 0))
     rock(name, c + Vector((0, 0, 0.09)), (0.07, 0.07, 0.08), 'crow', 'main', seed=seed, squash=1.0)

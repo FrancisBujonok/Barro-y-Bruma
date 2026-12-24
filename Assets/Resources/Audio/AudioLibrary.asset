@@ -344,6 +344,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 3d2d8f0fcb69ed34b9cf2c476329c162, type: 3}
   - key: paso_tierra_4
     clip: {fileID: 8300000, guid: 54982d49a6afcd0429b1a670d8afcc91, type: 3}
+  - key: sfx_aleteo_1
+    clip: {fileID: 8300000, guid: 52e7324f69027c24c8843085adf55eda, type: 3}
+  - key: sfx_aleteo_2
+    clip: {fileID: 8300000, guid: d36fc7499b7f1c94bb2d7b37afecffe0, type: 3}
   - key: sfx_armario
     clip: {fileID: 8300000, guid: e440b24815ee58445a2bbbaa253206a1, type: 3}
   - key: sfx_bloqueo_1
@@ -354,6 +358,22 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 2bf6c4af71048cc4fa5023f344a2f3e1, type: 3}
   - key: sfx_cansado
     clip: {fileID: 8300000, guid: 1d4be2bc381b7234289865812a6d48b6, type: 3}
+  - key: sfx_chapoteo_1
+    clip: {fileID: 8300000, guid: 1a7c906953799eb46bae5d2df9cab07d, type: 3}
+  - key: sfx_chapoteo_2
+    clip: {fileID: 8300000, guid: c486caeeae9650444881a0fb8fe82699, type: 3}
+  - key: sfx_chapoteo_3
+    clip: {fileID: 8300000, guid: 9b79420a3a2185346a4f6ffa83ed605b, type: 3}
+  - key: sfx_chapoteo_4
+    clip: {fileID: 8300000, guid: f5670f8615dfeff43a57e44566d0283c, type: 3}
+  - key: sfx_cuervo_1
+    clip: {fileID: 8300000, guid: b7e11e07c6ea42642bd6b28c12e143e5, type: 3}
+  - key: sfx_cuervo_2
+    clip: {fileID: 8300000, guid: 1e6291b2d2b625d4891284cfdcc95f39, type: 3}
+  - key: sfx_cuervo_3
+    clip: {fileID: 8300000, guid: e8f578cf1a635d5428b51b772e5f05e7, type: 3}
+  - key: sfx_cuervo_4
+    clip: {fileID: 8300000, guid: 3901cbbf2ccb3c6488383a3d5b6e93da, type: 3}
   - key: sfx_dano_1
     clip: {fileID: 8300000, guid: 87aeaaa235205a64ca97816fdee00355, type: 3}
   - key: sfx_dano_2
@@ -478,6 +498,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: b12524592e9fff0429801fff1b081142, type: 3}
   - key: sfx_rodar_3
     clip: {fileID: 8300000, guid: 496bf9821c11d3347bb72b694753a47f, type: 3}
+  - key: sfx_salpicadura_1
+    clip: {fileID: 8300000, guid: c75c8cf990fc5174c8c82f8bfc8cd412, type: 3}
+  - key: sfx_salpicadura_2
+    clip: {fileID: 8300000, guid: ed3fa1b68bc32c34eb318d4e21e65165, type: 3}
+  - key: sfx_salpicadura_3
+    clip: {fileID: 8300000, guid: 2ca72e962a00fb0498b2def0d21b7bba, type: 3}
   - key: sfx_trampilla
     clip: {fileID: 8300000, guid: 42cc09519c6ba394aba1028cd3229a98, type: 3}
   - key: sfx_trueno_1

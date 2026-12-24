@@ -25,7 +25,9 @@ Shader "BrumaPx/Diorama/PPShadow"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #include "PPCommon.hlsl"
+            // full path: Unity kept an old path for this file (from before it moved here) and lost the include
+            // every time PPCommon changed, which turned all the shadows magenta
+            #include "Assets/Art/Shaders/Diorama/PPCommon.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; };

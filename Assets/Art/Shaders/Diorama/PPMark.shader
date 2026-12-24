@@ -6,7 +6,7 @@ Shader "BrumaPx/Diorama/PPMark"
     // pixel lattice, like the smoke, and take the time of day and the lamps like the ground.
     // Per vertex:  uv0 = (x, y in -1..1 across the quad, seed, unused)
     //              color = core colour, alpha = density (1 solid, 0 gone)
-    //              uv1 = (edge colour rgb, kind)   kind: 0 boot, 1 paw, 2 splash, 3 pool
+    //              uv1 = (edge colour rgb, kind)   kind: 0 boot, 1 paw, 2 splash, 3 pool, 4 ripple (a foot in a puddle)
     Properties
     {
         _Dummy ("Unused", Float) = 0
@@ -106,6 +106,20 @@ Shader "BrumaPx/Diorama/PPMark"
                 return r > 0.95 ? 0 : (r > 0.72 ? 1 : 2);
             }
 
+            // a foot in a puddle: a thin ring of water (core) that the quad grows outwards, and drops thrown up inside it
+            int Ripple(float2 p, float seed)
+            {
+                float r = length(p);
+                if (r > 0.72 && r < 1.0) return PP_Hash(floor(p * 7.0) + seed) > 0.15 ? 2 : 0;
+                for (int k = 0; k < 4; k++)
+                {
+                    float a = PP_Hash(float2(seed, k + 2.0)) * 6.2832;
+                    float d = 0.3 + PP_Hash(float2(k + 7.0, seed)) * 0.3;
+                    if (length(p - float2(cos(a), sin(a)) * d) < 0.11) return 1;
+                }
+                return 0;
+            }
+
             float4 Frag(Varyings i) : SV_Target
             {
                 float2 lat = PP_Lattice(i.positionWS);
@@ -114,7 +128,7 @@ Shader "BrumaPx/Diorama/PPMark"
                 float2 p = i.uv0.xy;
                 float seed = i.uv0.z;
                 int kind = (int)round(i.uv1.w);
-                int t = kind == 0 ? Boot(p) : (kind == 1 ? Paw(p) : (kind == 2 ? Splash(p, seed) : Pool(p, seed)));
+                int t = kind == 0 ? Boot(p) : (kind == 1 ? Paw(p) : (kind == 2 ? Splash(p, seed) : (kind == 3 ? Pool(p, seed) : Ripple(p, seed))));
                 if (t == 0) discard;
                 float3 col = t == 2 ? i.color.rgb : i.uv1.rgb;
                 return float4(PP_Atmos(col, i.positionWS, lat), 1.0);

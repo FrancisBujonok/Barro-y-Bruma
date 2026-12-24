@@ -40,6 +40,18 @@ namespace BrumaPx.Atmosphere
         /// <summary>How strongly the lamps are on right now, 0 to 1.</summary>
         public float LampStrength { get; private set; }
 
+        /// <summary>Wind strength right now (0 calm, about 1.4 in a storm), with slow lulls and swells.</summary>
+        public static float Wind { get; private set; }
+        /// <summary>Puddles on roads, fields and mud: 0 dry, 1 full. Fills in about 40 s of rain, dries in about 150 s.</summary>
+        public static float Puddles { get; private set; }
+        /// <summary>Rain falling now, 0 to 1.</summary>
+        public static float RainNow { get; private set; }
+
+        // wind and puddles (claude/ambiente-vivo.md): published to the shaders as _PP_Ground
+        static readonly int GroundId = Shader.PropertyToID("_PP_Ground");
+        static readonly float[] WindByWeather = { 0.55f, 0.22f, 0.85f, 1.35f };
+        float _wind = 0.55f, _windClock, _puddle;
+
 
         [Header("Time")]
         [Range(0f, 24f)] public float timeOfDay = 16f;
@@ -143,6 +155,23 @@ void OnEnable()
             Tick(dt);
         }
 
+        void GroundTick(float dt, float k, Preset p)
+        {
+            _wind = Mathf.Lerp(_wind, WindByWeather[(int)weather], k);
+            float t = Application.isPlaying ? Time.time : 0f;
+            // lulls and swells over half a minute or so
+            float swell = 0.78f + 0.22f * Mathf.Sin(t * 0.21f) + 0.1f * Mathf.Sin(t * 0.53f + 1.3f);
+            Wind = _wind * swell;
+            _windClock += dt * (0.35f + Wind);
+            float rain = Mathf.Clamp01(_rain);
+            if (!_inited || !Application.isPlaying) _puddle = p.rain > 0.3f ? 1f : 0f;
+            else if (rain > 0.3f) _puddle = Mathf.MoveTowards(_puddle, 1f, dt * rain / 40f);
+            else _puddle = Mathf.MoveTowards(_puddle, 0f, dt / 150f);
+            Puddles = _puddle;
+            RainNow = rain;
+            Shader.SetGlobalVector(GroundId, new Vector4(Wind, _windClock, _puddle, rain));
+        }
+
         void HandleDebugKeys()
         {
             if (DioramaInput.WeatherPressed())
@@ -183,6 +212,7 @@ void OnEnable()
             _grey = Mathf.Lerp(_grey, p.grey, k);
             _tone = Vector3.Lerp(_tone, p.tone, k);
             _island = Vector2.Lerp(_island, p.island, k);
+            GroundTick(dt, k, p);
             _inited = true;
 
             float flash = UpdateLightning(dt, p.lightning);

@@ -1011,6 +1011,8 @@ namespace BrumaPx.World
             var go = Instantiate(prefab, pos, Quaternion.Euler(0f, yaw, 0f), parent);
             go.name = key;
             go.transform.localScale = Vector3.one * scale;
+            WindSway.Apply(go, key);     // plants and trees bend with the wind (claude/ambiente-vivo.md)
+            CrowPerch.AddTo(go, key);    // and crows sit on posts, signs, lanterns, wells, carts and bare trees
             if (Mathf.Approximately(scale, 1f)) return go;
 
             bool quarter = Mathf.Abs(Mathf.DeltaAngle(yaw, Mathf.Round(yaw / 90f) * 90f)) < 0.5f;

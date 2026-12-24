@@ -185,18 +185,33 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 uint4(325u, 906u, 140u, 192u)
             };
 
-            int Blade(float2 lat, float density, float maxLen, float seed)
+            // windK: how much this ground lets the wind at the grass (open plain 1, under the trees less). In a gust the
+            // top row of a tuft leans one pixel downwind (to the right of the screen), and in a strong one the row
+            // under it too; the gusts sweep across the field (PP_Gust). Row 0 of a tuft is its root.
+            int Blade(float2 lat, float density, float maxLen, float seed, float windK)
             {
                 float2 cell = floor(lat / float2(7.0, 6.0));
                 float h = PP_Hash(cell + seed * 7.1);
                 if (h > density) return 0;
-                float2 jit = floor(float2(PP_Hash(cell + 3.3 + seed), PP_Hash(cell + 8.7 + seed)) * float2(3.0, 3.0));
+                // x jitter of 0-1 px leaves room inside the 7 px cell for a tip leaning one pixel to the right
+                float2 jit = floor(float2(PP_Hash(cell + 3.3 + seed), PP_Hash(cell + 8.7 + seed)) * float2(2.0, 3.0));
                 int2 lp = (int2)(lat - cell * float2(7.0, 6.0) - jit);
-                if (lp.x < 0 || lp.x > 4 || lp.y < 0 || lp.y > 3) return 0;
+                if (lp.x < 0 || lp.x > 5 || lp.y < 0 || lp.y > 3) return 0;
+                int sh = 0;
+                if (windK > 0.0 && lp.y >= 2)
+                {
+                    float2 q = cell * float2(7.0, 6.0) / _PP_PPU.x;
+                    float hh = PP_Hash(cell + 2.2 + seed);
+                    // the gust that passes, a little of each tuft's own, and a flutter that keeps a storm moving
+                    float g = PP_Gust(q, q.x) * windK + (hh - 0.5) * 0.3 + _PP_Ground.x * windK * 0.3 * sin(_PP_Ground.y * 7.0 + hh * 6.283);
+                    if (lp.y == 3 ? g > 0.42 : g > 0.95) sh = 1;   // calm: a few tips in the gusts; storm: most, and the row under
+                }
+                int x = lp.x - sh;
+                if (x < 0 || x > 4) return 0;
                 int k = min((int)(PP_Hash(cell + 5.9 + seed) * maxLen), 3);
                 uint4 sp = TUFT[k];
                 uint row = lp.y == 0 ? sp.x : (lp.y == 1 ? sp.y : (lp.y == 2 ? sp.z : sp.w));
-                uint v = (row >> (uint)(lp.x * 2)) & 3u;
+                uint v = (row >> (uint)(x * 2)) & 3u;
                 return v == 0u ? 0 : (v == 1u ? 3 : (v == 2u ? 1 : 2));
             }
 
@@ -220,7 +235,7 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 float d = abs(-centre + wob);
                 if (abs(d - 0.75) < 0.17)
                 {
-                    wet = step(0.66, PP_Fbm(float2(along * 0.4, 9.0)));
+                    wet = step(lerp(0.66, 0.42, _PP_Ground.z), PP_Fbm(float2(along * 0.4, 9.0)));   // ruts fill with rain
                     return 1;
                 }
                 if (d < 0.32) return 2;
@@ -234,7 +249,8 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 if (id == 0 || id == 1 || id == 3 || id == 10)
                 {
                     float dens = id == 0 ? lerp(0.10, 0.75, clump) : (id == 1 ? lerp(0.08, 0.5, clump) : (id == 3 ? lerp(0.12, 0.6, clump) : lerp(0.0, 0.3, clump)));
-                    int b = Blade(lat, dens, 4.0, (float)id);
+                    float wk = id == 0 ? 1.0 : (id == 1 ? 0.45 : (id == 3 ? 0.8 : 0.7));
+                    int b = Blade(lat, dens, 4.0, (float)id, wk);
                     if (b == 3) col = Tone(id, 0);
                     else if (b == 1) col = Tone(id, 2);
                     else if (b == 2) col = id == 0 ? PP_Hex(0x948C5Eu) : (id == 1 ? PP_Hex(0x627048u) : Tone(id, 3));
@@ -263,7 +279,7 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 else if (id == 2)
                 {
                     // dry tufts, twigs and pale ash
-                    int b = Blade(lat, lerp(0.05, 0.35, clump), 4.0, 2.0);
+                    int b = Blade(lat, lerp(0.05, 0.35, clump), 4.0, 2.0, 0.9);
                     if (b == 3) col = Tone(2, 0);
                     else if (b == 1 || b == 2) col = PP_Hex(0x7A6650u);
                     float tw = PP_Hash(floor((lat + float2(lat.y, 0.0)) / float2(3.0, 1.0)));
@@ -282,7 +298,7 @@ Shader "BrumaPx/Diorama/PPMapGround"
                     if (rut == 1) col = wet > 0.5 ? (PP_Hash(lat + 2.0) > 0.85 ? PP_Hex(0x6A7C80u) : PP_Hex(0x3A4C54u)) : Tone(5, 0);
                     else if (rut == 2)
                     {
-                        int b = Blade(lat, 0.45, 4.0, 5.0);
+                        int b = Blade(lat, 0.45, 4.0, 5.0, 0.8);
                         if (b == 3) col = Tone(5, 0);
                         else if (b != 0) col = PP_Hex(0x666043u);
                     }
@@ -303,11 +319,49 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 }
                 else if (id == 6)
                 {
-                    int b = Blade(lat, lerp(0.05, 0.3, clump), 4.0, 6.0);
+                    int b = Blade(lat, lerp(0.05, 0.3, clump), 4.0, 6.0, 0.9);
                     if (b == 3) col = Tone(6, 0);
                     else if (b != 0) col = PP_Hex(0x9C8A70u);
                 }
                 return col;
+            }
+
+            // Rain puddles (claude/ambiente-vivo.md) on roads, fields, the village and in the mud of the marsh: low spots of
+            // a slow noise that fill as _PP_Ground.z rises. 0 none, 1 wet rim, 2 water. GroundMarks.PuddleAt mirrors
+            // this test on the CPU (same noise) for the splashes, so keep the two in step.
+            int Puddle(int id, float2 p)
+            {
+                float fill = _PP_Ground.z;
+                if (fill <= 0.02 || !(id == 3 || id == 5 || id == 6 || id == 10)) return 0;
+                float n = PP_Fbm(p * 0.42 + 91.0);
+                float thr = lerp(0.84, id == 3 ? 0.55 : 0.64, fill);   // 0.64: GroundMarks.PuddleFull
+                return n > thr + 0.02 ? 2 : (n > thr ? 1 : 0);
+            }
+
+            // Rings where raindrops land: each 7x7 px cell drops one at its own pace (an ellipse, the ground is tilted).
+            bool RainRing(float2 lat)
+            {
+                float rain = _PP_Ground.w;
+                if (rain < 0.12) return false;
+                float2 c = floor(lat / 7.0);
+                float h = PP_Hash(c + 41.0);
+                if (h > rain * 0.85) return false;
+                float ph = frac(_Time.y * (0.8 + h * 0.7) + h * 7.0);
+                if (ph > 0.75) return false;
+                float2 ctr = c * 7.0 + 1.5 + floor(float2(PP_Hash(c + 42.0), PP_Hash(c + 43.0)) * 4.0);
+                float2 d = lat - ctr;
+                float e = length(float2(d.x, d.y * 2.0));
+                float r = 0.3 + ph * 3.4;
+                return abs(e - r) < 0.55;
+            }
+
+            float3 PuddleColour(float2 p, float2 lat)
+            {
+                // shallow water in the colours of the palette: dark slate with streaks of the sky in it
+                float sky = PP_Noise(float2(p.x * 0.9, p.y * 2.6) + 5.0);
+                float3 c = sky > 0.8 ? PP_Hex(0x7D8584u) : (sky > 0.6 ? PP_Hex(0x4F5A5Cu) : PP_Hex(0x2F3436u));
+                if (RainRing(lat)) c = PP_Hex(0x9A968Cu);
+                return c;
             }
 
             float3 Finish(float3 col, float3 wp, float2 lat, float rough)
@@ -405,6 +459,9 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 float q = clamp(floor(v * 4.0 + (bay - 0.5) * 0.6 + 0.5), 0.0, 3.0);
                 float3 col = PP_Hex(PAL[min(id, 11) * 4 + (int)q]);
                 col = GroundDetail(id, p, lat, col, (int)q);
+                int pz = Puddle(id, p);
+                if (pz == 1) col = id == 3 ? PP_Hex(0x2F3436u) : (id == 6 ? PP_Hex(0x3D332Bu) : PP_Hex(0x594A3Cu));   // wet rim
+                else if (pz == 2) col = PuddleColour(p, lat);
                 if (id == 11)
                 {
                     // standing water that shines a little
@@ -415,10 +472,12 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 if (id == 3)
                 {
                     float pud = PP_Fbm(p * 0.33 + 40.0);
-                    if (pud > 0.60)
+                    float pthr = lerp(0.60, 0.555, _PP_Ground.z);
+                    if (pud > pthr)
                     {
                         float streak = step(0.72, PP_Noise(float2(p.x * 2.2, p.y * 6.0) + 7.0));
-                        col = pud > 0.625 ? lerp(PP_Hex(0x4F5A5Cu), PP_Hex(0x7D8584u), streak) : PP_Hex(0x1D2622u);
+                        col = pud > pthr + 0.025 ? lerp(PP_Hex(0x4F5A5Cu), PP_Hex(0x7D8584u), streak) : PP_Hex(0x1D2622u);
+                        if (pud > pthr + 0.025 && RainRing(lat)) col = PP_Hex(0x9A968Cu);
                     }
                 }
                 if (id != 4)

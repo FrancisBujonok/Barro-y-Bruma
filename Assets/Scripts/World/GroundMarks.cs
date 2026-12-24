@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BrumaPx.Atmosphere;
 using BrumaPx.Combat;
 using BrumaPx.Dialogue;
 using UnityEngine;
@@ -14,6 +15,8 @@ namespace BrumaPx.World
     /// - a pool that spreads under the dead and lasts as long as the body (Corpse).
     /// Hounds (Sabueso) that are not chasing pick up a fresh trail of the hero and follow it print by print, so a
     /// muddy road is a risk and grass is a way to lose them. Crows come down to the bodies (CrowFlock).
+    /// - Rain (claude/ambiente-vivo.md): once the puddles fill (DayNightWeather.Puddles) the prints hold water, the
+    ///   fields and the village take prints too, and a foot that lands in a puddle throws a ring of splashes instead.
     /// </summary>
     public sealed class GroundMarks : MonoBehaviour
     {
@@ -22,7 +25,7 @@ namespace BrumaPx.World
         const int Max = 420;
         const float Lift = 0.015f;
 
-        public enum Kind { Boot = 0, Paw = 1, Splash = 2, Pool = 3 }
+        public enum Kind { Boot = 0, Paw = 1, Splash = 2, Pool = 3, Ripple = 4 }
 
         struct Mark
         {
@@ -32,6 +35,8 @@ namespace BrumaPx.World
             public float yaw, halfW, halfL, age, life, grow, wash, seed, dryAt;
             public Color core, edge, coreDry, edgeDry;
             public bool dry;
+            public Color printCore;     // a print's own colour, while it holds no water
+            public bool wet;
         }
 
         // palette (sRGB hex of the 24 colours), kept in linear for the vertex colours
@@ -43,7 +48,10 @@ namespace BrumaPx.World
 
         static readonly Color k0 = L("141210"), k1 = L("2a2420"), k2 = L("3d332b"), k3 = L("594a3c"), g6 = L("3f3e3b"),
             g7 = L("6e6c66"), s0 = L("2f3436"), r0 = L("3e1a18"), r1 = L("6b2a24"), v0 = L("2c2738"), v1 = L("5b5170"),
-            m1 = L("6f6a45");
+            m1 = L("6f6a45"), s1 = L("4f5a5c"), g8 = L("9a968c"), g9 = L("c4bfb2");
+
+        // the prints hold water while the puddles are full enough (with a little hysteresis)
+        static bool _wetGround;
 
         readonly Mark[] _m = new Mark[Max];
         int _next;
@@ -145,7 +153,8 @@ namespace BrumaPx.World
             {
                 alive = true, kind = kind, pos = pos, yaw = yaw, halfW = halfW, halfL = halfL, age = 0f, life = life,
                 grow = grow, wash = wash, seed = Random.Range(0f, 64f), dryAt = dryAt, core = core, edge = edge,
-                coreDry = coreDry, edgeDry = edgeDry, dry = false
+                coreDry = coreDry, edgeDry = edgeDry, dry = false, printCore = core,
+                wet = false
             };
             WriteQuad(i, grow > 0f ? 0.15f : 1f);
             _uvDirty = true;
@@ -171,9 +180,14 @@ namespace BrumaPx.World
             float dt = Time.deltaTime;
             float rain = Mathf.Clamp01(Shader.GetGlobalVector("_PP_Weather").z);
 
+            float fill = DayNightWeather.Puddles;
+            if (fill > 0.3f) _wetGround = true;
+            else if (fill < 0.2f) _wetGround = false;
+
             Walkers();
             HoundsFollow(dt);
             CrowFlock.Tick(dt);
+            PerchedCrows.Tick(dt);
 
             for (int i = 0; i < Max; i++)
             {
@@ -183,6 +197,11 @@ namespace BrumaPx.World
                 if (m.age >= m.life) { m.alive = false; _m[i] = m; continue; }
                 if (m.grow > 0f && m.age < m.grow + 0.2f) WriteQuadScaled(i, m);
                 if (m.dryAt > 0f && !m.dry && m.age > m.dryAt) { m.dry = true; m.core = m.coreDry; m.edge = m.edgeDry; _uvDirty = true; }
+                if ((m.kind == Kind.Boot || m.kind == Kind.Paw) && m.wet != _wetGround)
+                {
+                    m.wet = _wetGround;
+                    m.core = m.wet ? s1 : m.printCore;     // water fills the print, its rim stays mud
+                }
                 float fadeFrom = m.life * (m.kind == Kind.Pool ? 0.9f : 0.62f);
                 float density = m.age < fadeFrom ? 1f : 1f - (m.age - fadeFrom) / Mathf.Max(0.01f, m.life - fadeFrom);
                 if (m.age < 0.12f && m.kind == Kind.Splash) density = Mathf.Min(density, m.age / 0.12f + 0.35f);
@@ -214,7 +233,8 @@ namespace BrumaPx.World
 
         // ------------------------------------------------------------------------------------------ footprints
 
-        static bool Muddy(byte id) { return id == 3 || id == 5; }
+        // marsh and road always; in the rain the fields and the village too
+        static bool Muddy(byte id) { return id == 3 || id == 5 || (_wetGround && (id == 6 || id == 10)); }
 
         void Walkers()
         {
@@ -264,6 +284,12 @@ namespace BrumaPx.World
             Vector3 side = new Vector3(fwd.z, 0f, -fwd.x);
             Vector3 at = p + side * ((w.left ? -1f : 1f) * (paw ? 0.07f : 0.11f) * scale);
             byte cell = MapGrid.IdAtWorld(at.x, at.z);
+            if (PuddleAt(at, cell))
+            {
+                // a foot in the water: a ring of splashes and no print; a hound loses the trail there
+                Ripple(at, paw ? 0.75f * scale : scale);
+                return;
+            }
             if (!Muddy(cell)) return;
             float yaw = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg + Random.Range(-6f, 6f) + (paw ? 0f : (w.left ? -5f : 5f));
             bool marsh = cell == 3;
@@ -276,6 +302,68 @@ namespace BrumaPx.World
                 _trail.Add(new TrailPoint { pos = at, time = now, seq = ++_trailSeq });
                 if (_trail.Count > 96) _trail.RemoveAt(0);
             }
+        }
+
+        // ------------------------------------------------------------------------------------------ puddles
+
+        /// <summary>A ring of splashes where something lands in water (a foot in a puddle).</summary>
+        public void Ripple(Vector3 at, float size = 1f)
+        {
+            Add(Kind.Ripple, at, Random.Range(0f, 360f), 0.42f * size, 0.42f * size, 0.7f, g8, g9, 0.4f, -1f, default(Color), default(Color), 0f);
+        }
+
+        /// <summary>
+        /// True if the point is in water you can stand in: a rain puddle (roads, fields, the village, the marsh) or a
+        /// pool of the marsh. Mirrors Puddle() and the marsh pools of PPMapGround with the same noise, so the splashes
+        /// land where the water is drawn (near the edges the two can disagree by a pixel or so).
+        /// </summary>
+        public static bool PuddleAt(Vector3 p) { return MapGrid.Loaded && Mathf.Abs(p.y) < 0.3f && PuddleAt(p, MapGrid.IdAtWorld(p.x, p.z)); }
+
+        static bool PuddleAt(Vector3 at, byte id)
+        {
+            float fill = DayNightWeather.Puddles;
+            Vector2 q = new Vector2(at.x, at.z);
+            if (id == 3 && Fbm(q * 0.33f + new Vector2(40f, 40f)) > Mathf.Lerp(0.60f, 0.555f, fill) + 0.025f) return true;
+            if (fill <= 0.02f || !(id == 3 || id == 5 || id == 6 || id == 10)) return false;
+            float thr = Mathf.Lerp(0.84f, id == 3 ? 0.55f : PuddleFull, fill);
+            return Fbm(q * 0.42f + new Vector2(91f, 91f)) > thr + 0.02f;
+        }
+
+        /// <summary>Noise threshold of the rain puddles on roads, fields and the village when they are full (PPMapGround).</summary>
+        public const float PuddleFull = 0.64f;
+
+        // PP_Hash, PP_Noise and PP_Fbm of PPCommon.hlsl
+        static float Frac(float x) { return x - Mathf.Floor(x); }
+
+        static float Hash(Vector2 p)
+        {
+            float x = Frac(p.x * 123.34f), y = Frac(p.y * 456.21f);
+            float d = x * (x + 45.32f) + y * (y + 45.32f);
+            x += d; y += d;
+            return Frac(x * y);
+        }
+
+        static float Noise(Vector2 p)
+        {
+            float ix = Mathf.Floor(p.x), iy = Mathf.Floor(p.y);
+            float fx = p.x - ix, fy = p.y - iy;
+            fx = fx * fx * (3f - 2f * fx);
+            fy = fy * fy * (3f - 2f * fy);
+            float a = Hash(new Vector2(ix, iy)), b = Hash(new Vector2(ix + 1f, iy));
+            float c = Hash(new Vector2(ix, iy + 1f)), d = Hash(new Vector2(ix + 1f, iy + 1f));
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        static float Fbm(Vector2 p)
+        {
+            float v = 0f, a = 0.5f;
+            for (int k = 0; k < 4; k++)
+            {
+                v += a * Noise(p);
+                p = p * 2.03f + new Vector2(17.1f, 17.1f);
+                a *= 0.5f;
+            }
+            return v;
         }
 
         // ------------------------------------------------------------------------------------------ hounds on the trail
