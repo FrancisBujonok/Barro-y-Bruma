@@ -13,6 +13,8 @@ namespace BrumaPx.Dialogue
     /// [neutral], [amable] or [tenso], which picks the speaker's portrait for that line (claude/retratos-huellas-marcas.md).
     /// When the pixel HUD is on (PixelMode) the uGUI panel stays hidden and PixelHud draws the box from the state
     /// exposed here; long lines are cut into pages that fit the pixel box (Paginate, set by PixelHud).
+    /// An NPC with a script talks in nodes (DialogueNode): after the last line of a node the answers come up, picked
+    /// with the arrows and E (or a click, through PixelHud); each answer may do something and lead to the next node.
     /// </summary>
     public sealed class DialogueBox : MonoBehaviour
     {
@@ -32,6 +34,8 @@ namespace BrumaPx.Dialogue
         struct Page { public string text; public string mood; public bool lastOfLine; }
 
         TalkableNpc _npc;
+        DialogueNode _node;
+        int _choice;
         readonly List<Page> _pages = new List<Page>();
         int _page;
         float _shown;
@@ -53,6 +57,33 @@ namespace BrumaPx.Dialogue
         public bool LastPage { get { return _page >= _pages.Count - 1; } }
         public float OpenAge { get { return Time.unscaledTime - _openedAt; } }
         public float PageAge { get { return Time.unscaledTime - _pageAt; } }
+
+        /// <summary>The answers of the current node (empty when it has none).</summary>
+        public IReadOnlyList<DialogueChoice> Choices { get { return _node != null ? (IReadOnlyList<DialogueChoice>)_node.choices : NoChoices; } }
+        static readonly List<DialogueChoice> NoChoices = new List<DialogueChoice>();
+        /// <summary>The answers are up: the last line of a node with answers has been read out.</summary>
+        public bool Choosing { get { return IsOpen && Choices.Count > 0 && LastPage && !Typing; } }
+        public int ChoiceIndex { get { return _choice; } }
+        /// <summary>The talking NPC (null when closed).</summary>
+        public TalkableNpc Npc { get { return _npc; } }
+
+        /// <summary>The pointer is over an answer (PixelHud): it becomes the selected one.</summary>
+        public void Hover(int i)
+        {
+            if (Choosing && i >= 0 && i < Choices.Count && Choices[i].Enabled) _choice = i;
+        }
+
+        /// <summary>Picks an answer: does what it does and goes on to the node it leads to (or ends the talk).</summary>
+        public void Pick(int i)
+        {
+            if (!Choosing || i < 0 || i >= Choices.Count) return;
+            var c = Choices[i];
+            if (!c.Enabled) return;
+            if (c.effect != null) c.effect();
+            DialogueNode next = c.next != null ? c.next() : null;
+            if (next == null || !IsOpen) { Close(); return; }
+            StartNode(next);
+        }
 
         void Awake()
         {
@@ -82,26 +113,48 @@ namespace BrumaPx.Dialogue
 
         public void Open(TalkableNpc npc)
         {
-            if (npc == null || npc.lines == null || npc.lines.Length == 0) return;
+            if (npc == null) return;
+            DialogueNode node = npc.script != null ? npc.script() : null;
+            if (node == null && (npc.lines == null || npc.lines.Length == 0)) return;
             _npc = npc;
+            IsOpen = true;
+            _openedAt = Time.unscaledTime;
+            if (panel != null) panel.SetActive(!PixelMode);
+            if (nameText != null) nameText.text = npc.displayName;
+            if (portraitImage != null) portraitImage.texture = npc.portrait;
+            if (node != null) { StartNode(node); return; }
+            _node = null;
+            Fill(npc.lines);
+            _page = 0;
+            _openedFrame = Time.frameCount;
+            StartPage();
+        }
+
+        void StartNode(DialogueNode node)
+        {
+            _node = node;
+            _choice = 0;
+            if (node.onEnter != null) node.onEnter();
+            if (!IsOpen) return;
+            for (int i = 0; i < node.choices.Count; i++) if (node.choices[i].Enabled) { _choice = i; break; }
+            Fill(node.lines != null && node.lines.Length > 0 ? node.lines : new[] { "..." });
+            _page = 0;
+            _openedFrame = Time.frameCount;      // the key that led here does not also skip the first line
+            StartPage();
+        }
+
+        void Fill(string[] lines)
+        {
             _pages.Clear();
-            foreach (var raw in npc.lines)
+            foreach (var raw in lines)
             {
                 string text;
-                string mood = SplitMood(raw, npc.defaultMood, out text);
+                string mood = SplitMood(raw, _npc != null ? _npc.defaultMood : null, out text);
                 var parts = Paginate != null && PixelMode ? Paginate(text) : null;
                 if (parts == null || parts.Count == 0) parts = new List<string> { text };
                 for (int i = 0; i < parts.Count; i++)
                     _pages.Add(new Page { text = parts[i], mood = mood, lastOfLine = i == parts.Count - 1 });
             }
-            _page = 0;
-            IsOpen = true;
-            _openedFrame = Time.frameCount;
-            _openedAt = Time.unscaledTime;
-            if (panel != null) panel.SetActive(!PixelMode);
-            if (nameText != null) nameText.text = npc.displayName;
-            if (portraitImage != null) portraitImage.texture = npc.portrait;
-            StartPage();
         }
 
         public void Close()
@@ -109,6 +162,7 @@ namespace BrumaPx.Dialogue
             IsOpen = false;
             ClosedFrame = Time.frameCount;
             _npc = null;
+            _node = null;
             if (panel != null) panel.SetActive(false);
         }
 
@@ -152,18 +206,43 @@ namespace BrumaPx.Dialogue
 
             if (Time.frameCount == _openedFrame) return;
             if (DioramaInput.CancelPressed()) { Close(); return; }
-            if (!DioramaInput.AdvancePressed()) return;
 
-            if (typing)
+            if (Choosing)
+            {
+                // the answers: arrows move over the ones that can be picked, E picks
+                int dy = DioramaInput.MenuStep().y;
+                if (dy != 0) MoveChoice(-dy);
+                if (DioramaInput.AdvancePressed()) Pick(_choice);
+                return;
+            }
+            if (!DioramaInput.AdvancePressed()) return;
+            Advance();
+        }
+
+        /// <summary>What E does outside the answers: show the whole page, or go on to the next one (a click too).</summary>
+        public void Advance()
+        {
+            if (!IsOpen || Choosing || Time.frameCount == _openedFrame) return;
+            if (Typing)
             {
                 _shown = _full.Length;
                 Render();
                 return;
             }
-
             _page++;
             if (_page >= _pages.Count) Close();
             else StartPage();
+        }
+
+        void MoveChoice(int by)
+        {
+            var list = Choices;
+            int n = list.Count;
+            for (int k = 1; k <= n; k++)
+            {
+                int i = ((_choice + by * k) % n + n) % n;
+                if (list[i].Enabled) { _choice = i; return; }
+            }
         }
     }
 }

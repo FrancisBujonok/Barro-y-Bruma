@@ -12,8 +12,9 @@ namespace BrumaPx.UI
     /// The hero's notebook (N). One page per skill branch; every skill is a note on the page tied to the ones it needs
     /// with thread. It can be read anywhere, but points are only spent inside a refuge. Opening it pauses the game.
     /// For now the example branch has blank notes ("???") and nothing earns points yet.
-    /// The last page is the diary (Journal): what the hero found out, by day, newest first. It opens on the diary
-    /// when something new was written since the last look.
+    /// Then comes the diary (Journal): what the hero found out, by day, newest first. It opens on the diary
+    /// when something new was written since the last look. Once the boy of the tower gave him his map, a last page
+    /// shows it (SurvivorMap), with the cross where the Emboscador hides.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class NotebookView : MonoBehaviour
@@ -55,6 +56,13 @@ namespace BrumaPx.UI
         int _diaryScroll;
 
         bool OnDiary { get { return _branch == branches.Length; } }
+        bool HasMap { get { return ChapterState.Has(SurvivorMap.Flag); } }
+        int MapIndex { get { return branches.Length + 1; } }
+        bool OnMap { get { return _branch == MapIndex; } }
+        int Pages { get { return branches.Length + (HasMap ? 2 : 1); } }
+
+        static readonly Color MapInk = new Color32(0x3D, 0x33, 0x2B, 255);
+        static readonly Color MapRed = new Color32(0x6B, 0x2A, 0x24, 255);
 
         public bool IsOpen { get { return _open; } }
 
@@ -109,6 +117,8 @@ namespace BrumaPx.UI
             Time.timeScale = 0f;
             _panel.SetActive(true);
             _panel.transform.SetAsLastSibling();
+            if (MapIndex < _tabFrames.Count) _tabFrames[MapIndex].gameObject.SetActive(HasMap);
+            if (_branch >= Pages) _branch = branches.Length;
             if (Journal.Unread > 0) { _branch = branches.Length; _diaryScroll = 0; }
             ShowBranch(_branch);
         }
@@ -130,10 +140,10 @@ namespace BrumaPx.UI
             if (step != Vector2Int.zero)
             {
                 if (OnDiary) ScrollDiary(-step.y);
-                else MoveSelection(step);
+                else if (!OnMap) MoveSelection(step);
             }
 
-            int pages = branches.Length + 1;
+            int pages = Pages;
             int page = DioramaInput.PageStep();
             if (page != 0) ShowBranch((_branch + page + pages) % pages);
 
@@ -181,6 +191,18 @@ namespace BrumaPx.UI
                 _tabFrames.Add(tab);
                 _tabTexts.Add(t);
             }
+            {
+                // the boy's map, after the diary, shown once he gave it
+                int i = branches.Length + 1;
+                var tab = UiKit.Img(inner.transform, "Tab mapa", UiKit.PanelBg);
+                UiKit.Place(tab.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -52f - i * 34f), new Vector2(142f, 28f));
+                var t = UiKit.Txt(tab.transform, "Label", 14, FontStyle.Bold, UiKit.Cream, TextAnchor.MiddleLeft);
+                UiKit.Stretch(t.rectTransform, 10f, 0f, 4f, 0f);
+                t.text = "Mapa";
+                _tabFrames.Add(tab);
+                _tabTexts.Add(t);
+                tab.gameObject.SetActive(false);
+            }
 
             var page = UiKit.Img(inner.transform, "Page", PageColor);
             _page = page.rectTransform;
@@ -197,7 +219,7 @@ namespace BrumaPx.UI
 
         void ShowBranch(int index)
         {
-            _branch = Mathf.Clamp(index, 0, branches.Length);
+            _branch = Mathf.Clamp(index, 0, Pages - 1);
             for (int i = _page.childCount - 1; i >= 0; i--) Destroy(_page.GetChild(i).gameObject);
             _nodes.Clear();
             _threads.Clear();
@@ -213,6 +235,12 @@ namespace BrumaPx.UI
                 _diary.verticalOverflow = VerticalWrapMode.Truncate;
                 _diary.supportRichText = true;
                 FillDiary();
+                Refresh();
+                return;
+            }
+            if (OnMap)
+            {
+                BuildMap();
                 Refresh();
                 return;
             }
@@ -247,6 +275,66 @@ namespace BrumaPx.UI
                 for (int i = 0; i < _nodes.Count; i++) BuildNode(_nodes[i]);
             }
             Refresh();
+        }
+
+        // the parchment on the left, as tall as the page; the boy's words on the right
+        void BuildMap()
+        {
+            var tex = SurvivorMap.Texture;
+            if (tex == null) return;
+            float h = PageH - 24f, w = h * tex.width / tex.height;
+            var frame = UiKit.Img(_page, "Marco", UiKit.Border);
+            UiKit.Place(frame.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(15f, -9f), new Vector2(w + 6f, h + 6f));
+            var go = new GameObject("Mapa", typeof(RectTransform), typeof(RawImage));
+            go.transform.SetParent(frame.transform, false);
+            var img = go.GetComponent<RawImage>();
+            img.texture = tex;
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            UiKit.Stretch(rt, 3f, 3f, 3f, 3f);
+
+            foreach (var m in SurvivorMap.Marks)
+            {
+                var at = new Vector2(m.uv.x * w, -(1f - m.uv.y) * h);
+                if (m.cross)
+                {
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var bar = UiKit.Img(rt, "Cruz", MapRed);
+                        var br = bar.rectTransform;
+                        br.anchorMin = br.anchorMax = new Vector2(0f, 1f);
+                        br.pivot = new Vector2(0.5f, 0.5f);
+                        br.anchoredPosition = at;
+                        br.sizeDelta = new Vector2(14f, 3f);
+                        br.localRotation = Quaternion.Euler(0f, 0f, k == 0 ? 45f : -45f);
+                    }
+                }
+                else
+                {
+                    var dot = UiKit.Img(rt, "Punto", MapInk);
+                    var dr = dot.rectTransform;
+                    dr.anchorMin = dr.anchorMax = new Vector2(0f, 1f);
+                    dr.pivot = new Vector2(0.5f, 0.5f);
+                    dr.anchoredPosition = at;
+                    dr.sizeDelta = new Vector2(6f, 6f);
+                }
+                var label = UiKit.Txt(rt, "Nota", 12, FontStyle.Bold, m.cross ? MapRed : MapInk, TextAnchor.MiddleLeft);
+                var lr = label.rectTransform;
+                lr.anchorMin = lr.anchorMax = new Vector2(0f, 1f);
+                lr.pivot = new Vector2(0f, 0.5f);
+                lr.anchoredPosition = at + new Vector2(9f, 0f);
+                lr.sizeDelta = new Vector2(90f, 16f);
+                label.text = m.label;
+            }
+
+            var words = UiKit.Txt(_page, "Palabras", 14, FontStyle.Normal, UiKit.Cream, TextAnchor.UpperLeft);
+            UiKit.Place(words.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(w + 40f, -14f), new Vector2(PageW - w - 58f, h));
+            words.horizontalOverflow = HorizontalWrapMode.Wrap;
+            words.verticalOverflow = VerticalWrapMode.Truncate;
+            words.supportRichText = true;
+            words.text = "<b>El mapa del muchacho de la torre</b>\n\n"
+                         + "Lo dibujó con carbón, de memoria: su torre arriba y el bosque hasta los árboles de los colgados.\n\n"
+                         + "La cruz es donde lo atacó. Dice que esa cosa se mete en la niebla y salta cuando uno pasa, y que antes se oyen susurros.";
         }
 
         // newest first, from the entry the scroll points at
@@ -346,6 +434,12 @@ namespace BrumaPx.UI
         void RefreshTexts()
         {
             if (_detail == null) return;
+            if (OnMap)
+            {
+                _detail.text = "Norte arriba. La cruz roja marca dónde se esconde el Emboscador.";
+                _footer.text = "Día " + ChapterState.Day + "\nQ W: cambiar de página   N o Esc: cerrar";
+                return;
+            }
             if (OnDiary)
             {
                 int n = Journal.Entries.Count;

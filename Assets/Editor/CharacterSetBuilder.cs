@@ -237,13 +237,14 @@ namespace BrumaPx.EditorTools
                 a.ambientRange = 10f;
             }
             // Enemies made in Blender: idle, walk, attack (8 frames on the EnemyProfile timer) and death.
-            foreach (var id in new[] { "Infectado1", "Infectado2", "Infectado3", "Hinchado", "Saqueador", "Ballestero", "Emboscador", "Tomado", "Sabueso" })
+            foreach (var id in new[] { "Infectado1", "Infectado2", "Infectado3", "Hinchado", "Saqueador", "Ballestero", "Emboscador", "Tomado", "CocheroTomado", "Sabueso" })
             {
                 var es = ClipSheetSet("Assets/Characters/" + id, DataFolder + "/" + id + ".asset", log);
                 if (es == null) continue;
                 var a = Actor(id, es, mat, shadow);
                 a.walkSpeedRef = id == "Sabueso" ? 3.6f : (id == "Hinchado" ? 1.4f : (id == "Emboscador" ? 2.6f : 2.2f));
-                a.lamp = id == "Hinchado" || id == "Tomado";
+                bool taken = id == "Tomado" || id == "CocheroTomado";     // the coachman taken keeps his top hat
+                a.lamp = id == "Hinchado" || taken;
                 if (id == "Hinchado")
                 {
                     // the sac on his back glows
@@ -252,7 +253,7 @@ namespace BrumaPx.EditorTools
                     a.lampColor = new Color(0.62f, 0.45f, 0.95f, 1f);
                     a.lampIntensity = 0.8f;
                 }
-                else if (id == "Tomado")
+                else if (taken)
                 {
                     // faint glow from the threads in his eyes and his open mouth
                     a.lampOffset = new Vector3(0f, 1.55f, -0.1f);

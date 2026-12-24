@@ -21,6 +21,8 @@ namespace BrumaPx.Combat
 
         [Header("Data")]
         public EnemyProfile profile;
+        /// <summary>Multiplies the health of the profile (a story enemy tougher than his kind: the coachman taken).</summary>
+        [Min(0.1f)] public float healthScale = 1f;
 
         [Header("Rig")]
         public Transform body;
@@ -95,7 +97,7 @@ namespace BrumaPx.Combat
         {
             if (profile != null)
             {
-                _health.max = profile.MaxHealth;
+                _health.max = profile.MaxHealth * healthScale;
                 _health.ResetFull();
             }
             _hero = FindFirstObjectByType<DioramaHero>();
@@ -452,7 +454,7 @@ namespace BrumaPx.Combat
             _deadYaw = transform.eulerAngles.y;
             _attack.Cancel();
             All.Remove(this);
-            BrumaPx.World.Corpse.Begin(gameObject);      // stays a while, then thins out (Corpse.Linger)
+            Destroy(gameObject, 60f);
         }
 
         void TickDead(float dt)

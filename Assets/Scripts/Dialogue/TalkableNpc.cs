@@ -18,6 +18,8 @@ namespace BrumaPx.Dialogue
         /// <summary>Mood of the lines that carry no [mood] tag: neutral, amable or tenso.</summary>
         public string defaultMood = "neutral";
         public float interactRadius = 2.6f;
+        /// <summary>A conversation with answers (DialogueNode), built when the talk opens. Null: the lines above.</summary>
+        public System.Func<DialogueNode> script;
         public Transform promptAnchor;
 
         public static readonly List<TalkableNpc> All = new List<TalkableNpc>();

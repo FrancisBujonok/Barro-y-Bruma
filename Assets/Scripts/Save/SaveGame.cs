@@ -66,6 +66,7 @@ namespace BrumaPx.Save
             PlagueLedger.Clear();
             ChapterState.Clear();
             Journal.Clear();
+            Purse.Clear();
         }
 
         // ------------------------------------------------------------------------------------------ write
@@ -200,6 +201,7 @@ namespace BrumaPx.Save
             d.plagueStates = states.ToArray();
             ChapterState.WriteTo(d);
             Journal.WriteTo(d);
+            Purse.WriteTo(d);
             return d;
         }
 
@@ -263,6 +265,7 @@ namespace BrumaPx.Save
                 PlagueLedger.Set(d.plagueIds[i], (NpcPlagueState)d.plagueStates[i]);
             ChapterState.ReadFrom(d);
             Journal.ReadFrom(d);
+            Purse.ReadFrom(d);
 
             var hero = UnityEngine.Object.FindFirstObjectByType<DioramaHero>();
             if (hero == null) yield break;

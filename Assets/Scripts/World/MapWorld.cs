@@ -1262,18 +1262,16 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
 
         void SpawnNpc(Transform parent, MapMarker m, Vector3 p)
         {
-            var g = Spawn("Npc", p, 200f, 1f, parent);
-            if (g == null) return;
-            g.name = "NPC " + m.label;
-            var t = g.GetComponent<TalkableNpc>();
-            if (t != null)
+            // what the first jump did to the coachman and the boy of the tower (NpcFate, claude/capitulo-1-logica.md)
+            switch (NpcFate.Decide(m))
             {
-                t.displayName = m.label;
-                t.lines = new[] { string.IsNullOrEmpty(m.note) ? "..." : m.note };
+                case NpcFate.Fate.Gone:
+                case NpcFate.Fate.Moved: return;
+                case NpcFate.Fate.Taken: SpawnTakenAt(parent, m, p); return;
             }
+            var g = MakeNpc(parent, m, p, 200f);
+            if (g == null) return;
             string id = NpcSpriteId(m.label);
-            if (id != null) ActorSpriteDriver.Attach(g, id, ActorSpriteDriver.Mode.Npc);
-            if (t != null && id != null) t.portraitId = PortraitId(id);
 
             // The woodcutter lives chained in the basement of his cabin: he only exists down there.
             if (id == "Lenador")
@@ -1299,6 +1297,56 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
                     g.transform.rotation = hut.occupantAnchor.rotation;
                 }
             }
+        }
+
+        // the NPC itself: name, lines (the note of the marker), sprite, portrait and, for the story people, the talk
+        GameObject MakeNpc(Transform parent, MapMarker m, Vector3 p, float yaw)
+        {
+            var g = Spawn("Npc", p, yaw, 1f, parent);
+            if (g == null) return null;
+            g.name = "NPC " + m.label;
+            var t = g.GetComponent<TalkableNpc>();
+            if (t != null)
+            {
+                t.displayName = m.label;
+                t.lines = new[] { string.IsNullOrEmpty(m.note) ? "..." : m.note };
+            }
+            string id = NpcSpriteId(m.label);
+            if (id != null) ActorSpriteDriver.Attach(g, id, ActorSpriteDriver.Mode.Npc);
+            if (t != null && id != null) t.portraitId = PortraitId(id);
+            NpcFate.Dress(t, m);
+            return g;
+        }
+
+        /// <summary>
+        /// An NPC of the marker standing somewhere else than his marker (the coachman who made it to Cenizal). It
+        /// hangs from the map itself, not from a chunk: whoever spawns it takes it away again.
+        /// </summary>
+        public GameObject SpawnNpcAt(MapMarker m, Vector3 at, float yaw)
+        {
+            if (m == null) return null;
+            at.y = 0f;
+            return MakeNpc(transform, m, at, yaw);
+        }
+
+        /// <summary>
+        /// The NPC of the marker after the Bruma took him: a Taken (the coachman keeps his top hat and is tougher).
+        /// Saved as killed under "Tomado &lt;marker id&gt;", like any enemy of a marker.
+        /// </summary>
+        public GameObject SpawnTakenAt(Transform parent, MapMarker m, Vector3 p)
+        {
+            string name = "Tomado " + m.id;
+            if (BrumaPx.Save.WorldState.Killed.Contains(name)) return null;
+            if (parent == null) parent = transform;
+            p.y = 0f;
+            var g = Spawn("Tomado", p, 200f, 1f, parent);
+            if (g == null) return null;
+            g.name = name;
+            if (ActorSpriteDriver.Attach(g, NpcFate.TakenSprite(m), ActorSpriteDriver.Mode.Enemy) == null)
+                ActorSpriteDriver.Attach(g, "Tomado", ActorSpriteDriver.Mode.Enemy);
+            var brain = g.GetComponent<BrumaPx.Combat.EnemyBrain>();
+            if (brain != null) brain.healthScale = NpcFate.TakenHealth(m);
+            return g;
         }
 
         // NPCs with a sprite of their own, found by the label of the marker. The rest keep the hooded figure.

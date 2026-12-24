@@ -278,6 +278,8 @@ namespace BrumaPx.UI.Hud
             if (_tiredBlink > 0f) _tiredBlink -= dt;
             if (_tired && _combat != null && _combat.Stamina01 >= 0.25f) _tired = false;
 
+            DialogueMouse();
+
             string banner = MapWorld.BannerText;
             if (banner.Length > 0 && banner != _lastBanner && banner != MapWorld.ZoneName) AddNote(banner, 3.5f);
             _lastBanner = banner;
@@ -642,6 +644,50 @@ namespace BrumaPx.UI.Hud
             return _portraits.TryGetValue(id + "_neutral", out s) ? s : null;
         }
 
+        // answer rows of the last frame drawn (canvas pixels), for the mouse
+        readonly List<RectInt> _choiceRows = new List<RectInt>();
+
+        // the mouse in the dialogue: over an answer selects it, a click picks it; a click on the box goes on
+        void DialogueMouse()
+        {
+            var d = _dialogue;
+            var m = Mouse.current;
+            if (d == null || !d.IsOpen || m == null || _view == null) return;
+            Vector2Int p;
+            if (!MouseOnCanvas(m.position.ReadValue(), out p)) return;
+            bool click = m.leftButton.wasPressedThisFrame;
+            if (d.Choosing)
+            {
+                bool moved = m.delta.ReadValue().sqrMagnitude > 0.01f;
+                for (int i = 0; i < _choiceRows.Count; i++)
+                {
+                    var r = _choiceRows[i];
+                    if (p.x < r.xMin || p.x >= r.xMax || p.y < r.yMin || p.y >= r.yMax) continue;
+                    if (moved || click) d.Hover(i);
+                    if (click) d.Pick(i);
+                    return;
+                }
+                return;
+            }
+            if (click && p.x >= DlgX && p.x < DlgX + DlgW && p.y >= DlgY - 8 && p.y < DlgY + DlgH) d.Advance();
+        }
+
+        // screen point -> pixel of the 480 x 270 canvas (false outside it)
+        bool MouseOnCanvas(Vector2 screen, out Vector2Int p)
+        {
+            p = default(Vector2Int);
+            var rt = _view.rectTransform;
+            var cv = _view.canvas;
+            Camera cam = cv != null && cv.renderMode != RenderMode.ScreenSpaceOverlay ? cv.worldCamera : null;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, cam, out local)) return false;
+            Rect r = rt.rect;
+            float u = (local.x - r.xMin) / r.width, v = (r.yMax - local.y) / r.height;
+            if (u < 0f || u >= 1f || v < 0f || v >= 1f) return false;
+            p = new Vector2Int((int)(u * HudCanvas.W), (int)(v * HudCanvas.H));
+            return true;
+        }
+
         void DrawDialogue(float t)
         {
             var d = _dialogue;
@@ -679,6 +725,33 @@ namespace BrumaPx.UI.Hud
                 if (take > 0) Text(line.Substring(0, take), DlgTextX, ty, HudCanvas.g9, HudCanvas.None);
                 n += line.Length + 1;
                 ty += 12;
+            }
+
+            // the answers, in a leather panel over the right of the box (claude/capitulo-1-logica.md)
+            _choiceRows.Clear();
+            if (d.Choosing)
+            {
+                var ch = d.Choices;
+                int pw = 0;
+                for (int i = 0; i < ch.Count; i++) pw = Mathf.Max(pw, _f.Measure(ch[i].Label));
+                pw = Mathf.Min(pw + 24, 300);
+                int ph = ch.Count * 12 + 8, cx = x + w - pw, cy = y - 18 - ph;
+                _c.Panel(cx, cy, pw, ph, HudCanvas.k2, Leather);
+                IronCorners(cx, cy, pw, ph, 4);
+                for (int i = 0; i < ch.Count; i++)
+                {
+                    int ry = cy + 4 + i * 12;
+                    bool sel = i == d.ChoiceIndex, en = ch[i].Enabled;
+                    if (sel && en)
+                    {
+                        _c.Rect(cx + 3, ry, pw - 6, 11, HudCanvas.k3);
+                        // a small arrowhead before the chosen answer
+                        _c.VL(cx + 6, ry + 3, 5, HudCanvas.bo); _c.VL(cx + 7, ry + 4, 3, HudCanvas.bo); _c.Put(cx + 8, ry + 5, HudCanvas.bo);
+                    }
+                    Text(_f.Fit(ch[i].Label, pw - 20), cx + 12, ry + 2, en ? (sel ? HudCanvas.bo : HudCanvas.g9) : HudCanvas.k5, HudCanvas.None);
+                    _choiceRows.Add(new RectInt(cx + 2, ry, pw - 4, 12));
+                }
+                return;
             }
 
             // advance hint, once the page is out
@@ -729,6 +802,16 @@ namespace BrumaPx.UI.Hud
 
             int ex = x + 8 + gw + 12;
             Text("Puesto", ex, y + 6, HudCanvas.bo, HudCanvas.None);
+            // the purse: a little tarnished coin and the count, at the right of the header
+            {
+                string coins = BrumaPx.World.Purse.Coins.ToString();
+                int cx2 = x + w - 8;
+                TextR(coins, cx2, y + 6, BrumaPx.World.Purse.Coins > 0 ? HudCanvas.g9 : HudCanvas.k5, HudCanvas.None);
+                int ox = cx2 - _f.Measure(coins) - 8, oy = y + 7;
+                _c.Rect(ox + 1, oy, 4, 6, HudCanvas.g7); _c.Rect(ox, oy + 1, 6, 4, HudCanvas.g7);
+                _c.Rect(ox + 1, oy + 1, 3, 3, HudCanvas.g8); _c.Put(ox + 1, oy + 1, HudCanvas.g9);
+                _c.Put(ox + 5, oy + 4, HudCanvas.k1); _c.Put(ox + 4, oy + 5, HudCanvas.k1);
+            }
             string[] letters = { "C", "T", "B", "P", "A", "E" };
             for (int i = 0; i < 6; i++)
             {

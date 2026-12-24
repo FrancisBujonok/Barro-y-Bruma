@@ -191,11 +191,13 @@ namespace BrumaPx.World
             Instance = this;
             _startFrame = Time.frameCount;
             Health.AnyDamaged += OnAnyDamaged;
+            ChapterState.Jumped += NpcFate.OnJumped;
         }
 
         void OnDestroy()
         {
             Health.AnyDamaged -= OnAnyDamaged;
+            ChapterState.Jumped -= NpcFate.OnJumped;
             if (Instance == this) Instance = null;
         }
 
@@ -217,6 +219,7 @@ namespace BrumaPx.World
                         false);
                 }
                 ChapterState.LastClock = -1f;
+                NpcFate.Expect();     // the discoveries still waiting after the jumps (they are not saved)
             }
 
             // game hours: what the day clock moved since the last frame (it wraps at midnight)
@@ -242,6 +245,7 @@ namespace BrumaPx.World
             }
 
             if (outside) Journal.Tick(p);
+            if (outside) NpcFate.Tick(p);
             Overdue(hero, 0.5f);
         }
 

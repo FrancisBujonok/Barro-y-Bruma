@@ -68,6 +68,8 @@ namespace BrumaPx.Save
         public string[] journalTitles = new string[0];
         public string[] journalTexts = new string[0];
         public string[] journalDone = new string[0];
+        // the hero's coins (Purse)
+        public int coins;
     }
 
     /// <summary>What was left inside a piece of furniture because it did not fit in the bag.</summary>
