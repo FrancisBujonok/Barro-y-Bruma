@@ -172,7 +172,9 @@ namespace BrumaPx.Audio
             {
                 int n;
                 now.TryGetValue(kv.Key, out n);
-                if (n < kv.Value) { Play(UseSound(kv.Key), 0.75f, 0.05f); break; }
+                // paying a merchant in herbs is not using them (TradeWindow makes its own sounds)
+                var trade = BrumaPx.UI.Hud.TradeWindow.Instance;
+                if (n < kv.Value && (trade == null || !trade.IsOpen)) { Play(UseSound(kv.Key), 0.75f, 0.05f); break; }
             }
             _counts.Clear();
             foreach (var kv in now) _counts[kv.Key] = kv.Value;
@@ -183,7 +185,7 @@ namespace BrumaPx.Audio
             string s = item.ToLowerInvariant();
             if (s.Contains("venda")) return "ui_uso_venda";
             if (s.Contains("ungu")) return "ui_uso_unguento";
-            if (s.Contains("tonic") || s.Contains("tintura")) return "ui_uso_beber";
+            if (s.Contains("tonic") || s.Contains("tintura") || s.Contains("brebaje")) return "ui_uso_beber";
             if (s.Contains("hierba")) return "ui_uso_hierba";
             return "ui_confirmar";
         }

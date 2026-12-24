@@ -14,10 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.ItemDef
   _id: hierba_seca
   _displayName: Hierba seca
-  _description: "Material de herbolario. Todav\xEDa no sirve para nada."
+  _description: "Material de herbolario. La curandera la cambia por remedios; el
+    m\xE9dico la compra barata."
   _maxStack: 8
   _effect: 0
   _amount: 0
+  _closesWound: 0
+  _duration: 0
+  _disinfects: 0
   _tint: {r: 0.627451, g: 0.627451, b: 0.39215687, a: 1}
   _worldShape: 0
   _worldSize: {x: 0.2, y: 0.1, z: 0.2}

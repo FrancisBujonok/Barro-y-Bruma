@@ -195,7 +195,7 @@ namespace BrumaPx.Audio
                 case "armario": return "armario";
                 case "estante": case "botica": case "despensa": case "mesa": return "estante";
                 case "canasto": return "mimbre";
-                case "comerciante": case "ofrendas": return "tela";
+                case "comerciante": case "ofrendas": case "saqueador": case "ballestero": return "tela";
                 default: return "madera";      // barril, cajón
             }
         }

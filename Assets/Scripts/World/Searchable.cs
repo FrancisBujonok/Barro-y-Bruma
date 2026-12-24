@@ -131,16 +131,24 @@ namespace BrumaPx.World
         {
             string key = Key;
             Left content;
+            int coins = 0;
             if (!Leftovers.TryGetValue(key, out content))
             {
                 content = new Left();
                 MapWorld.RollLoot(table, key.GetHashCode(), content.items, out content.armor);
+                coins = MapWorld.RollCoins(table, key.GetHashCode());       // only the first time: they go to the purse
             }
 
             var inv = hero.GetComponent<Inventory>();
             var eq = hero.GetComponent<Equipment>();
             var shown = new List<LootWindow.Entry>();
             var left = new Left();
+
+            if (coins > 0)
+            {
+                Purse.Add(coins, false);
+                shown.Add(new LootWindow.Entry("Monedas", new Color32(0x9A, 0x96, 0x8C, 255), coins, false, "monedas"));
+            }
 
             if (content.armor != null)
             {

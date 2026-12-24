@@ -236,6 +236,7 @@ namespace BrumaPx.World
             if (hero == null) return;
             Vector3 p = hero.position;
             bool outside = Mathf.Abs(p.y) < 0.3f;
+            NpcFate.TickAny(p);
 
             if (outside && !ChapterState.Has(ChapterState.FlagCenizal) && NearPlaza(p))
             {

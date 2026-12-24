@@ -35,6 +35,17 @@ namespace BrumaPx.World
         {
             DiedAt = Time.time;
             crowAt = DiedAt + Random.Range(5f, 14f);
+            // looters and crossbowmen carry a few coins (claude/capitulo-1-logica.md): their body can be searched
+            string n = gameObject.name;
+            string table = n.StartsWith("Saqueador") ? "saqueador" : n.StartsWith("Ballestero") ? "ballestero" : null;
+            if (table != null && GetComponent<Searchable>() == null)
+            {
+                var s = gameObject.AddComponent<Searchable>();
+                s.table = table;
+                s.displayName = table == "saqueador" ? "Saqueador" : "Ballestero";
+                s.what = "el cuerpo";
+                s.radius = 1.5f;
+            }
         }
 
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }

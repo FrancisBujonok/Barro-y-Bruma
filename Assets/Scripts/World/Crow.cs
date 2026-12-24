@@ -71,7 +71,7 @@ namespace BrumaPx.World
         /// <summary>Crows at the bodies (the perched ones do not count against CrowFlock.MaxCrows).</summary>
         public static int AtBodies
         {
-            get { int n = 0; for (int i = 0; i < All.Count; i++) if (All[i]._perch == null) n++; return n; }
+            get { int n = 0; for (int i = 0; i < All.Count; i++) if (All[i]._perch == null && !All[i]._watch) n++; return n; }
         }
 
         enum S { Arrive, Ground, Leave }
@@ -138,6 +138,33 @@ namespace BrumaPx.World
         }
 
         bool _startOnPerch;
+        bool _watch;
+        float _watchLeft;
+
+        /// <summary>The doctor's crow (NpcFate.MedicoWatch): glides down near the hero, stares at him and caws once.</summary>
+        public static Crow SpawnWatcher(ActorSpriteConfig cfg, Vector3 at, float stay)
+        {
+            float b = Random.Range(0f, Mathf.PI * 2f);
+            Vector3 from = at + new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)) * 14f + Vector3.up * 6f;
+            var go = new GameObject("Cuervo del médico");
+            go.transform.position = from;
+            var crow = go.AddComponent<Crow>();
+            crow._from = from;
+            crow._land = at;
+            crow._watch = true;
+            crow._watchLeft = stay;
+            var sg = new GameObject("Sprite");
+            sg.transform.SetParent(go.transform, false);
+            crow._sprite = sg.AddComponent<DioramaSprite>();
+            crow._sprite.set = cfg.set;
+            crow._sprite.material = cfg.material;
+            crow._sprite.shadowMaterial = cfg.shadowMaterial;
+            if (cfg.set.ClipsHaveSheets) crow._sprite.UseClipSheets();
+            else crow._sprite.SetLayers(cfg.set.layers);
+            return crow;
+        }
+
+        public bool Watching { get { return _watch && _state == S.Ground; } }
 
         /// <summary>Gone without a sound (the hero walked far away).</summary>
         public void Vanish()
@@ -166,7 +193,7 @@ namespace BrumaPx.World
             _state = S.Arrive;
             _dur = Mathf.Max(1.2f, (_land - _from).magnitude / FlyIn);
             _hopIn = Random.Range(5f, 9f);
-            _cawIn = Random.Range(2f, 12f);
+            _cawIn = _watch ? _dur + 1.4f : Random.Range(2f, 12f);    // the watcher caws once it has landed
             if (_startOnPerch)
             {
                 _state = S.Ground;
@@ -238,7 +265,12 @@ namespace BrumaPx.World
 
             if (_state != S.Leave)
             {
-                if (_perch == null && (_corpse == null || _corpse.Fading)) Leave(transform.position + Random.insideUnitSphere);
+                if (_watch)
+                {
+                    if (_state == S.Ground) _watchLeft -= dt;
+                    if (_watchLeft <= 0f) Leave(hero != null ? hero.position : transform.position);
+                }
+                else if (_perch == null && (_corpse == null || _corpse.Fading)) Leave(transform.position + Random.insideUnitSphere);
                 else if (_perch != null && _perch.Unsafe) Leave(hero != null ? hero.position : transform.position);
                 else if (hero != null)
                 {
@@ -316,6 +348,7 @@ namespace BrumaPx.World
                             else Face(Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward);
                         }
                     }
+                    if (_watch && hero != null) { _pecking = false; Face(hero.position - transform.position); }
                     _sprite.Play(_pecking ? "peck" : "idle", 1f, false);
                     break;
                 }

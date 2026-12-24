@@ -538,6 +538,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 9d9f4792bc7d0cb4280da0c20240b336, type: 3}
   - key: ui_libro_cerrar
     clip: {fileID: 8300000, guid: cf8207bf6392f2f46937a7f843aa0297, type: 3}
+  - key: ui_monedas_1
+    clip: {fileID: 8300000, guid: b4da28658e219c5479fc97b149bb7d5f, type: 3}
+  - key: ui_monedas_2
+    clip: {fileID: 8300000, guid: 396f34849fcda9c43a537d72dd0b902d, type: 3}
+  - key: ui_monedas_3
+    clip: {fileID: 8300000, guid: d4a3e58e7b7062044a0c3ef232f50e5e, type: 3}
   - key: ui_morral_abrir
     clip: {fileID: 8300000, guid: 8946d2eb34c4bd24696bae43e9604b9a, type: 3}
   - key: ui_morral_cerrar
@@ -552,12 +558,20 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 397e079e87dc24e4e89f716f9a0c148c, type: 3}
   - key: ui_pagina_3
     clip: {fileID: 8300000, guid: d6af55c752083b64c9bd2c2eba77e163, type: 3}
+  - key: ui_pluma_1
+    clip: {fileID: 8300000, guid: 6e70f891f76759f4d9a9e01e02dcaa72, type: 3}
+  - key: ui_pluma_2
+    clip: {fileID: 8300000, guid: 7b928ec2c484bba499af27688289f3ab, type: 3}
   - key: ui_texto_1
     clip: {fileID: 8300000, guid: 3f682c3cbca0d224787dd80427d3f64e, type: 3}
   - key: ui_texto_2
     clip: {fileID: 8300000, guid: d545a72fc8351c94a8d013a5f6d6b2af, type: 3}
   - key: ui_texto_3
     clip: {fileID: 8300000, guid: 2d4927b563db37b42bbe1bf22b94b3ff, type: 3}
+  - key: ui_trueque_1
+    clip: {fileID: 8300000, guid: b94fa852343d2b041af3d908a75a4787, type: 3}
+  - key: ui_trueque_2
+    clip: {fileID: 8300000, guid: 5475dfd320486d64aace890fdae370d8, type: 3}
   - key: ui_uso_beber
     clip: {fileID: 8300000, guid: 1629defdde7c7e748bba7b1de25a83b9, type: 3}
   - key: ui_uso_hierba

@@ -67,6 +67,7 @@ namespace BrumaPx.Save
             ChapterState.Clear();
             Journal.Clear();
             Purse.Clear();
+            Merchants.Clear();
         }
 
         // ------------------------------------------------------------------------------------------ write
@@ -202,6 +203,7 @@ namespace BrumaPx.Save
             ChapterState.WriteTo(d);
             Journal.WriteTo(d);
             Purse.WriteTo(d);
+            Merchants.WriteTo(d);
             return d;
         }
 
@@ -266,6 +268,7 @@ namespace BrumaPx.Save
             ChapterState.ReadFrom(d);
             Journal.ReadFrom(d);
             Purse.ReadFrom(d);
+            Merchants.ReadFrom(d);
 
             var hero = UnityEngine.Object.FindFirstObjectByType<DioramaHero>();
             if (hero == null) yield break;

@@ -111,6 +111,17 @@ namespace BrumaPx.Player
             return count;
         }
 
+        /// <summary>How many of this item still fit (belt piles of it, bag piles of it, and empty bag spaces).</summary>
+        public int Room(ItemDef item)
+        {
+            if (item == null) return 0;
+            int room = 0;
+            for (int i = 0; i < BeltSize; i++) if (_belt[i] != null && _belt[i].item == item) room += item.MaxStack - _belt[i].count;
+            for (int i = 0; i < _bag.Count; i++) if (_bag[i] != null && _bag[i].item == item) room += item.MaxStack - _bag[i].count;
+            room += (bagCapacity - _bag.Count) * item.MaxStack;
+            return Mathf.Max(0, room);
+        }
+
         static int Fill(ItemStack stack, ItemDef item, int count)
         {
             if (stack == null || stack.item != item) return count;

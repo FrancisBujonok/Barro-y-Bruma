@@ -1,3 +1,4 @@
+using BrumaPx.Characters;
 using BrumaPx.Combat;
 using BrumaPx.Data;
 using BrumaPx.Dialogue;
@@ -18,6 +19,7 @@ namespace BrumaPx.World
         public enum Fate { Normal, Gone, Moved, Taken }
 
         public const string Cochero = "cochero", Superviviente = "superviviente";
+        public const string Curandera = "curandera", Medico = "medico", Lenador = "lenador";
         public const string FlagCocheroVendado = "cochero_vendado", FlagSupervivienteAyudado = "superviviente_ayudado";
 
         /// <summary>Where the coachman waits in Cenizal once he made it: beside the well square, looking south.</summary>
@@ -35,6 +37,9 @@ namespace BrumaPx.World
             string l = m.label.ToLowerInvariant();
             if (l.Contains("cochero")) return Cochero;
             if (l.Contains("superviviente")) return Superviviente;
+            if (l.Contains("curandera")) return Curandera;
+            if (l.Contains("médico") || l.Contains("medico") || l.Contains("peste")) return Medico;
+            if (l.Contains("leñador") || l.Contains("lenador")) return Lenador;
             return null;
         }
 
@@ -74,6 +79,7 @@ namespace BrumaPx.World
         /// <summary>ChapterClock listens to ChapterState.Jumped and passes it here (behind the black screen).</summary>
         public static void OnJumped(int jump)
         {
+            Merchants.Restock();                       // full shelves again after every jump
             if (jump != 1) { Expect(); return; }
             PlagueLedger.Set(Cochero, ChapterState.Has(FlagCocheroVendado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
             PlagueLedger.Set(Superviviente, ChapterState.Has(FlagSupervivienteAyudado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
@@ -121,11 +127,31 @@ namespace BrumaPx.World
         }
 
         /// <summary>
+        /// Called by ChapterClock twice a second wherever the hero is (also underground): finding the woodcutter in
+        /// the hidden room behind the wardrobe is a story fact (the doctor's suspicious line needs it).
+        /// </summary>
+        public static void TickAny(Vector3 hero)
+        {
+            if (ChapterState.Has(FlagLenadorEncontrado)) return;
+            foreach (var t in TalkableNpc.All)
+            {
+                if (t == null || Who(t.displayName) != Lenador) continue;
+                Vector3 d = t.transform.position - hero;
+                if (Mathf.Abs(d.y) < 1.5f && new Vector2(d.x, d.z).magnitude < 3.2f) { Chapter1Talk.MarkLenadorFound(); return; }
+            }
+        }
+
+        public const string FlagLenadorEncontrado = "lenador_encontrado";
+
+        public static string Who(string label) { return Who(new MapMarker { label = label }); }
+
+        /// <summary>
         /// Called by ChapterClock twice a second: puts the coachman in Cenizal when the hero comes near and takes
         /// him away when the hero is far (he does not belong to any chunk there).
         /// </summary>
         public static void Tick(Vector3 hero)
         {
+            MedicoWatch.Tick(hero, 0.5f);
             bool there = ChapterState.Jump >= 1 && ChapterState.Has(FlagCocheroVendado);
             Vector3 d = CocheroInCenizal - hero;
             d.y = 0f;
@@ -180,6 +206,9 @@ namespace BrumaPx.World
         {
             if (who == NpcFate.Cochero) return Cochero();
             if (who == NpcFate.Superviviente) return Superviviente();
+            if (who == NpcFate.Curandera) return Curandera();
+            if (who == NpcFate.Medico) return Medico();
+            if (who == NpcFate.Lenador) return Lenador();
             return null;
         }
 
@@ -288,6 +317,298 @@ namespace BrumaPx.World
                 "[amable] Gracias. Ya casi no lo sentía.",
                 "[amable] Toma, no es mucho. Y este mapa: marqué dónde se esconde esa cosa, entre los árboles de los colgados.",
                 "[tenso] Se mete en la niebla y salta cuando pasas. Si oyes susurros, ya está encima.");
+        }
+        // ------------------------------------------------------------------------------------------ the healer (stage 3)
+
+        static DialogueNode Curandera()
+        {
+            bool met = ChapterState.Has("curandera_conocida");
+            var n = met
+                ? new DialogueNode("[neutral] Volviste. ¿Qué te hace falta esta vez?")
+                : new DialogueNode(
+                    "[neutral] Pocas veces baja alguien hasta acá... y casi nunca entero.",
+                    "[amable] Tengo ungüento, tintura y vendas limpias. No son baratos: las hierbas no crecen solas.");
+            n.onEnter = () => ChapterState.Set("curandera_conocida");
+            CuranderaChoices(n, true);
+            return n;
+        }
+
+        static void CuranderaChoices(DialogueNode n, bool ask)
+        {
+            n.Choice("Ver lo que tienes", null, () => BrumaPx.UI.Hud.TradeWindow.Request(Merchants.Curandera));
+            if (ask) n.Choice("¿Aceptas algo que no sean monedas?", CuranderaBarter);
+            if (ask) n.Choice("¿Qué sabes de la Bruma?", CuranderaBruma);
+            n.Choice("Nada por ahora", () => new DialogueNode("[neutral] Que la niebla te deje volver."));
+        }
+
+        static DialogueNode CuranderaBarter()
+        {
+            var n = new DialogueNode(
+                "[amable] Hierbas secas. Te las tomo mejor que las monedas: sé lo que cuesta cada frasco.",
+                "[neutral] Las encuentras en las despensas, en los huertos abandonados y entre los muertos. A ellos ya no les sirven.");
+            CuranderaChoices(n, false);
+            return n;
+        }
+
+        static DialogueNode CuranderaBruma()
+        {
+            var n = new DialogueNode(
+                "[neutral] No se cura: se aguanta. El ungüento la frena un rato; la tintura la hace retroceder, poco.",
+                "[tenso] El que diga que tiene la cura, o miente o quiere algo de ti.");
+            CuranderaChoices(n, false);
+            return n;
+        }
+
+        // ------------------------------------------------------------------------------------------ the plague doctor (stage 3)
+
+        public const string FlagSospecha = "medico_sospecha";
+
+        static bool SuspicionJumpPassed()
+        {
+            for (int j = 0; j < ChapterState.Jump; j++) if (ChapterState.Has(FlagSospecha + "_j" + j)) return true;
+            return false;
+        }
+
+        static DialogueNode Medico()
+        {
+            bool met = ChapterState.Has("medico_conocido");
+            bool sospecha = ChapterState.Has(FlagSospecha);
+            DialogueNode n;
+            if (sospecha && SuspicionJumpPassed() && !ChapterState.Has("medico_vigila_dicho"))
+            {
+                // the night after the hero asked about "someone": he went to look, and lets it show
+                n = new DialogueNode(
+                    "[tenso] Anoche anduve por el bosque, cerca de la cabaña del leñador.",
+                    "[neutral] Usted también pasa seguido por ahí, ¿no? Hay que tener cuidado. La niebla confunde a la gente.");
+                n.onEnter = () =>
+                {
+                    ChapterState.Set("medico_vigila_dicho");
+                    Journal.Write("medico_vigila", "El médico",
+                        "El médico dijo que anoche anduvo cerca de la cabaña del leñador. Me preguntó si yo paso seguido por ahí. No le conté dónde estaba el hombre.");
+                };
+                n.Choice("A veces paso", () => new DialogueNode("[neutral] Entonces nos veremos por ahí."));
+                n.Choice("¿Qué hacía usted ahí?", () => new DialogueNode(
+                    "[neutral] Juntaba corteza de sauce, para el brebaje. Crece mejor donde nadie la toca."));
+                return n;
+            }
+            if (sospecha && ChapterState.Has(Chapter1Talk.FlagFrascoDado) && !ChapterState.Has("medico_frasco_preguntado"))
+            {
+                n = new DialogueNode("[neutral] ¿Y? ¿Cómo sigue su amigo?");
+                n.onEnter = () => ChapterState.Set("medico_frasco_preguntado");
+                n.Choice("Peor. Lo que le dio lo empeoró", () => new DialogueNode(
+                    "[tenso] La Bruma es caprichosa. A veces el remedio llega tarde, y uno carga con la culpa.",
+                    "[neutral] Si todavía respira, tráigamelo. O dígame dónde está, y voy yo."), () => ChapterState.Set("medico_reclamado"));
+                n.Choice("Igual que antes", () => new DialogueNode("[neutral] Paciencia. Esas cosas llevan tiempo."));
+                return n;
+            }
+            n = met
+                ? new DialogueNode(sospecha ? "[neutral] ¿Le dio el frasco a su amigo? Entero, recuerde." : "[neutral] Usted otra vez. ¿Necesita algo?")
+                : new DialogueNode(
+                    "[neutral] Ah. Un viajero que todavía camina derecho. No se acerque tanto, por favor.",
+                    "[neutral] Soy médico. Estudio la Bruma desde que llegó al valle. Vendo lo poco que sirve.");
+            n.onEnter = () => ChapterState.Set("medico_conocido");
+            MedicoChoices(n, true);
+            return n;
+        }
+
+        static void MedicoChoices(DialogueNode n, bool ask)
+        {
+            n.Choice("¿Qué vende?", null, () => BrumaPx.UI.Hud.TradeWindow.Request(Merchants.Medico));
+            if (ask) n.Choice("¿Hay una cura?", MedicoCura);
+            if (ask && ChapterState.Has(NpcFate.FlagLenadorEncontrado) && !ChapterState.Has(FlagSospecha))
+                n.Choice("Encontré a alguien enfermo", MedicoAlguien);
+            n.Choice("Nada, gracias", () => new DialogueNode("[neutral] Cúbrase la boca en la niebla."));
+        }
+
+        static DialogueNode MedicoCura()
+        {
+            var n = new DialogueNode(
+                "[tenso] Todavía no. Lo que tengo la frena, y no por mucho tiempo.",
+                "[neutral] Me faltan cosas que no se consiguen en la orilla de un río. Más adelante quizás pueda ayudarme a buscarlas.");
+            n.onEnter = () => Journal.Write("medico_cura", "Una cura",
+                "El médico no tiene una cura. Vende un brebaje que la frena un rato. Dice que le faltan ingredientes y que quizás le pueda ayudar a buscarlos.");
+            MedicoChoices(n, false);
+            return n;
+        }
+
+        // the line that makes him suspect (Francis, 2026-12-24): he thinks he was found out, but not that the hero
+        // knows it is him
+        static DialogueNode MedicoAlguien()
+        {
+            var n = new DialogueNode(
+                "[tenso] ¿Enfermo? ¿Dónde?",
+                "[neutral] Quiero decir... ¿dónde lo encontró? Hay gente que se esconde cuando la Bruma le sube.");
+            n.Choice("En el bosque, cerca del río", () => MedicoFrasco(false));
+            n.Choice("En un sótano, encadenado", () => MedicoFrasco(true));
+            return n;
+        }
+
+        static DialogueNode MedicoFrasco(bool toldWhere)
+        {
+            var n = toldWhere
+                ? new DialogueNode(
+                    "[tenso] Encadenado. Qué cosa terrible. Habrá sido su propia familia, para que no saliera.",
+                    "[neutral] Tome. Para él, no para usted. Que lo tome entero, y no le diga a nadie más: la gente se asusta.")
+                : new DialogueNode(
+                    "[neutral] El bosque está lleno de gente que no quiere que la encuentren.",
+                    "[neutral] Tome. Para él, no para usted. Que lo tome entero.");
+            n.onEnter = () =>
+            {
+                ChapterState.Set(FlagSospecha);
+                ChapterState.Set(FlagSospecha + "_j" + ChapterState.Jump);
+                if (toldWhere) ChapterState.Set("medico_sabe_sotano");
+                var inv = Bag();
+                var frasco = Merchants.Item("frasco_medico");
+                if (inv != null && frasco != null) inv.Add(frasco, 1);
+                Journal.Write("medico_frasco", "El frasco del médico",
+                    "Le conté al médico de alguien enfermo. Tardó en contestar, demasiado. Me dio un frasco para él: \"que lo tome entero\".");
+                MedicoWatch.Begin();
+            };
+            return n;
+        }
+
+        // ------------------------------------------------------------------------------------------ the woodcutter (stage 3)
+
+        public const string FlagFrascoDado = "lenador_frasco";
+
+        public static void MarkLenadorFound()
+        {
+            if (ChapterState.Has(NpcFate.FlagLenadorEncontrado)) return;
+            ChapterState.Set(NpcFate.FlagLenadorEncontrado);
+            PlagueLedger.Set(NpcFate.Lenador, NpcPlagueState.Sick);
+            Journal.Write("lenador", "El leñador del sótano",
+                "Detrás del armario del sótano hay un hombre encadenado de pies y manos. La Bruma le sube aunque no haya nadie cerca. Alguien lo tiene ahí.");
+        }
+
+        static DialogueNode Lenador()
+        {
+            DialogueNode n;
+            if (ChapterState.Has(FlagFrascoDado))
+                n = new DialogueNode("[tenso] Lo que me diste... me quema las venas. No me des nada más de él.");
+            else
+                n = new DialogueNode(
+                    "[tenso] ¿Quién anda...? No eres él. No tienes su olor.",
+                    "[tenso] Me arde por dentro. Como si me hubieran llenado de niebla.");
+            n.onEnter = MarkLenadorFound;
+            LenadorChoices(n, true);
+            return n;
+        }
+
+        static void LenadorChoices(DialogueNode n, bool ask)
+        {
+            if (ask) n.Choice("¿Quién te hizo esto?", LenadorQuien);
+            if (!ChapterState.Has(FlagFrascoDado) && HasItem("frasco_medico"))
+                n.Choice("Darle el frasco del médico", LenadorBebe, LenadorFrasco);
+            if (ask) n.Choice("Voy a sacarte de aquí", () => new DialogueNode(
+                "[tenso] Los grilletes tienen candado. El que viene se lleva la llave.",
+                "[neutral] Si lo ves... no le digas que estuviste acá."));
+            n.Choice("Ahora vuelvo", () => new DialogueNode("[tenso] No tardes."));
+        }
+
+        static DialogueNode LenadorQuien()
+        {
+            var n = new DialogueNode(
+                "[tenso] Viene de noche, tapado de pies a cabeza. Nunca le vi la cara. Huele a vinagre y a humo.",
+                "[neutral] Dice que hay gente loca allá afuera. Que esto no tiene cura, que tenga paciencia.");
+            LenadorChoices(n, false);
+            return n;
+        }
+
+        static void LenadorFrasco()
+        {
+            var inv = Bag();
+            BrumaPx.Data.ItemDef used;
+            if (inv == null || !inv.TakeOne(i => i != null && i.Id == "frasco_medico", out used)) return;
+            ChapterState.Set(FlagFrascoDado);          // his Bruma is further on now (stage 4 reads it); still alive
+            foreach (var t in TalkableNpc.All)
+                if (t != null && NpcFate.Who(t.displayName) == NpcFate.Lenador)
+                {
+                    var drv = t.GetComponent<BrumaPx.Characters.ActorSpriteDriver>();
+                    if (drv != null) drv.PlayOnce("brote");
+                }
+            Journal.Write("lenador_frasco", "El frasco era Bruma",
+                "Le di al leñador el frasco del médico. Lo tomó entero. Al rato la Bruma le subió por los brazos como nunca. No era un remedio.");
+        }
+
+        static DialogueNode LenadorBebe()
+        {
+            return new DialogueNode(
+                "[neutral] Es... dulce. Hace mucho que no tomo nada dulce.",
+                "[tenso] ¿Por qué arde? ¿Qué me diste?");
+        }
+
+        static Inventory Bag()
+        {
+            var hero = DioramaHeroCache.Hero;
+            return hero != null ? hero.GetComponent<Inventory>() : null;
+        }
+
+        static bool HasItem(string id)
+        {
+            var inv = Bag();
+            return inv != null && inv.CountWhere(i => i != null && i.Id == id) > 0;
+        }
+    }
+
+    /// <summary>
+    /// The doctor watches the hero once he suspects him (Francis, 2026-12-24): the crow of his cage follows the hero
+    /// about. Now and then, when the hero is outside and no fight is going on, a crow glides down 5.5 to 7 m away,
+    /// does not mind him like the others do, stares at him, caws once and leaves when he comes close. The first time
+    /// it is noted in the notebook.
+    /// </summary>
+    public static class MedicoWatch
+    {
+        static float _next = -1f;
+        static Crow _crow;
+        static ActorSpriteConfig _cfg;
+        static bool _looked;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _next = -1f; _crow = null; _cfg = null; _looked = false; }
+
+        /// <summary>The suspicion was just raised: the first crow comes soon.</summary>
+        public static void Begin() { _next = Time.time + Random.Range(25f, 40f); }
+
+        public static void Tick(Vector3 hero, float dt)
+        {
+            if (!ChapterState.Has(Chapter1Talk.FlagSospecha)) return;
+            if (_crow != null)
+            {
+                if (_crow.Watching && !Journal.Knows("medico_cuervo"))
+                {
+                    Vector3 d = _crow.transform.position - hero;
+                    d.y = 0f;
+                    if (d.magnitude < 12f)
+                        Journal.Write("medico_cuervo", "Un cuervo",
+                            "Un cuervo me sigue. No se espanta como los otros: se queda mirándome. El médico tenía uno en una jaula, junto a su mesa.");
+                }
+                return;
+            }
+            if (_next < 0f) _next = Time.time + Random.Range(60f, 120f);
+            if (Time.time < _next) return;
+            _next = Time.time + Random.Range(80f, 150f);
+            foreach (var b in EnemyBrain.All)
+                if (b != null && (b.transform.position - hero).sqrMagnitude < 25f * 25f && (b.Current == EnemyBrain.State.Chase || b.Current == EnemyBrain.State.Attack)) return;
+            if (!_looked) { _cfg = ActorSpriteConfig.Load("Cuervo"); _looked = true; }
+            if (_cfg == null || _cfg.set == null || _cfg.material == null) return;
+            // in the upper part of the picture (away from the belt and the low fog): towards where the camera looks
+            float look = 0.785f;
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                Vector3 f = cam.transform.forward;
+                f.y = 0f;
+                if (f.sqrMagnitude > 1e-4f) look = Mathf.Atan2(f.z, f.x);
+            }
+            for (int tries = 0; tries < 8; tries++)
+            {
+                float a = look + Random.Range(-1.0f, 1.0f);
+                Vector3 p = hero + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(5.5f, 6.8f);     // inside the clear part of the fog island, past the 4.5 m where it flees
+                p.y = 0f;
+                if (MapGrid.BlockedAt(p.x, p.z) || MapGrid.IdAtWorld(p.x, p.z) == MapGrid.CaveId) continue;
+                _crow = Crow.SpawnWatcher(_cfg, p, Random.Range(20f, 30f));
+                return;
+            }
         }
     }
 }

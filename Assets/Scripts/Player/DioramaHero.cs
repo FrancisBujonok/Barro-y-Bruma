@@ -90,6 +90,7 @@ namespace BrumaPx.Player
 
             if (!talking && npc != null && dialogue != null
                 && dialogue.ClosedFrame != Time.frameCount
+                && !Inventory.MenuOpen                          // a window (the bag, a merchant's price list) is open
                 && DioramaInput.InteractPressed())
             {
                 FaceTowards(npc.transform.position);
@@ -220,7 +221,7 @@ namespace BrumaPx.Player
         void UpdatePrompt(TalkableNpc npc, bool talking)
         {
             if (prompt == null) return;
-            bool show = npc != null && !talking && sceneCamera != null;
+            bool show = npc != null && !talking && !Inventory.MenuOpen && sceneCamera != null;
             if (prompt.gameObject.activeSelf != show) prompt.gameObject.SetActive(show);
             if (!show) return;
 

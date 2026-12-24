@@ -205,6 +205,15 @@ namespace BrumaPx.Characters
             _lamp.position = transform.position + Quaternion.Euler(0f, shown, 0f) * o;
         }
 
+        /// <summary>Plays one of its own clips now, once (an NPC only; the woodcutter's fit after the doctor's flask).</summary>
+        public bool PlayOnce(string clip)
+        {
+            if (_sprite == null || string.IsNullOrEmpty(clip) || !_sprite.HasClip(clip)) return false;
+            _sprite.Play(clip, 1f, true);
+            _ambientPlaying = true;
+            return true;
+        }
+
         void Npc()
         {
             float yaw = config.faceHero ? transform.eulerAngles.y : config.fixedYaw;

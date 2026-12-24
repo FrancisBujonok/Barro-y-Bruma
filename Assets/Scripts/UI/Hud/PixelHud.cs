@@ -279,6 +279,7 @@ namespace BrumaPx.UI.Hud
             if (_tired && _combat != null && _combat.Stamina01 >= 0.25f) _tired = false;
 
             DialogueMouse();
+            TradeMouse();
 
             string banner = MapWorld.BannerText;
             if (banner.Length > 0 && banner != _lastBanner && banner != MapWorld.ZoneName) AddNote(banner, 3.5f);
@@ -306,6 +307,14 @@ namespace BrumaPx.UI.Hud
             bool bagOpen = _botica != null && _botica.IsOpen;
 
             if (bodyOpen) { DrawBodyWindow(t); return; }
+            var trade = TradeWindow.Instance;
+            if (trade != null && trade.IsOpen)
+            {
+                DrawClock();
+                DrawStatus(t);
+                DrawTrade(trade, t);
+                return;
+            }
             if (_dialogue != null && _dialogue.IsOpen)
             {
                 DrawClock();
@@ -599,7 +608,7 @@ namespace BrumaPx.UI.Hud
             int w = Mathf.Max(4 * 24 + 14, _f.Measure(title) + 16);
             string line;
             var got = new List<string>(); var left = new List<string>();
-            if (entries != null) foreach (var e in entries) (e.notFit ? left : got).Add(e.name + (e.count > 1 ? " x" + e.count : ""));
+            if (entries != null) foreach (var e in entries) (e.notFit ? left : got).Add(e.id == "monedas" ? e.count + (e.count == 1 ? " moneda" : " monedas") : e.name + (e.count > 1 ? " x" + e.count : ""));
             if (entries == null || entries.Count == 0) line = "No hay nada.";
             else if (left.Count > 0) line = "No te cabe: " + string.Join(", ", left.ToArray());
             else line = "Tomaste: " + string.Join(", ", got.ToArray());
@@ -619,6 +628,310 @@ namespace BrumaPx.UI.Hud
                     for (int k = 3; k < 19; k++) { _c.Put(sx + i * 24 + k, y + 20 + k, HudCanvas.alr); _c.Put(sx + i * 24 + 21 - k, y + 20 + k, HudCanvas.alr); }
             }
             Text(_f.Fit(line, w - 16), x + 8, y + 47, left.Count > 0 ? HudCanvas.p1 : HudCanvas.k5, HudCanvas.None);
+        }
+
+        // ------------------------------------------------------------------------------------------ price list (a notebook page)
+
+        // A page torn from a notebook, pinned over the scene: paper in the light tones of the palette, ink in the dark
+        // browns, a ruled line under every line of goods and a dotted margin, the stitch holes of the binding on the
+        // left, a deckled right and bottom edge and a dog-ear. The healer's page has a green herb stain; the doctor's
+        // a violet blot. Prices are written in ink with a small silver coin and a sprig for herbs; what is left on
+        // the shelf goes as tally strokes after the name, a sold-out line is struck through. The chosen line gets a
+        // rubbed (lighter) patch and an ink pointer; a purchase writes a red check mark next to the name.
+        const int TrW = 256, TrX = 240 - TrW / 2, TrRowsY = 44, TrRowH = 18, TrInfoLines = 4;
+
+        // rows of the last frame drawn (canvas pixels), for the mouse: the line, its coin price and its herb price
+        readonly List<RectInt> _trRows = new List<RectInt>();
+        readonly List<RectInt> _trCoin = new List<RectInt>();
+        readonly List<RectInt> _trHerb = new List<RectInt>();
+
+        static int Hash2(int x, int y)
+        {
+            uint h = (uint)(x * 374761393 + y * 668265263);
+            h = (h ^ (h >> 13)) * 1274126177u;
+            return (int)((h ^ (h >> 16)) & 0x7fffffff);
+        }
+
+        void TradeMouse()
+        {
+            var tw = TradeWindow.Instance;
+            var m = Mouse.current;
+            if (tw == null || !tw.IsOpen || m == null || _view == null) return;
+            Vector2Int p;
+            if (!MouseOnCanvas(m.position.ReadValue(), out p)) return;
+            bool click = m.leftButton.wasPressedThisFrame;
+            bool moved = m.delta.ReadValue().sqrMagnitude > 0.01f;
+            for (int i = 0; i < _trRows.Count; i++)
+            {
+                if (!In(_trRows[i], p)) continue;
+                if (moved || click) tw.Hover(i);
+                if (click)
+                {
+                    if (i < _trHerb.Count && In(_trHerb[i], p)) tw.Act(i, true);
+                    else if (i < _trCoin.Count && In(_trCoin[i], p)) tw.Act(i, false);
+                }
+                return;
+            }
+        }
+
+        static bool In(RectInt r, Vector2Int p) { return r.width > 0 && p.x >= r.xMin && p.x < r.xMax && p.y >= r.yMin && p.y < r.yMax; }
+
+        // a small silver coin written on the page (6 x 6)
+        void InkCoin(int x, int y, bool dim)
+        {
+            Color32 o = dim ? HudCanvas.k4 : HudCanvas.k2, f = dim ? HudCanvas.p0 : HudCanvas.g8, l = dim ? HudCanvas.p1 : HudCanvas.g9;
+            _c.HL(x + 1, y, 4, o); _c.HL(x + 1, y + 5, 4, o); _c.VL(x, y + 1, 4, o); _c.VL(x + 5, y + 1, 4, o);
+            _c.Rect(x + 1, y + 1, 4, 4, f);
+            _c.Put(x + 1, y + 1, l); _c.Put(x + 2, y + 1, l); _c.Put(x + 1, y + 2, l);
+            _c.Put(x + 4, y + 4, o);
+        }
+
+        // a sprig of dried herb (5 x 7)
+        void InkHerb(int x, int y, bool dim)
+        {
+            Color32 s = dim ? HudCanvas.k4 : HudCanvas.m0, l = dim ? HudCanvas.p0 : HudCanvas.m1;
+            _c.VL(x + 2, y + 1, 6, s);
+            _c.Put(x + 1, y, l); _c.Put(x + 3, y + 1, l); _c.Put(x + 1, y + 2, l); _c.Put(x, y + 3, l);
+            _c.Put(x + 3, y + 3, l); _c.Put(x + 4, y + 2, l); _c.Put(x + 1, y + 4, l);
+        }
+
+        // an iron key cap that fits a short word (ESC)
+        void KeyboxW(string k, int x, int y)
+        {
+            int w = HudCanvas.TinyW(k) + 6;
+            _c.Panel(x, y, w, 11, HudCanvas.g7, Iron);
+            _c.Tiny(k, x + 3, y + 3, HudCanvas.k0, HudCanvas.None);
+        }
+
+        void DrawTrade(TradeWindow tw, float t)
+        {
+            var m = tw.Current;
+            var inv = tw.Bag;
+            int rise = Mathf.Clamp(8 - Mathf.RoundToInt(tw.OpenAge / 0.14f * 8f), 0, 8);
+            // as tall as its lines: heading, the goods (and "Compra:"), four lines about the chosen one, the footer
+            int listH = tw.Rows * TrRowH + (m.buysHerb > 0 ? 16 : 0);
+            int h = TrRowsY + listH + 8 + TrInfoLines * 11 + 30;
+            int x = TrX, y = (HudCanvas.H - h) / 2 - 6 + rise, w = TrW;
+            Color32 paper = HudCanvas.p1, rule = HudCanvas.p0, ink = HudCanvas.k1, ink2 = HudCanvas.k2, faded = HudCanvas.k4;
+
+            // shadow under the sheet, then the sheet with a deckled right and bottom edge
+            _c.Dith(x + 3, y + 3, w, h, HudCanvas.k0, 9);
+            for (int j = 0; j < h; j++)
+            {
+                int cut = j < 7 ? 0 : Hash2(j / 2, 7) % 3;
+                int ww = w - cut;
+                if (j >= h - 3) continue;
+                _c.Rect(x, y + j, ww, 1, paper);
+                _c.Put(x + ww - 1, y + j, rule);
+            }
+            for (int i = 0; i < w - 2; i++)
+            {
+                int depth = 3 - Hash2(i / 2, 31) % 3;           // 1 to 3 rows of torn paper at the bottom
+                for (int k = 0; k < depth; k++) _c.Put(x + i, y + h - 3 + k, k == depth - 1 ? rule : paper);
+            }
+            // grain of the paper
+            for (int j = 2; j < h - 3; j++)
+                for (int i = 2; i < w - 4; i++)
+                {
+                    int hv = Hash2(i, j) % 97;
+                    if (hv == 0) _c.Put(x + i, y + j, rule);
+                    else if (hv == 1) _c.Put(x + i, y + j, HudCanvas.k5);
+                }
+            // binding on the left: the fold and the holes of the stitches
+            _c.VL(x + 9, y + 2, h - 6, rule);
+            for (int j = y + 8; j < y + h - 8; j += 12) { _c.Put(x + 4, j, HudCanvas.k3); _c.Put(x + 5, j, HudCanvas.k3); _c.Put(x + 4, j + 1, HudCanvas.k4); _c.Put(x + 5, j + 1, ink2); }
+            // dog-ear at the top right
+            for (int k = 0; k < 7; k++) { _c.HL(x + w - 7 + k, y + k, 7 - k, HudCanvas.k0); }
+            for (int k = 0; k < 7; k++) { _c.HL(x + w - 8, y + k, k + 1, HudCanvas.p0); _c.Put(x + w - 8 + k, y + k, HudCanvas.k4); }
+            _c.Dith(x + w - 10, y + 7, 9, 2, HudCanvas.k5, 6);
+            // the stain of each owner
+            if (m.stain == "hierba")
+            {
+                int sx = x + w - 38, sy = y + 15;
+                for (int j = -9; j <= 9; j++)
+                    for (int i = -12; i <= 12; i++)
+                    {
+                        float d = (i * i) / 144f + (j * j) / 81f;
+                        if (d > 1f) continue;
+                        if (d > 0.78f && Hash2(i + 50, j) % 3 != 0) _c.Put(sx + i, sy + j, HudCanvas.m1);
+                        else if (d < 0.6f && HudCanvas.Bay(sx + i, sy + j) < 3) _c.Put(sx + i, sy + j, HudCanvas.p0);
+                    }
+            }
+            else if (m.stain == "tinta")
+            {
+                int sx = x + w - 30, sy = y + 18;
+                for (int j = -4; j <= 4; j++)
+                    for (int i = -5; i <= 5; i++)
+                    {
+                        float d = (i * i) / 25f + (j * j) / 16f + (Hash2(i, j + 9) % 5) * 0.06f;
+                        if (d <= 0.7f) _c.Put(sx + i, sy + j, HudCanvas.v0);
+                        else if (d <= 1f) _c.Put(sx + i, sy + j, HudCanvas.v1);
+                    }
+                _c.Put(sx + 8, sy + 3, HudCanvas.v1); _c.Put(sx - 7, sy + 5, HudCanvas.v1); _c.Put(sx + 6, sy - 6, HudCanvas.v0); _c.Put(sx + 10, sy - 1, HudCanvas.v1);
+            }
+
+            // heading, underlined by hand
+            int tx = x + 22;
+            int tw0 = Text(m.title, tx, y + 8, ink, HudCanvas.None);
+            for (int i = 0; i < tw0 + 4; i++) _c.Put(tx - 2 + i, y + 20 + ((i / 4) % 3 == 1 ? 1 : 0), ink2);
+            Text(m.subtitle, tx, y + 24, faded, HudCanvas.None);
+            bool barterCol = false;
+            foreach (var o in m.offers) if (o.herbs > 0) barterCol = true;
+            int xr2 = x + w - 16;                             // right edge of the herb price
+            int xr1 = barterCol ? x + w - 52 : x + w - 16;    // right edge of the coin price
+            InkCoin(xr1 - 5, y + 30, false);
+            if (barterCol) InkHerb(xr2 - 4, y + 29, false);
+
+            // margin line, dotted in red ink
+            for (int j = y + TrRowsY - 4; j < y + h - 8; j += 2) _c.Put(x + 19, j, HudCanvas.r2);
+
+            _trRows.Clear(); _trCoin.Clear(); _trHerb.Clear();
+            int coins = Purse.Coins, herbs = Merchants.Herbs(inv);
+            int rows = tw.Rows;
+            int ry = y + TrRowsY;
+            for (int r = 0; r < rows; r++)
+            {
+                bool sell = tw.IsSellRow(r);
+                if (sell)
+                {
+                    ry += 4;
+                    Text("Compra:", tx, ry, faded, HudCanvas.None);
+                    ry += 12;
+                }
+                bool sel = r == tw.Cursor;
+                var row = new RectInt(x + 20, ry - 2, w - 28, TrRowH);
+                _trRows.Add(row);
+                if (sel)
+                {
+                    _c.Dith(row.x + 1, row.y + 1, row.width - 2, row.height - 3, HudCanvas.bo, 7);
+                    // the ink pointer in the margin
+                    _c.VL(x + 13, ry + 3, 5, ink); _c.VL(x + 14, ry + 4, 3, ink); _c.Put(x + 15, ry + 5, ink);
+                }
+                _c.HL(x + 20, ry + TrRowH - 3, w - 28, rule);
+
+                if (sell)
+                {
+                    var herb = Merchants.Item(Merchants.HerbId);
+                    _c.Blit(Icon(Merchants.HerbId, 16), x + 22, ry - 1);
+                    int nw = Text(herb != null ? herb.DisplayName : "Hierba seca", x + 41, ry + 2, herbs > 0 ? ink : faded, HudCanvas.None);
+                    _c.Tiny("x" + herbs, x + 44 + nw, ry + 5, faded, HudCanvas.None);
+                    string pay = m.buysHerb.ToString();
+                    int pw = _f.Measure(pay);
+                    Text(pay, xr2 - 8 - pw, ry + 2, herbs > 0 ? ink : faded, HudCanvas.None);
+                    InkCoin(xr2 - 5, ry + 4, herbs <= 0);
+                    int lw = _f.Measure("te paga");
+                    Text("te paga", xr2 - 12 - pw - lw, ry + 2, faded, HudCanvas.None);
+                    _trCoin.Add(new RectInt(xr2 - 14 - pw - lw, ry - 2, pw + lw + 16, TrRowH));
+                    _trHerb.Add(new RectInt(0, 0, 0, 0));
+                    if (tw.TickRow == r) Check(xr2 - 26 - pw - lw, ry + 3, tw.TickAge);
+                    ry += TrRowH;
+                    continue;
+                }
+
+                var o = m.offers[r];
+                var item = Merchants.Item(o.item);
+                int left = Merchants.Left(m, o);
+                bool out0 = left <= 0;
+                _c.Blit(Icon(o.item, 16), x + 22, ry - 1);
+                string name = item != null ? item.DisplayName : o.item;
+                int nx = x + 41;
+                int nameW = Text(_f.Fit(name, xr1 - nx - 40), nx, ry + 2, out0 ? faded : ink, HudCanvas.None);
+                // what is left: tally strokes after the name
+                int sx = nx + nameW + 5;
+                for (int k = 0; k < left; k++) { _c.VL(sx + k * 3, ry + 3, 7, ink2); _c.Put(sx + k * 3, ry + 2, faded); }
+                if (out0)
+                {
+                    for (int i = 0; i < nameW + 4; i++) _c.Put(nx - 2 + i, ry + 7 + ((i / 6) % 2), ink2);
+                    _c.Tiny("0", sx, ry + 4, HudCanvas.r1, HudCanvas.None);
+                }
+                // coin price
+                bool canCoin = !out0 && coins >= o.coins;
+                string cp = o.coins.ToString();
+                int cw = _f.Measure(cp);
+                Text(cp, xr1 - 8 - cw, ry + 2, canCoin ? ink : faded, HudCanvas.None);
+                InkCoin(xr1 - 5, ry + 4, !canCoin);
+                _trCoin.Add(new RectInt(xr1 - 10 - cw, ry - 2, cw + 12, TrRowH));
+                // herb price (barter)
+                if (o.herbs > 0)
+                {
+                    bool canHerb = !out0 && herbs >= o.herbs;
+                    Text("o", xr1 + 5, ry + 2, faded, HudCanvas.None);
+                    string hp = o.herbs.ToString();
+                    int hw = _f.Measure(hp);
+                    Text(hp, xr2 - 7 - hw, ry + 2, canHerb ? ink : faded, HudCanvas.None);
+                    InkHerb(xr2 - 4, ry + 3, !canHerb);
+                    _trHerb.Add(new RectInt(xr2 - 9 - hw, ry - 2, hw + 11, TrRowH));
+                }
+                else _trHerb.Add(new RectInt(0, 0, 0, 0));
+                if (tw.TickRow == r) Check(sx + Mathf.Max(0, left) * 3 + 3, ry + 3, tw.TickAge);
+                ry += TrRowH;
+            }
+
+            // what the chosen line is (or what just happened)
+            int dy = y + TrRowsY + listH + 6;
+            for (int i = x + 22; i < x + w - 12; i += 3) _c.Put(i, dy - 3, rule);
+            string flash = tw.Flash;
+            int cur = tw.Cursor;
+            if (tw.IsSellRow(cur))
+            {
+                Text(_f.Fit(flash.Length > 0 ? flash : "Las compra para sus brebajes. Paga poco.", w - 34), tx, dy, flash.Length > 0 ? HudCanvas.r1 : ink2, HudCanvas.None);
+            }
+            else if (cur >= 0 && cur < m.offers.Length)
+            {
+                var item = Merchants.Item(m.offers[cur].item);
+                int line = 0;
+                if (flash.Length > 0) { Text(_f.Fit(flash, w - 34), tx, dy, HudCanvas.r1, HudCanvas.None); line = 1; }
+                else if (item != null)
+                {
+                    var eff = _f.Wrap(item.EffectLine, w - 34, 2);
+                    for (int i = 0; i < eff.Count; i++) Text(eff[i], tx, dy + i * 11, ink2, HudCanvas.None);
+                    line = eff.Count;
+                }
+                if (item != null)
+                {
+                    var lines = _f.Wrap(item.Description, w - 34, TrInfoLines - line);
+                    for (int i = 0; i < lines.Count; i++) Text(lines[i], tx, dy + (line + i) * 11, faded, HudCanvas.None);
+                }
+            }
+
+            // what you carry, and the keys
+            int fy = y + h - 21;
+            int fx = Text("Tienes", tx, fy, ink2, HudCanvas.None) + tx + 5;
+            string cs = coins.ToString();
+            fx += Text(cs, fx, fy, ink, HudCanvas.None) + 3;
+            InkCoin(fx, fy + 2, false);
+            fx += 12;
+            string hs = herbs.ToString();
+            fx += Text(hs, fx, fy, ink, HudCanvas.None) + 3;
+            InkHerb(fx, fy + 1, false);
+            int kx = x + w - 14;
+            kx -= HudCanvas.TinyW("ESC") + 6;
+            KeyboxW("ESC", kx, fy - 1);
+            if (barterCol)
+            {
+                kx -= 52;
+                Keybox("Z", kx, fy - 1);
+                Text("hierbas", kx + 12, fy, ink2, HudCanvas.None);
+                kx -= 50;
+                Keybox("E", kx, fy - 1);
+                Text("monedas", kx + 12, fy, ink2, HudCanvas.None);
+            }
+            else
+            {
+                string verb = tw.IsSellRow(tw.Cursor) ? "vender" : "comprar";
+                kx -= 70;
+                Keybox("E", kx, fy - 1);
+                Text(verb, kx + 12, fy, ink2, HudCanvas.None);
+            }
+        }
+
+        // a red check mark written in a quick stroke (drawn pixel by pixel over its first quarter second)
+        void Check(int x, int y, float age)
+        {
+            int[] px = { 0, 1, 2, 3, 4, 5, 6, 7 };
+            int[] py = { 4, 5, 6, 5, 4, 3, 2, 1 };
+            int n = Mathf.Clamp(Mathf.CeilToInt(age / 0.25f * px.Length), 1, px.Length);
+            for (int i = 0; i < n; i++) { _c.Put(x + px[i], y + py[i], HudCanvas.r1); _c.Put(x + px[i], y + py[i] + 1, HudCanvas.r1); }
         }
 
         // ------------------------------------------------------------------------------------------ dialogue (368 x 72)

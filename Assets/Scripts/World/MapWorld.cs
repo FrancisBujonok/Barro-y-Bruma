@@ -131,6 +131,14 @@ namespace BrumaPx.World
                     if (r < 0.5) add("Tintura", 1);
                     else if (r < 0.7) add("HierbaSeca", 2);
                     break;
+                case "saqueador":
+                    if (r < 0.3) add("Venda", 1);
+                    else if (r < 0.45) add("HierbaSeca", 1);
+                    break;
+                case "ballestero":
+                    if (r < 0.2) add("Tonico", 1);
+                    else if (r < 0.4) add("Venda", 1);
+                    break;
                 default:
                     if (r < 0.4) { if (rng.Next(2) == 0) add("HierbaSeca", 1 + rng.Next(2)); else add("Venda", 1); }
                     break;
@@ -144,6 +152,31 @@ namespace BrumaPx.World
                         items.RemoveAt(i);
                         break;
                     }
+        }
+
+        /// <summary>
+        /// Coins in a piece of furniture or on a body, from the same seed as its loot (claude/capitulo-1-logica.md):
+        /// a chest often, a wardrobe or shelf now and then, barrels and crates seldom, looters and crossbowmen
+        /// most of the time. The doctor's table holds none.
+        /// </summary>
+        public static int RollCoins(string table, int seed)
+        {
+            var rng = new System.Random(seed ^ 0x5bd1e995);
+            double r = rng.NextDouble();
+            switch (table)
+            {
+                case "cofre": return r < 0.6 ? 5 + rng.Next(10) : 0;
+                case "armario": return r < 0.3 ? 2 + rng.Next(5) : 0;
+                case "estante": return r < 0.2 ? 1 + rng.Next(4) : 0;
+                case "botica": return r < 0.15 ? 2 + rng.Next(4) : 0;
+                case "despensa": return r < 0.1 ? 1 + rng.Next(3) : 0;
+                case "comerciante": return r < 0.7 ? 6 + rng.Next(10) : 0;
+                case "ofrendas": return r < 0.5 ? 3 + rng.Next(6) : 0;
+                case "saqueador": return r < 0.75 ? 3 + rng.Next(8) : 0;
+                case "ballestero": return r < 0.75 ? 4 + rng.Next(9) : 0;
+                case "medico": return 0;
+                default: return r < 0.12 ? 1 + rng.Next(3) : 0;
+            }
         }
 
         public static void Banner(string text, float seconds)

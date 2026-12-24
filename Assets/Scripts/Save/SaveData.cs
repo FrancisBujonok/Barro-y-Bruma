@@ -70,6 +70,9 @@ namespace BrumaPx.Save
         public string[] journalDone = new string[0];
         // the hero's coins (Purse)
         public int coins;
+        // what is left on the merchants' shelves (Merchants): "merchant:item" and how many
+        public string[] tradeKeys = new string[0];
+        public int[] tradeCounts = new int[0];
     }
 
     /// <summary>What was left inside a piece of furniture because it did not fit in the bag.</summary>
