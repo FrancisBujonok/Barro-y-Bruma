@@ -29,8 +29,8 @@ MonoBehaviour:
     fps: 5
     loop: 1
     sheet: {fileID: 2800000, guid: 6d34f3951861e10429f2faa3049ebd52, type: 3}
-    size: {x: 74, y: 75}
-    feet: {x: 37, y: 19}
+    size: {x: 46, y: 50}
+    feet: {x: 23, y: 13}
     zoneSheet: {fileID: 0}
     reverse: 0
     reverseOf: 
@@ -42,8 +42,8 @@ MonoBehaviour:
     fps: 6
     loop: 0
     sheet: {fileID: 2800000, guid: 377732aac283364438dcb38ce6b07d2c, type: 3}
-    size: {x: 74, y: 75}
-    feet: {x: 37, y: 19}
+    size: {x: 46, y: 50}
+    feet: {x: 23, y: 13}
     zoneSheet: {fileID: 0}
     reverse: 0
     reverseOf: 
@@ -55,8 +55,8 @@ MonoBehaviour:
     fps: 8
     loop: 0
     sheet: {fileID: 2800000, guid: beb60e91ff758a841a1b9afeb0ed3ce3, type: 3}
-    size: {x: 74, y: 75}
-    feet: {x: 37, y: 19}
+    size: {x: 55, y: 50}
+    feet: {x: 27, y: 13}
     zoneSheet: {fileID: 0}
     reverse: 0
     reverseOf: 

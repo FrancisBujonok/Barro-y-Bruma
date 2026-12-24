@@ -19,7 +19,9 @@ namespace BrumaPx.World
         public enum Fate { Normal, Gone, Moved, Taken }
 
         public const string Cochero = "cochero", Superviviente = "superviviente";
-        public const string Curandera = "curandera", Medico = "medico", Lenador = "lenador";
+        public const string Curandera = "curandera", Medico = "medico", Lenador = "lenador", Guardia = "guardia";
+        /// <summary>The key of the woodcutter's shackles (item id) and the flag set once the hero has it (stage 4).</summary>
+        public const string KeyItem = "llave_grilletes", FlagLlave = "llave_tomada";
         public const string FlagCocheroVendado = "cochero_vendado", FlagSupervivienteAyudado = "superviviente_ayudado";
 
         /// <summary>Where the coachman waits in Cenizal once he made it: beside the well square, looking south.</summary>
@@ -40,12 +42,15 @@ namespace BrumaPx.World
             if (l.Contains("curandera")) return Curandera;
             if (l.Contains("médico") || l.Contains("medico") || l.Contains("peste")) return Medico;
             if (l.Contains("leñador") || l.Contains("lenador")) return Lenador;
+            if (l.Contains("guardia")) return Guardia;
             return null;
         }
 
         public static Fate Decide(MapMarker m)
         {
             string who = Who(m);
+            if (who == Lenador && ChapterState.Has(Stage4.LenadorLibre)) return Fate.Gone;   // freed: he left the cabin
+            if (who == Medico && ChapterState.Has(Stage4.MedicoHuyo)) return Fate.Gone;      // fled at the second jump
             if (who == null || ChapterState.Jump < 1) return Fate.Normal;
             if (who == Cochero) return ChapterState.Has(FlagCocheroVendado) ? Fate.Moved : Fate.Taken;
             if (who == Superviviente) return ChapterState.Has(FlagSupervivienteAyudado) ? Fate.Normal : Fate.Taken;
@@ -80,6 +85,7 @@ namespace BrumaPx.World
         public static void OnJumped(int jump)
         {
             Merchants.Restock();                       // full shelves again after every jump
+            Stage4.OnJumped(jump);
             if (jump != 1) { Expect(); return; }
             PlagueLedger.Set(Cochero, ChapterState.Has(FlagCocheroVendado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
             PlagueLedger.Set(Superviviente, ChapterState.Has(FlagSupervivienteAyudado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
@@ -112,6 +118,7 @@ namespace BrumaPx.World
         /// </summary>
         public static void Expect()
         {
+            Stage4.Expect();
             if (ChapterState.Jump < 1) return;
             var cm = Marker(Cochero);
             if (ChapterState.Has(FlagCocheroVendado))
@@ -132,6 +139,7 @@ namespace BrumaPx.World
         /// </summary>
         public static void TickAny(Vector3 hero)
         {
+            Stage4.TickAny(hero);
             if (ChapterState.Has(FlagLenadorEncontrado)) return;
             foreach (var t in TalkableNpc.All)
             {
@@ -152,6 +160,7 @@ namespace BrumaPx.World
         public static void Tick(Vector3 hero)
         {
             MedicoWatch.Tick(hero, 0.5f);
+            Stage4.Tick(hero);
             bool there = ChapterState.Jump >= 1 && ChapterState.Has(FlagCocheroVendado);
             Vector3 d = CocheroInCenizal - hero;
             d.y = 0f;
@@ -209,6 +218,7 @@ namespace BrumaPx.World
             if (who == NpcFate.Curandera) return Curandera();
             if (who == NpcFate.Medico) return Medico();
             if (who == NpcFate.Lenador) return Lenador();
+            if (who == NpcFate.Guardia) return Stage4.Guardia();
             return null;
         }
 
@@ -219,6 +229,10 @@ namespace BrumaPx.World
         static DialogueNode Cochero()
         {
             bool bandaged = ChapterState.Has(NpcFate.FlagCocheroVendado);
+            if (ChapterState.Jump >= 1 && ChapterState.Has(Stage4.Marcado))
+                return new DialogueNode(
+                    "[tenso] Viajero... esa cruz en la capa. ¿Es cierto lo que dice el guardia?",
+                    "[tenso] Le debo la vida, pero no se me acerque. Por favor.");
             if (ChapterState.Jump >= 1)
                 return new DialogueNode(
                     "[amable] ¡Usted! Llegué, a duras penas. Me dejaron dormir en un pajar.",
@@ -374,6 +388,22 @@ namespace BrumaPx.World
             bool met = ChapterState.Has("medico_conocido");
             bool sospecha = ChapterState.Has(FlagSospecha);
             DialogueNode n;
+            if (ChapterState.Has(Stage4.MedicoSabeInfectado) && !ChapterState.Has("medico_infectado_dicho"))
+            {
+                // the guard told him: he speaks as one who knows the hero carries the Bruma
+                n = new DialogueNode(
+                    "[neutral] El guardia me contó lo de sus brazos. No hace falta que lo esconda conmigo.",
+                    "[tenso] La Bruma no perdona a los que esperan. Venga a verme seguido... yo puedo frenarla un tiempo.");
+                n.onEnter = () =>
+                {
+                    ChapterState.Set("medico_infectado_dicho");
+                    ChapterState.Set("medico_conocido");
+                    Journal.Write("medico_sabe", "El médico lo sabe",
+                        "El guardia le contó al médico lo de mis brazos. Ahora me habla como a uno de sus pacientes. Me pidió que vaya a verlo seguido.");
+                };
+                MedicoChoices(n, true);
+                return n;
+            }
             if (sospecha && SuspicionJumpPassed() && !ChapterState.Has("medico_vigila_dicho"))
             {
                 // the night after the hero asked about "someone": he went to look, and lets it show
@@ -483,7 +513,24 @@ namespace BrumaPx.World
         static DialogueNode Lenador()
         {
             DialogueNode n;
-            if (ChapterState.Has(FlagFrascoDado))
+            if (ChapterState.Has(Stage4.LenadorRecayo) && !ChapterState.Has(Stage4.LenadorCurado) && !ChapterState.Has("lenador_recayo_dicho"))
+            {
+                n = new DialogueNode(
+                    "[tenso] Vino anoche. Me apretó la nariz y me hizo tragar esa cosa otra vez.",
+                    "[tenso] Arde de nuevo. Mientras siga atado acá, va a seguir viniendo.");
+                n.onEnter = () =>
+                {
+                    MarkLenadorFound();
+                    ChapterState.Set("lenador_recayo_dicho");
+                    Journal.Write("lenador_recayo", "Volvió de noche",
+                        "El que viene de noche volvió a darle su brebaje al leñador. La tintura no sirve de nada si lo dejo encadenado.");
+                };
+                LenadorChoices(n, true);
+                return n;
+            }
+            if (ChapterState.Has(Stage4.LenadorCurado))
+                n = new DialogueNode("[neutral] La cabeza se me aclara. Pero si sigo acá, él va a volver con su frasco.");
+            else if (ChapterState.Has(FlagFrascoDado))
                 n = new DialogueNode("[tenso] Lo que me diste... me quema las venas. No me des nada más de él.");
             else
                 n = new DialogueNode(
@@ -499,7 +546,8 @@ namespace BrumaPx.World
             if (ask) n.Choice("¿Quién te hizo esto?", LenadorQuien);
             if (!ChapterState.Has(FlagFrascoDado) && HasItem("frasco_medico"))
                 n.Choice("Darle el frasco del médico", LenadorBebe, LenadorFrasco);
-            if (ask) n.Choice("Voy a sacarte de aquí", () => new DialogueNode(
+            Stage4.LenadorChoices(n);
+            if (ask && !HasItem(NpcFate.KeyItem)) n.Choice("Voy a sacarte de aquí", () => new DialogueNode(
                 "[tenso] Los grilletes tienen candado. El que viene se lleva la llave.",
                 "[neutral] Si lo ves... no le digas que estuviste acá."));
             n.Choice("Ahora vuelvo", () => new DialogueNode("[tenso] No tardes."));

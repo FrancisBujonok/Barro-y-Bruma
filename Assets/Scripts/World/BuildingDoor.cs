@@ -30,6 +30,12 @@ namespace BrumaPx.World
         public string barredText = "Tapiada con tablas: se puede romper a golpes";
 
         public bool IsOpen { get { return _open || _broken; } }
+
+        /// <summary>
+        /// Someone inside may refuse to open (NpcFate: the hero marked by the guard, at the houses of Cenizal).
+        /// Returns why, or null to let the door open.
+        /// </summary>
+        public static System.Func<BuildingDoor, string> Refusal;
         public bool IsBroken { get { return _broken; } }
 
         bool _open, _broken;
@@ -126,6 +132,16 @@ namespace BrumaPx.World
             MapLoot.SetPrompt(_open ? "[Interactuar] Cerrar la puerta" : "[Interactuar] Abrir la puerta");
             if (Time.unscaledTime < _cooldown || !DioramaInput.InteractPressed()) return;
             _cooldown = Time.unscaledTime + 0.4f;
+            if (!_open && Refusal != null)
+            {
+                string why = Refusal(this);
+                if (why != null)
+                {
+                    _shake = 0.25f;            // the leaf jolts against the bar on the other side
+                    MapWorld.Banner(why, 3f);
+                    return;
+                }
+            }
             _open = !_open;
         }
     }

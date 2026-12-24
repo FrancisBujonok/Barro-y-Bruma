@@ -199,6 +199,15 @@ namespace BrumaPx.EditorTools
                 a.obstacleOffset = new Vector2(0f, 0.55f);
                 a.obstacleHalf = new Vector2(0.95f, 0.14f);
             }
+            // The woodcutter freed (stage 4): standing, bent, his wrists raw from the shackles. In Cenizal he looks
+            // at the hero; his body on the river bank holds the last frame of 'death' (Bruma skin).
+            var lenadorLibre = ClipSheetSet("Assets/Characters/LenadorLibre", DataFolder + "/LenadorLibre.asset", log);
+            if (lenadorLibre != null)
+            {
+                var a = Actor("LenadorLibre", lenadorLibre, mat, shadow);
+                a.faceHero = true;
+                a.lookAtHeroRange = 6f;
+            }
             var curandera = ClipSheetSet("Assets/Characters/Curandera", DataFolder + "/Curandera.asset", log);
             if (curandera != null)
             {

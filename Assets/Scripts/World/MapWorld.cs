@@ -1363,6 +1363,33 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
         }
 
         /// <summary>
+        /// One item lying on a floor, outside the markers (the key the doctor dropped in the hidden room of the cabin,
+        /// claude/capitulo-1-logica.md, stage 4). Picked up like any loot; saved as taken by where it lies.
+        /// </summary>
+        public GameObject SpawnPickup(Transform parent, Vector3 at, ItemDef item, string title)
+        {
+            if (item == null) return null;
+            var go = new GameObject("Loot " + title);
+            go.transform.SetParent(parent != null ? parent : transform, true);
+            go.transform.position = at;
+            var loot = go.AddComponent<MapLoot>();
+            var vis = new GameObject("Visual").transform;
+            vis.SetParent(go.transform, false);
+            loot.visual = vis.gameObject;
+            loot.title = title;
+            loot.items = new[] { item };
+            loot.counts = new[] { 1 };
+            loot.radius = 1.2f;
+            // an iron key on the boards (shank, bow and bit; drawn big enough to read at diorama scale) and the
+            // floating mark every loot has
+            Box(vis, new Vector3(0f, 0.02f, 0f), new Vector3(0.34f, 0.04f, 0.06f), stone);
+            Box(vis, new Vector3(-0.2f, 0.02f, 0f), new Vector3(0.12f, 0.04f, 0.14f), stone);
+            Box(vis, new Vector3(0.15f, 0.02f, 0.06f), new Vector3(0.05f, 0.04f, 0.08f), stone);
+            Box(vis, new Vector3(0f, 0.8f, 0f), new Vector3(0.1f, 0.1f, 0.1f), glow);
+            return go;
+        }
+
+        /// <summary>
         /// The NPC of the marker after the Bruma took him: a Taken (the coachman keeps his top hat and is tougher).
         /// Saved as killed under "Tomado &lt;marker id&gt;", like any enemy of a marker.
         /// </summary>

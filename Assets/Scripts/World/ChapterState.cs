@@ -79,6 +79,9 @@ namespace BrumaPx.World
 
         public static IEnumerable<string> AllFlags { get { return Flags; } }
 
+        /// <summary>Takes a flag back (a cure undone, a visit over).</summary>
+        public static void Unset(string flag) { if (!string.IsNullOrEmpty(flag)) Flags.Remove(flag); }
+
         /// <summary>Hours count at which the next jump falls due by the clock.</summary>
         public static float Deadline { get { return Jump == 0 ? Jump1Hours : JumpAtHours + Jump2Hours; } }
 

@@ -49,6 +49,15 @@ namespace BrumaPx.World
 
         public bool IsEmptied { get { return Emptied.Contains(Key); } }
 
+        /// <summary>The doctor's chest in his tent: the key of the woodcutter's shackles is in it (claude/capitulo-1-logica.md).</summary>
+        public bool IsDoctorChest { get { return table == "cofre" && displayName != null && displayName.ToLowerInvariant().Contains("médico"); } }
+
+        /// <summary>The key is still inside (the chest stays searchable for it even when empty otherwise).</summary>
+        bool KeyInside { get { return IsDoctorChest && !ChapterState.Has(NpcFate.FlagLlave); } }
+
+        /// <summary>Asked before searching: a reason not to (the doctor sees the hero at his chest), or null.</summary>
+        public static System.Func<Searchable, string> Refusal;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { ResetAll(); }
 
@@ -115,7 +124,7 @@ namespace BrumaPx.World
             for (int i = 0; i < Active.Count; i++)
             {
                 var s = Active[i];
-                if (s == null || s.IsEmptied) continue;
+                if (s == null || (s.IsEmptied && !s.KeyInside)) continue;
                 Vector3 d = s.transform.position - hero.position;
                 d.y = 0f;
                 float dist = d.sqrMagnitude;
@@ -129,10 +138,16 @@ namespace BrumaPx.World
 
         void Search(Transform hero)
         {
+            if (Refusal != null)
+            {
+                string why = Refusal(this);
+                if (why != null) { MapWorld.Banner(why, 3.5f); return; }
+            }
             string key = Key;
             Left content;
             int coins = 0;
-            if (!Leftovers.TryGetValue(key, out content))
+            if (IsEmptied) content = new Left();          // already emptied: only the doctor's key can still be in it
+            else if (!Leftovers.TryGetValue(key, out content))
             {
                 content = new Left();
                 MapWorld.RollLoot(table, key.GetHashCode(), content.items, out content.armor);
@@ -148,6 +163,18 @@ namespace BrumaPx.World
             {
                 Purse.Add(coins, false);
                 shown.Add(new LootWindow.Entry("Monedas", new Color32(0x9A, 0x96, 0x8C, 255), coins, false, "monedas"));
+            }
+            if (KeyInside)
+            {
+                var llave = Merchants.Item(NpcFate.KeyItem);
+                if (llave != null && inv != null && inv.Add(llave, 1) == 0)
+                {
+                    shown.Add(new LootWindow.Entry(llave.DisplayName, llave.Tint, 1, false, llave.Id));
+                    ChapterState.Set(NpcFate.FlagLlave);
+                    Journal.Write("llave", "La llave",
+                        "En el arcón del médico, entre papeles con anotaciones de dosis y fechas, había una llave chica de hierro. Es la de un candado.");
+                }
+                else if (llave != null) shown.Add(new LootWindow.Entry(llave.DisplayName, llave.Tint, 1, true, llave.Id));   // no room: it stays in the chest
             }
 
             if (content.armor != null)

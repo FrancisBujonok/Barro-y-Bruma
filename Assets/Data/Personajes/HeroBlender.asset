@@ -219,19 +219,6 @@ MonoBehaviour:
     reverseOf: 
     hitFrom: 0
     hitTo: 0
-  - name: roll
-    frames: 10
-    directions: 8
-    fps: 8
-    loop: 0
-    sheet: {fileID: 0}
-    size: {x: 78, y: 79}
-    feet: {x: 39, y: 26}
-    zoneSheet: {fileID: 0}
-    reverse: 0
-    reverseOf: 
-    hitFrom: 0
-    hitTo: 0
   - name: hurt
     frames: 3
     directions: 8
@@ -297,19 +284,6 @@ MonoBehaviour:
     reverseOf: 
     hitFrom: 0
     hitTo: 0
-  - name: roll_s
-    frames: 10
-    directions: 8
-    fps: 8
-    loop: 0
-    sheet: {fileID: 0}
-    size: {x: 78, y: 80}
-    feet: {x: 39, y: 26}
-    zoneSheet: {fileID: 0}
-    reverse: 0
-    reverseOf: 
-    hitFrom: 0
-    hitTo: 0
   - name: hurt_s
     frames: 3
     directions: 8
@@ -318,6 +292,32 @@ MonoBehaviour:
     sheet: {fileID: 0}
     size: {x: 48, y: 57}
     feet: {x: 24, y: 6}
+    zoneSheet: {fileID: 0}
+    reverse: 0
+    reverseOf: 
+    hitFrom: 0
+    hitTo: 0
+  - name: roll
+    frames: 10
+    directions: 8
+    fps: 8
+    loop: 0
+    sheet: {fileID: 0}
+    size: {x: 74, y: 71}
+    feet: {x: 37, y: 17}
+    zoneSheet: {fileID: 0}
+    reverse: 0
+    reverseOf: 
+    hitFrom: 0
+    hitTo: 0
+  - name: roll_s
+    frames: 10
+    directions: 8
+    fps: 8
+    loop: 0
+    sheet: {fileID: 0}
+    size: {x: 68, y: 71}
+    feet: {x: 34, y: 17}
     zoneSheet: {fileID: 0}
     reverse: 0
     reverseOf: 

@@ -5,28 +5,28 @@
    "name": "idle",
    "frames": 6,
    "dirs": 8,
-   "w": 74,
-   "h": 75,
-   "feetX": 37,
-   "feetY": 19
+   "w": 46,
+   "h": 50,
+   "feetX": 23,
+   "feetY": 13
   },
   {
    "name": "mirar",
    "frames": 5,
    "dirs": 8,
-   "w": 74,
-   "h": 75,
-   "feetX": 37,
-   "feetY": 19
+   "w": 46,
+   "h": 50,
+   "feetX": 23,
+   "feetY": 13
   },
   {
    "name": "brote",
    "frames": 8,
    "dirs": 8,
-   "w": 74,
-   "h": 75,
-   "feetX": 37,
-   "feetY": 19
+   "w": 55,
+   "h": 50,
+   "feetX": 27,
+   "feetY": 13
   }
  ]
 }

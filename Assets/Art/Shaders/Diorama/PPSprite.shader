@@ -101,6 +101,17 @@ Shader "BrumaPx/Diorama/PPSprite"
                 return LOAD_TEXTURE2D(_MainTex, org + p).a;
             }
 
+            // A pixel of the outline baked into a sheet (the Blender sprites bring their own): the outline colour,
+            // with a transparent pixel beside it. The moonlight rim skips it and lights the body pixel inside instead.
+            bool Baked(int2 p, int2 org, int2 cell)
+            {
+                if (Alpha(p, org, cell) < 0.5) return false;
+                float3 k = LOAD_TEXTURE2D(_MainTex, org + p).rgb;
+                if (dot(abs(k - _OutlineColor.rgb), float3(1.0, 1.0, 1.0)) > 0.012) return false;
+                return Alpha(p + int2(1, 0), org, cell) < 0.5 || Alpha(p + int2(-1, 0), org, cell) < 0.5
+                    || Alpha(p + int2(0, 1), org, cell) < 0.5 || Alpha(p + int2(0, -1), org, cell) < 0.5;
+            }
+
             float3 Zones(float3 col, int2 p, int2 org)
             {
                 float4 z = LOAD_TEXTURE2D(_ZoneTex, org + p);
@@ -174,8 +185,12 @@ Shader "BrumaPx/Diorama/PPSprite"
                 {
                     float tone = dot(_PP_Tone.rgb, float3(0.3, 0.59, 0.11));
                     float night = saturate((0.8 - tone) / 0.45) * _MoonRim;
-                    bool rim = Alpha(p + int2(0, 1), org, cell) < 0.5 || Alpha(p + int2(-1, 0), org, cell) < 0.5;
-                    if (night > 0.05 && rim)
+                    // (2026-12-24) a sheet with its outline baked in keeps it dark: the rim goes on the body pixel
+                    // under it, as on the layered sprites, instead of turning the outline itself into a pale halo
+                    bool rim = night > 0.05 && !Baked(p, org, cell)
+                               && (Alpha(p + int2(0, 1), org, cell) < 0.5 || Alpha(p + int2(-1, 0), org, cell) < 0.5
+                                   || Baked(p + int2(0, 1), org, cell) || Baked(p + int2(-1, 0), org, cell));
+                    if (rim)
                     {
                         float3 moon = PP_Hex(0x4F5A5C);
                         float3 lifted = max(col, moon);

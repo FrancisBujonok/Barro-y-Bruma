@@ -458,6 +458,20 @@ namespace BrumaPx.UI.Hud
                 // a red notch on the rope of the Bruma bar: a wound is open
                 _c.Rect(61, 46, 3, 5, HudCanvas.alr); _c.Frame(60, 45, 5, 7, HudCanvas.k0, HudCanvas.alr, HudCanvas.r1);
             }
+            // the guard of Cenizal marked the cloak with an ash cross (claude/capitulo-1-logica.md, stage 4)
+            if (BrumaPx.World.ChapterState.Has(BrumaPx.World.Stage4.Marcado)) AshCross(62, 35);
+        }
+
+        // a smudged cross of ash on a small iron plate, 9x9, so it reads over the fog and the ground
+        void AshCross(int x, int y)
+        {
+            _c.Rect(x, y, 9, 9, HudCanvas.k1);
+            _c.Frame(x, y, 9, 9, HudCanvas.k0, HudCanvas.g6, HudCanvas.k2);
+            for (int i = 0; i < 5; i++)
+            {
+                _c.Put(x + 2 + i, y + 2 + i, (i % 2) == 0 ? HudCanvas.g8 : HudCanvas.g7);
+                _c.Put(x + 6 - i, y + 2 + i, i == 2 ? HudCanvas.g9 : (i % 2) == 0 ? HudCanvas.g7 : HudCanvas.g8);
+            }
         }
 
         void DrawNotes()
@@ -553,6 +567,7 @@ namespace BrumaPx.UI.Hud
                 case "cota_malla": return "malla";
                 case "arma_ligera": return "espada";
                 case "arma_pesada": return "hacha";
+                case "llave_grilletes": return "llave";
                 default: return id;
             }
         }
