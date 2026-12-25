@@ -128,6 +128,35 @@ namespace BrumaPx.Player
             return true;
         }
 
+        /// <summary>
+        /// Clean water on the most recent open wound (the well of Cenizal, claude/edificios.md): it goes Open to
+        /// Cleaned, like a salve, but takes no Bruma out. Returns the zone's name, or null when nothing is open.
+        /// </summary>
+        public string WashOneWound()
+        {
+            if (!Active || _woundOrder.Count == 0) return null;
+            for (int k = _woundOrder.Count - 1; k >= 0; k--)
+            {
+                int zone = _woundOrder[k];
+                if (_wound[zone] != WoundState.Open) continue;
+                _wound[zone] = WoundState.Cleaned;
+                string name = profile.Zones[zone].displayName;
+                Say("Herida lavada: " + name + ". Falta vendarla");
+                return name;
+            }
+            return null;
+        }
+
+        /// <summary>There is an open wound that clean water would help (not cleaned yet).</summary>
+        public bool HasDirtyWound
+        {
+            get
+            {
+                for (int k = 0; k < _woundOrder.Count; k++) if (_wound[_woundOrder[k]] == WoundState.Open) return true;
+                return false;
+            }
+        }
+
         /// <summary>A cure on a zone: takes Bruma out of it. It never takes it all, only time.</summary>
         public bool Cure(int zone, float amount)
         {

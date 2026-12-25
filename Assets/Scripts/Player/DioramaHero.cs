@@ -31,15 +31,14 @@ namespace BrumaPx.Player
 
         [Header("Rig")]
         public Camera sceneCamera;
-        public Transform body;
-        public Transform legL;
-        public Transform legR;
-        public int pixelsPerUnit = 20;
+        [Tooltip("Footsteps a second while walking (HeroAudio); running is 1.4 times as many.")]
         public float stepsPerSecond = 7f;
 
         [Header("Interaction")]
         public DialogueBox dialogue;
-        public RectTransform prompt;
+
+        /// <summary>The NPC the hero could talk to right now (PixelHud draws the "talk" bubble over it), or null.</summary>
+        public TalkableNpc PromptNpc { get; private set; }
 
         /// <summary>When true the hero ignores movement input (attacks, rolls, being hit).</summary>
         public bool MovementLocked { get; set; }
@@ -60,8 +59,6 @@ namespace BrumaPx.Player
         /// <summary>Moving with the run key held.</summary>
         public bool IsRunning { get { return _moving && _running; } }
 
-        Vector3 _bodyRest, _legLRest, _legRRest;
-        float _clock;
         float _targetYaw;
         bool _moving;
         bool _running;
@@ -69,12 +66,8 @@ namespace BrumaPx.Player
 
         void Awake()
         {
-            if (body != null) _bodyRest = body.localPosition;
-            if (legL != null) _legLRest = legL.localPosition;
-            if (legR != null) _legRRest = legR.localPosition;
             _targetYaw = transform.eulerAngles.y;
             _bodyFx = GetComponent<HeroBody>();
-            if (prompt != null) prompt.gameObject.SetActive(false);
         }
 
         void Update()
@@ -85,7 +78,6 @@ namespace BrumaPx.Player
             _moving = false;
             if (!talking && !MovementLocked) Move();
             Turn();
-            Animate();
             UpdatePrompt(npc, talking);
 
             if (!talking && npc != null && dialogue != null
@@ -193,43 +185,11 @@ namespace BrumaPx.Player
             transform.rotation = Quaternion.Euler(0f, _targetYaw, 0f);
         }
 
-        // Everything moves in whole render pixels: one pixel of height on screen is 1 / (ppu * cos 30) world units.
-        void Animate()
-        {
-            if (body == null || legL == null || legR == null) return;
-            float texel = 1f / (pixelsPerUnit * 0.8660254f);
-
-            if (_moving)
-            {
-                _clock += Time.deltaTime * stepsPerSecond * (_running ? 1.4f : 1f);
-                int step = (int)_clock;
-                bool a = (step & 1) == 0;
-                legL.localPosition = _legLRest + new Vector3(0f, a ? 0f : 0.07f, a ? 0.12f : -0.12f);
-                legR.localPosition = _legRRest + new Vector3(0f, a ? 0.07f : 0f, a ? -0.12f : 0.12f);
-                body.localPosition = _bodyRest + Vector3.up * ((step & 1) * texel);
-            }
-            else
-            {
-                _clock = 0f;
-                legL.localPosition = _legLRest;
-                legR.localPosition = _legRRest;
-                int breath = (int)(Time.time * 2.2f) & 1;
-                body.localPosition = _bodyRest + Vector3.up * (breath * texel);
-            }
-        }
-
+        // (2026-12-25: the old uGUI bubble over the diorama was replaced by the one PixelHud draws.)
         void UpdatePrompt(TalkableNpc npc, bool talking)
         {
-            if (prompt == null) return;
-            bool show = npc != null && !talking && !Inventory.MenuOpen && sceneCamera != null;
-            if (prompt.gameObject.activeSelf != show) prompt.gameObject.SetActive(show);
-            if (!show) return;
-
-            Vector3 vp = sceneCamera.WorldToViewportPoint(npc.PromptPoint);
-            Vector2 size = ((RectTransform)prompt.parent).rect.size;
-            // The prompt lives on the diorama picture, so it grows with the integer upscale of the render texture.
-            prompt.localScale = Vector3.one * Mathf.Max(1f, Mathf.Floor(size.y / 270f));
-            prompt.anchoredPosition = new Vector2(Mathf.Round((vp.x - 0.5f) * size.x), Mathf.Round((vp.y - 0.5f) * size.y));
+            bool show = npc != null && !talking && !Inventory.MenuOpen;
+            PromptNpc = show ? npc : null;
         }
     }
 }

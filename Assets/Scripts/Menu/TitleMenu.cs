@@ -211,6 +211,7 @@ namespace BrumaPx.Menu
             _items.Clear();
             _items.AddRange(VolNames);
             _items.Add("Pantalla completa");
+            _items.Add("Controles");
             _items.Add("Volver");
             _sel = 0;
         }
@@ -250,7 +251,8 @@ namespace BrumaPx.Menu
         {
             float dt = Time.unscaledDeltaTime;
             _fade = Mathf.MoveTowards(_fade, _fadeTarget, dt / (_screen == Screen.Leaving ? 2.6f : 1.2f));
-            if (_screen != Screen.Leaving) HandleInput();
+            // the keys page (Opciones > Controles) has the keys while it is up, and the key that closed it does nothing here
+            if (_screen != Screen.Leaving && !BrumaPx.UI.Hud.ControlsWindow.IsOpen && BrumaPx.UI.Hud.ControlsWindow.ClosedFrame != Time.frameCount) HandleInput();
             Weather(dt);
             Draw(dt);
         }
@@ -268,6 +270,16 @@ namespace BrumaPx.Menu
                 if (k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame) Side(1);
                 if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame || k.zKey.wasPressedThisFrame) Confirm();
                 if (k.escapeKey.wasPressedThisFrame || k.xKey.wasPressedThisFrame || k.backspaceKey.wasPressedThisFrame) Back();
+            }
+            // the gamepad: cross or stick to move (repeating while held), A to accept, B to go back (2026-12-25)
+            var pad = BrumaPx.Player.InputPump.PadStep;
+            if (pad.y != 0) Move(-pad.y);
+            if (pad.x != 0) Side(pad.x);
+            var g = Gamepad.current;
+            if (g != null)
+            {
+                if (g.buttonSouth.wasPressedThisFrame || g.startButton.wasPressedThisFrame) Confirm();
+                if (g.buttonEast.wasPressedThisFrame) Back();
             }
             if (m != null)
             {
@@ -330,6 +342,7 @@ namespace BrumaPx.Menu
                 case Screen.Options:
                     if (it == "Volver") Back();
                     else if (it == "Pantalla completa") ToggleFullscreen();
+                    else if (it == "Controles") { Ui("ui_libro_abrir", 0.6f); BrumaPx.UI.Hud.ControlsWindow.ShowKeys(); }
                     break;
                 case Screen.Confirm:
                     if (_sel == 1) { Ui("ui_confirmar", 0.7f); StartCoroutine(Leave(true)); }
@@ -383,7 +396,7 @@ namespace BrumaPx.Menu
             var p = ToCanvas(screen);
             for (int i = 0; i < _items.Count; i++)
             {
-                int y = ListY() + i * LineH;
+                int y = ListY() + i * LineH + RowShift(i);
                 int w = IsVolume(i) ? 190 : _font.Measure(_items[i]) + 12;
                 if (p.y >= y - 2 && p.y < y + LineH - 3 && p.x >= _def.listAt.x - 10 && p.x < _def.listAt.x + w) return i;
             }
@@ -399,10 +412,18 @@ namespace BrumaPx.Menu
             if (Mathf.Abs(v - GetVol(i)) > 0.05f) { SetVol(i, v); Ui("ui_cursor", 0.5f); }
         }
 
+        // the options list has small gaps: before full screen and the keys, and before "Volver"
+        int RowShift(int i)
+        {
+            if (_screen != Screen.Options) return 0;
+            string it = _items[i];
+            return it == "Volver" ? 6 : (it == "Pantalla completa" || it == "Controles") ? 3 : 0;
+        }
+
         int ListY()
         {
             // the options screen is longer: it starts higher
-            return _screen == Screen.Options ? _def.listAt.y - 38 : _def.listAt.y;
+            return _screen == Screen.Options ? _def.listAt.y - 48 : _def.listAt.y;
         }
 
         // ------------------------------------------------------------------------------------------ weather
@@ -526,8 +547,7 @@ namespace BrumaPx.Menu
                 int y = y0 + i * LineH;
                 bool on = i == _sel;
                 Color32 col = on ? TextOn : TextOff;
-                if (_screen == Screen.Options && _items[i] == "Volver") y += 6;
-                if (_screen == Screen.Options && _items[i] == "Pantalla completa") y += 3;
+                y += RowShift(i);
                 if (on) DrawMarker(x - 9, y + 4);
                 _font.Draw(_canvas, _items[i], x, y, col);
                 if (IsVolume(i)) DrawBar(x + 100, y + 4, GetVol(i), on);
@@ -535,7 +555,8 @@ namespace BrumaPx.Menu
                     _font.Draw(_canvas, UnityEngine.Screen.fullScreen ? "Sí" : "No", x + 100, y, on ? TextOn : TextDim);
             }
             if (_screen == Screen.Options)
-                _font.Draw(_canvas, "Flechas para ajustar  -  Esc para volver", x - 8, y0 + _items.Count * LineH + 14, TextDim);
+                _font.Draw(_canvas, (BrumaPx.Player.InputPump.UsingPad ? "Cruceta para ajustar  -  B para volver" : "Flechas para ajustar  -  Esc para volver"),
+                           x - 8, y0 + _items.Count * LineH + 14, TextDim);
         }
 
         /// <summary>A small rust diamond beside the chosen line.</summary>

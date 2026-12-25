@@ -39,13 +39,8 @@ namespace BrumaPx.Player
         [Header("Links")]
         public DioramaHero hero;
         public Health health;
-        public Transform body;
-        [Tooltip("Pivot that holds the arm and the sword; it swings during attacks.")]
-        public Transform swordPivot;
-        [Tooltip("The sword held in the hand (shown while fighting).")]
-        public GameObject drawnSword;
-        [Tooltip("The sword on the back (shown the rest of the time).")]
-        public GameObject sheathedSword;
+        // (2026-12-25: the links to the old primitive hero (body, sword pivot, swords) were removed with it;
+        // HeroSpriteDriver draws every pose from what this class says.)
 
 
         [Header("Data")]
@@ -56,6 +51,8 @@ namespace BrumaPx.Player
         [Min(1f)] public float maxStamina = 100f;
         public float staminaRegen = 30f;
         public float regenDelay = 0.7f;
+        [Tooltip("Stamina regeneration multiplier standing by a lit hearth (Warmth).")]
+        public float warmRegen = 1.8f;
         [Tooltip("Stamina per second while sprinting.")]
         public float sprintStamina = 14f;
         [Tooltip("After running dry, share of the bar needed to sprint again.")]
@@ -196,7 +193,7 @@ namespace BrumaPx.Player
         bool _hurtAnim, _winded;
 
         Vector3 _knock, _spawnPos;
-        Quaternion _spawnRot, _bodyRest = Quaternion.identity, _swordRest = Quaternion.identity;
+        Quaternion _spawnRot;
 
         const float TargetRadius = 0.35f;
 
@@ -321,8 +318,6 @@ namespace BrumaPx.Player
             _body = GetComponent<HeroBody>();
             _spawnPos = transform.position;
             _spawnRot = transform.rotation;
-            if (body != null) _bodyRest = body.localRotation;
-            if (swordPivot != null) _swordRest = swordPivot.localRotation;
         }
 
         void Update()
@@ -365,7 +360,6 @@ namespace BrumaPx.Player
             hero.SpeedMultiplier = _guarding ? guardMoveSpeed : 1f;
             hero.WeaponDrawn = !Sheathed || _sheathDir != 0;
             hero.CanRun = !_winded;
-            Animate();
         }
 
         // ------------------------------------------------------------------------------------------ input
@@ -681,11 +675,6 @@ namespace BrumaPx.Player
         void TickDead()
         {
             _deadClock += Time.unscaledDeltaTime;
-            if (body != null)
-            {
-                float steps = Mathf.Floor(Mathf.Clamp01(_deadClock / 0.4f) * 4f) / 4f;
-                body.localRotation = _bodyRest * Quaternion.Euler(-90f * steps, 0f, 0f);
-            }
             if (_deadClock >= respawnDelay) Respawn();
         }
 
@@ -703,7 +692,6 @@ namespace BrumaPx.Player
             _deadClock = 0f;
             hero.MovementLocked = false;
             hero.SpeedMultiplier = 1f;
-            if (body != null) body.localRotation = _bodyRest;
             for (int i = 0; i < EnemyBrain.All.Count; i++) EnemyBrain.All[i].ResetToHome();
             if (Announce != null) Announce(string.Empty);
         }
@@ -734,9 +722,11 @@ namespace BrumaPx.Player
                 }
             }
             if (_winded && _stamina >= sprintRecover * maxStamina) _winded = false;
-            _regenTimer -= dt;
+            // by a lit hearth the breath comes back sooner and faster (claude/edificios.md, "Muebles con función")
+            bool warm = BrumaPx.World.Warmth.HeroWarm(transform.position);
+            _regenTimer -= warm ? dt * 2f : dt;
             if (_regenTimer > 0f || _guarding || _attack.IsBusy) return;
-            _stamina = Mathf.Min(maxStamina, _stamina + staminaRegen * M(BodyStat.StaminaRegen) * dt);
+            _stamina = Mathf.Min(maxStamina, _stamina + staminaRegen * M(BodyStat.StaminaRegen) * (warm ? warmRegen : 1f) * dt);
         }
 
         void MoveBy(Vector3 delta)
@@ -762,18 +752,6 @@ namespace BrumaPx.Player
             if (_hitStopLeft <= 0f) Time.timeScale = 1f;
         }
 
-        // ------------------------------------------------------------------------------------------ animation
-
-        static float Snap(float degrees)
-        {
-            return Mathf.Round(degrees / 15f) * 15f;
-        }
-
-        static float Ease(float k)
-        {
-            return k * k * (3f - 2f * k);
-        }
-
         // ------------------------------------------------------------------------------------------ sheath
 
         void TrySheath()
@@ -797,54 +775,6 @@ namespace BrumaPx.Player
             if (_sheathClock < sheathTime) return;
             Sheathed = _sheathDir > 0;
             _sheathDir = 0;
-        }
-
-        void Animate()
-        {
-            bool drawn = !Sheathed;
-            if (drawnSword != null && drawnSword.activeSelf != drawn) drawnSword.SetActive(drawn);
-            if (sheathedSword != null && sheathedSword.activeSelf == drawn) sheathedSword.SetActive(!drawn);
-
-            if (swordPivot != null)
-            {
-                Vector3 e = Vector3.zero;
-                if (_attack.IsBusy) e = AttackPose();
-                else if (_guarding) e = new Vector3(55f, -50f, 0f);
-                else if (_hurtTimer > 0f) e = new Vector3(-20f, 0f, 0f);
-                swordPivot.localRotation = _swordRest * Quaternion.Euler(Snap(e.x), Snap(e.y), 0f);
-            }
-
-            if (body != null)
-            {
-                if (_dodge.IsDodging)
-                {
-                    float k = Mathf.Clamp01(_dodgeClock / dodgeDuration);
-                    body.localRotation = _bodyRest * Quaternion.Euler(Snap(65f * Mathf.Sin(Mathf.PI * k)), 0f, 0f);
-                }
-                else if (_hurtTimer > 0f)
-                {
-                    body.localRotation = _bodyRest * Quaternion.Euler(-15f, 0f, 0f);
-                }
-                else
-                {
-                    body.localRotation = _bodyRest;
-                }
-            }
-        }
-
-        // Pitch (x) and yaw (y) offsets of the sword over the swing: wind up, strike, come back.
-        Vector3 AttackPose()
-        {
-            float s = _current.startup, a = _current.active, r = _curRecovery, t = _attackClock;
-            Vector3 wind, strike;
-            if (_isHeavy) { wind = new Vector3(-100f, 20f, 0f); strike = new Vector3(95f, -10f, 0f); }
-            else if (_combo == 0) { wind = new Vector3(30f, 85f, 0f); strike = new Vector3(45f, -85f, 0f); }
-            else if (_combo == 1) { wind = new Vector3(30f, -85f, 0f); strike = new Vector3(45f, 85f, 0f); }
-            else { wind = new Vector3(-80f, 0f, 0f); strike = new Vector3(85f, 0f, 0f); }
-
-            if (t < s) return Vector3.Lerp(Vector3.zero, wind, Ease(Mathf.Clamp01(t / Mathf.Max(0.01f, s))));
-            if (t < s + a) return Vector3.Lerp(wind, strike, Mathf.Clamp01((t - s) / Mathf.Max(0.01f, a)));
-            return Vector3.Lerp(strike, Vector3.zero, Ease(Mathf.Clamp01((t - s - a) / Mathf.Max(0.01f, r))));
         }
     }
 }

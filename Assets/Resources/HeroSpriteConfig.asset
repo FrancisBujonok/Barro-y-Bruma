@@ -12,13 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 307c142d19477b84db54f33a0d0b6619, type: 3}
   m_Name: HeroSpriteConfig
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Characters.HeroSpriteConfig
-  useSprite: 1
-  blenderHero: 1
   blenderLayers: {fileID: 11400000, guid: 84ef1f3ba6341d14ca1ef607cc919c60, type: 2}
-  layers: {fileID: 11400000, guid: c54b1eb2c072673498cab9965973b624, type: 2}
   material: {fileID: 2100000, guid: e26e9fb75e7df124499773ece690a2e5, type: 2}
   shadowMaterial: {fileID: 2100000, guid: cbed8d879681b444bad4358973afb526, type: 2}
-  layeredHero: 1
   layerFolder: HeroCapas
   weapon: {fileID: 11400000, guid: 4a905f8eff7b07a4a8f348a550b71bc6, type: 2}
   shield: {fileID: 0}

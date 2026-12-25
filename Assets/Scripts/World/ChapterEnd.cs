@@ -175,11 +175,7 @@ namespace BrumaPx.World
             _font.Draw(_canvas, s, cx - _font.Measure(s) / 2, y, c);
         }
 
-        static bool AnyKey()
-        {
-            var k = UnityEngine.InputSystem.Keyboard.current;
-            return k != null && k.anyKey.wasPressedThisFrame;
-        }
+        static bool AnyKey() { return BrumaPx.Player.InputPump.AnyPressed(); }
 
         void OnDestroy()
         {

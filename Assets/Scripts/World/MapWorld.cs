@@ -6,7 +6,6 @@ using BrumaPx.Data;
 using BrumaPx.Dialogue;
 using BrumaPx.Player;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace BrumaPx.World
 {
@@ -27,7 +26,6 @@ namespace BrumaPx.World
 
         public TextAsset mapJson;
         public Transform chunkRoot;
-        public Text label;
         public float activateRadius = 26f;
         public Entry[] prefabs;
         public Material wood, woodDark, glow, stone;
@@ -63,8 +61,7 @@ namespace BrumaPx.World
 
         void HandleFreeViewKey()
         {
-            var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb == null || !kb.f8Key.wasPressedThisFrame) return;
+            if (!BrumaPx.Player.DioramaInput.TestKey(UnityEngine.InputSystem.Key.F8)) return;   // test key: editor and development builds only
             FreeView = !FreeView;
             BrumaPx.Rendering.PixelDioramaRig.NoIsland = FreeView;
             if (_mistLow == null) { var g = GameObject.Find("Mist Low"); if (g != null) _mistLow = g.transform; }
@@ -78,6 +75,9 @@ namespace BrumaPx.World
         static float _bannerUntil;
 
         /// <summary>The banner while it is shown (the pixel HUD turns it into a notice), else empty.</summary>
+        /// <summary>Where the hero stands and how many chunks are on (F1 in the editor and development builds).</summary>
+        public static string DebugLine = string.Empty;
+
         public static string BannerText { get { return Time.unscaledTime < _bannerUntil ? _banner : string.Empty; } }
         /// <summary>The name of the place the hero is in (empty until he reaches one).</summary>
         public static string ZoneName { get { return Current != null ? Current._zoneName : string.Empty; } }
@@ -319,7 +319,10 @@ namespace BrumaPx.World
             if (b != null && b.door != null) b.door.SetLocked(locked);
             // nobody lives in the boarded-up houses: no smoke out of their chimneys
             if (locked)
+            {
                 foreach (var pe in g.GetComponentsInChildren<PuffEmitter>(true)) pe.gameObject.SetActive(false);
+                HouseComforts.PutOutHearth(g);     // and the hearth inside is cold: no embers, no light, no warmth
+            }
         }
 
         static float ClearRadius(MapMarker m)
@@ -435,11 +438,9 @@ namespace BrumaPx.World
 
             TrackPlaces(f);
 
-            if (label != null)
-            {
-                label.text = "x " + Mathf.RoundToInt(f.x) + "  z " + Mathf.RoundToInt(f.z) + "  " + TerrainName(MapGrid.IdAtWorld(f.x, f.z))
-                    + "\nchunks: " + active + " / " + _chunkList.Count;
-            }
+            // F1 (test key) shows it on the pixel HUD
+            DebugLine = "x " + Mathf.RoundToInt(f.x) + "  z " + Mathf.RoundToInt(f.z) + "  " + TerrainName(MapGrid.IdAtWorld(f.x, f.z))
+                + "   chunks " + active + "/" + _chunkList.Count;
         }
 
         static string TerrainName(byte id)
@@ -539,6 +540,7 @@ namespace BrumaPx.World
             if (prefab == null) return null;
             var go = Instantiate(prefab, pos, Quaternion.Euler(0f, yaw, 0f), parent);
             go.name = id;
+            HouseComforts.Furnish(go, id);        // beds to lie down on (claude/edificios.md)
             return go;
         }
 
@@ -1111,7 +1113,11 @@ namespace BrumaPx.World
                     if (SpawnBuilding("CarruajeRoto", p, 0f, parent) == null) Spawn("Cart", p, 40f, 1.2f, parent);
                     break;
                 case "aldea":
-                    Spawn("Well", p + new Vector3(3f, 0f, -3f), 0f, 1f, parent);
+                {
+                    // the well of the square: its water is clean, the wounds can be washed in it (HouseComforts)
+                    var well = Spawn("Well", p + new Vector3(3f, 0f, -3f), 0f, 1f, parent);
+                    if (well != null) well.AddComponent<WashWell>();
+                }
                     Spawn("Lantern", p + new Vector3(-2f, 0f, 2f), 0f, 1f, parent);
                     Spawn("Lantern", p + new Vector3(6f, 0f, 3f), 0f, 1f, parent);
                     Spawn("Cart", p + new Vector3(-4f, 0f, -3f), 25f, 1f, parent);
@@ -1754,52 +1760,7 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             }
         }
 
-        // ------------------------------------------------------------------------------------------ on-screen text
-
-        GUIStyle _style;
-
-        void OnGUI()
-        {
-            if (_style == null)
-            {
-                _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 22, fontStyle = FontStyle.Bold };
-            }
-
-            float scale = Mathf.Max(1f, Screen.height / 540f);
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
-            float w = Screen.width / scale, h = Screen.height / scale;
-
-            if (BrumaPx.UI.Hud.PixelHud.UsePixel) return;   // banner, boss bar and prompt are drawn by the pixel HUD
-
-            if (Time.unscaledTime < _bannerUntil && _banner.Length > 0)
-                Shadowed(new Rect(0f, 28f, w, 40f), _banner, new Color(0.86f, 0.82f, 0.7f));
-
-            var heroT = DioramaHeroCache.Hero;
-            var boss = heroT != null ? BossMarker.Nearest(heroT.position) : null;
-            if (boss != null)
-            {
-                Shadowed(new Rect(0f, 52f, w, 28f), boss.title, new Color(0.9f, 0.55f, 0.45f));
-                float bw = 360f;
-                var back = new Rect((w - bw) * 0.5f, 84f, bw, 12f);
-                GUI.color = new Color(0.08f, 0.07f, 0.06f, 0.9f);
-                GUI.DrawTexture(new Rect(back.x - 2f, back.y - 2f, back.width + 4f, back.height + 4f), Texture2D.whiteTexture);
-                GUI.color = new Color(0.62f, 0.2f, 0.17f, 1f);
-                GUI.DrawTexture(new Rect(back.x, back.y, back.width * boss.Fraction, back.height), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-            }
-
-            string prompt = MapLoot.Prompt();
-            if (prompt.Length > 0)
-                Shadowed(new Rect(0f, h - 70f, w, 30f), prompt, new Color(0.95f, 0.9f, 0.7f));
-        }
-
-        void Shadowed(Rect r, string text, Color c)
-        {
-            _style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
-            GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), text, _style);
-            _style.normal.textColor = c;
-            GUI.Label(r, text, _style);
-        }
+        // (2026-12-25: the old OnGUI banner, boss bar and prompt were removed; the pixel HUD draws them.)
     }
 
     static class MapMath

@@ -1,0 +1,32 @@
+{
+ "views": 8,
+ "clips": [
+  {
+   "name": "idle",
+   "frames": 6,
+   "dirs": 8,
+   "w": 22,
+   "h": 50,
+   "feetX": 11,
+   "feetY": 4
+  },
+  {
+   "name": "walk",
+   "frames": 8,
+   "dirs": 8,
+   "w": 28,
+   "h": 52,
+   "feetX": 14,
+   "feetY": 5
+  },
+  {
+   "name": "preocupado",
+   "frames": 8,
+   "dirs": 8,
+   "w": 25,
+   "h": 50,
+   "feetX": 13,
+   "feetY": 4
+  }
+ ]
+}

@@ -1,7 +1,6 @@
 using BrumaPx.Player;
 using BrumaPx.Rendering;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace BrumaPx.Atmosphere
 {
@@ -20,7 +19,6 @@ namespace BrumaPx.Atmosphere
         public PixelDioramaRig rig;
         [Tooltip("Whatever the lamp lights are chosen around (the hero).")]
         public Transform focus;
-        public Text hud;
 
         /// <summary>Ambient light of the current time and weather, 0 (deep night) to 1 (day).</summary>
         public float AmbientLight { get; private set; } = 1f;
@@ -180,7 +178,7 @@ void OnEnable()
                 autoWeather = false;
             }
             if (DioramaInput.HourPressed()) timeOfDay = Mathf.Repeat(timeOfDay + 1f, 24f);
-            if (DioramaInput.PausePressed()) runTime = !runTime;
+            if (DioramaInput.ClockPausePressed()) runTime = !runTime;
         }
 
         void Tick(float dt)
@@ -219,7 +217,6 @@ void OnEnable()
             _cave = Mathf.MoveTowards(_cave, Mathf.Max(CaveDarknessTarget, ExtraDarknessTarget), dt * 1.5f);
 
             Apply(flash);
-            if (hud != null) hud.text = FormatClock() + "   " + WeatherNames[(int)weather];
         }
 
         WeatherType RollWeather()
@@ -352,6 +349,9 @@ void OnEnable()
             }
             s.lightCount = n;
         }
+
+        /// <summary>Clock and weather in words, for the test line of the HUD (F1).</summary>
+        public string DebugText { get { return FormatClock() + "  " + WeatherNames[Mathf.Clamp((int)weather, 0, WeatherNames.Length - 1)]; } }
 
         string FormatClock()
         {

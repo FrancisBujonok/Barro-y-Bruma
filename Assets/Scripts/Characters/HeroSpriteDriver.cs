@@ -27,7 +27,6 @@ namespace BrumaPx.Characters
         int[] _zoneBodyIndex;
         int _testWeapon;
         bool _wasSheathed;
-        readonly List<CharacterLayerSet.Layer> _layers = new List<CharacterLayerSet.Layer>();
 
         // Layered Blender hero: one stacked sheet per clip for what he wears, made when first needed.
         HeroLayerStack _stack;
@@ -39,7 +38,6 @@ namespace BrumaPx.Characters
         readonly Dictionary<string, HeroLayerStack.Result> _stacked = new Dictionary<string, HeroLayerStack.Result>();
         readonly List<HeroLayerStack.Result> _retired = new List<HeroLayerStack.Result>();   // previous gear, still on screen
         readonly HashSet<int> _noLayers = new HashSet<int>();
-        bool _sheetsHero;                       // the Blender hero: one sheet per clip, stacked from the layers
         // Weapon family: "" the sword's clips, "_h" the axe's (two hands), "_e" sword and shield. A clip of the
         // family replaces the sword's clip of the same name; the clips a family has no own version of are shared.
         string _family = string.Empty;
@@ -64,7 +62,7 @@ namespace BrumaPx.Characters
         static void Attach()
         {
             var config = Resources.Load<HeroSpriteConfig>(HeroSpriteConfig.ResourcePath);
-            if (config == null || !config.useSprite || config.Active == null || config.material == null) return;
+            if (config == null || config.Active == null || config.material == null) return;
             var hero = Object.FindFirstObjectByType<DioramaHero>();
             if (hero == null || hero.GetComponent<HeroSpriteDriver>() != null) return;
             hero.gameObject.AddComponent<HeroSpriteDriver>()._config = config;
@@ -83,23 +81,15 @@ namespace BrumaPx.Characters
             if (_armament.Weapon == null) _armament.SetWeapon(_config.weapon);
             if (_armament.Shield == null) _armament.SetShield(_config.shield);
 
-            // The old look stays in place (other scripts move those transforms); it just stops being drawn.
-            foreach (var r in GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
-
             // The Blender hero has no pictures of its own: every clip is stacked from Resources/<layerFolder>.
-            // Without those files (or with layeredHero off) it falls back to the LPC hero and says so.
+            // (2026-12-25: the LPC hero and the old primitive hero, its fallbacks, were removed.)
             var set = _config.Active;
-            if (set.layered)
+            _stack = HeroLayerStack.Load(_config.layerFolder);
+            if (_stack == null)
             {
-                if (_config.layeredHero) _stack = HeroLayerStack.Load(_config.layerFolder);
-                if (_stack == null)
-                {
-                    Debug.LogError("Héroe por capas: no se encontró Resources/" + _config.layerFolder +
-                                   "/_meta.json (o layeredHero está apagado). El héroe de Blender solo existe por " +
-                                   "capas; se usa el héroe LPC.");
-                    set = _config.layers;
-                    if (set == null) { enabled = false; return; }
-                }
+                Debug.LogError("Héroe por capas: no se encontró Resources/" + _config.layerFolder + "/_meta.json. El héroe solo existe por capas.");
+                enabled = false;
+                return;
             }
 
             var go = new GameObject("Sprite");
@@ -113,17 +103,9 @@ namespace BrumaPx.Characters
             _zoneBodyIndex = new int[ids.Length];
             for (int i = 0; i < ids.Length; i++) _zoneBodyIndex[i] = _body != null ? _body.IndexOf(ids[i]) : -1;
 
-            if (set.layered || set.ClipsHaveSheets)
-            {
-                _sheetsHero = true;
-                _sprite.UseClipSheets();
-                if (_stack == null && _config.layeredHero) _stack = HeroLayerStack.Load(_config.layerFolder);
-                if (_stack != null)
-                {
-                    _sprite.set = _runtimeSet = WithLayerClips(set);
-                    _sprite.clipSheetMissing = StackClip;
-                }
-            }
+            _sprite.UseClipSheets();
+            _sprite.set = _runtimeSet = WithLayerClips(set);
+            _sprite.clipSheetMissing = StackClip;
             if (_equipment != null) _equipment.Changed += Rebuild;
             _armament.Changed += Rebuild;
             if (_health != null) _health.Damaged += OnDamaged;
@@ -252,32 +234,8 @@ namespace BrumaPx.Characters
         /// <summary>Works out the stack of layers from what is worn and held.</summary>
         void Rebuild()
         {
-            if (_sprite == null) return;
-            var set = _sprite.set;
-            if (_sheetsHero)                   // the Blender hero: layers stacked per clip
-            {
-                if (_stack != null) RebuildStacks();
-                return;
-            }
-            _layers.Clear();
-
-            bool headgear = _equipment != null && _equipment.Worn(ArmorSlot.Cabeza) != null;
-            for (int i = 0; i < set.baseLayers.Length; i++)
-            {
-                string id = set.baseLayers[i];
-                if (headgear && System.Array.IndexOf(set.hiddenUnderHeadgear, id) >= 0) continue;
-                var l = set.Find(id);
-                if (l != null && l.sheet != null) _layers.Add(l);
-            }
-            if (_equipment != null)
-                for (int s = 0; s < ArmorSlotInfo.Count; s++)
-                {
-                    ArmorDef piece = _equipment.Worn((ArmorSlot)s);
-                    if (piece != null) set.CollectFor(piece.Id, _layers);
-                }
-            if (_armament.Weapon != null) set.CollectFor(_armament.Weapon.Id, _layers);
-            if (_armament.Shield != null) set.CollectFor(_armament.Shield.Id, _layers);
-            _sprite.SetLayers(_layers);
+            if (_sprite == null || _stack == null) return;
+            RebuildStacks();          // the Blender hero: layers stacked per clip
         }
 
         // ---- layered Blender hero -------------------------------------------------------------------------
@@ -408,8 +366,7 @@ namespace BrumaPx.Characters
             Zones();
         }
 
-        // The hero turns in steps of 45 degrees in the world. The Blender sheets have one view per step; the LPC
-        // sheets have four, and diagonals use the side view.
+        // The hero turns in steps of 45 degrees in the world. The Blender sheets have one view per step.
         void Face()
         {
             float camYaw = _hero != null && _hero.sceneCamera != null ? _hero.sceneCamera.transform.eulerAngles.y : 45f;
@@ -515,14 +472,13 @@ namespace BrumaPx.Characters
 
         void TestKeys()
         {
-            var kb = Keyboard.current;
-            if (kb == null) return;
-            if (kb.f9Key.wasPressedThisFrame && _config.testWeapons.Length > 0)
+            // test keys: editor and development builds only
+            if (DioramaInput.TestKey(Key.F9) && _config.testWeapons.Length > 0)
             {
                 _testWeapon = (_testWeapon + 1) % (_config.testWeapons.Length + 1);
                 _armament.SetWeapon(_testWeapon == 0 ? null : _config.testWeapons[_testWeapon - 1]);
             }
-            if (kb.f10Key.wasPressedThisFrame)
+            if (DioramaInput.TestKey(Key.F10))
                 _armament.SetShield(_armament.Shield == null ? _config.testShield : null);
         }
     }

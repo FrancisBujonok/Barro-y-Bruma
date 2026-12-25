@@ -1,3 +1,6 @@
+// (2026-12-25) Old: replaced by the pixel HUD, the Blender hero and the map built at run time. It stays out of
+// the build (BRUMA_VIEJO is never defined) until the file is deleted: see the list of leftovers.
+#if BRUMA_VIEJO
 using System.Collections.Generic;
 using BrumaPx.Data;
 using BrumaPx.Player;
@@ -140,3 +143,4 @@ namespace BrumaPx.UI
         }
     }
 }
+#endif

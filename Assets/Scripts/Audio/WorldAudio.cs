@@ -40,6 +40,8 @@ namespace BrumaPx.Audio
             LootWindow.Shown += OnLoot;
             MapLoot.Picked += OnPicked;
             RefugeRest.Rested += OnRested;
+            BedNap.Napped += OnNapped;
+            WashWell.Washed += OnWashed;
         }
 
         void OnDisable()
@@ -48,6 +50,8 @@ namespace BrumaPx.Audio
             LootWindow.Shown -= OnLoot;
             MapLoot.Picked -= OnPicked;
             RefugeRest.Rested -= OnRested;
+            BedNap.Napped -= OnNapped;
+            WashWell.Washed -= OnWashed;
         }
 
         void Update()
@@ -210,6 +214,18 @@ namespace BrumaPx.Audio
         void OnRested(Vector3 at)
         {
             if (Am != null) Am.Play("sfx_descanso", null, 0.85f, AudioChannel.Efectos, 0f, 0f);
+        }
+
+        // a nap in a bed: the rest sound, softer (HouseComforts)
+        void OnNapped(Vector3 at)
+        {
+            if (Am != null) Am.Play("sfx_descanso", null, 0.55f, AudioChannel.Efectos, 0.03f, 0f);
+        }
+
+        // washing a wound at the well of Cenizal: the bucket in the water
+        void OnWashed(Vector3 at)
+        {
+            if (Am != null) Am.Play("sfx_chapoteo", at + Vector3.up * 0.6f, 0.9f, AudioChannel.Efectos, 0.06f, 0.1f);
         }
     }
 }

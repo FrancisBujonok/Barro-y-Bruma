@@ -24,13 +24,19 @@ namespace BrumaPx.World
         public const string KeyItem = "llave_grilletes", FlagLlave = "llave_tomada";
         public const string FlagCocheroVendado = "cochero_vendado", FlagSupervivienteAyudado = "superviviente_ayudado";
 
-        /// <summary>Where the coachman waits in Cenizal once he made it: beside the well square, looking south.</summary>
-        public static readonly Vector3 CocheroInCenizal = new Vector3(234.2f, 0f, 127.0f);
+        /// <summary>
+        /// Where the coachman is in Cenizal once he made it: the neighbours lent him the empty stone house west of the
+        /// square (casa 2; its family went into the city before the gates shut). By day he stands at its door, looking
+        /// south; at night he is inside, by the hearth (claude/edificios.md, Francis 2026-12-25).
+        /// </summary>
+        public static readonly Vector3 CocheroInCenizal = new Vector3(227.6f, 0f, 124.6f);
+        public static readonly Vector3 CocheroAtNight = new Vector3(226.9f, 0f, 128.5f);
 
         static GameObject _cocheroThere;
+        static bool _cocheroNight;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { _cocheroThere = null; }
+        static void ResetStatics() { _cocheroThere = null; _cocheroNight = false; }
 
         /// <summary>Which of the story people a marker is ("cochero", "superviviente"), or null.</summary>
         public static string Who(MapMarker m)
@@ -170,14 +176,26 @@ namespace BrumaPx.World
             Stage5.Tick(hero);
             Stage6.Tick(hero);
             Jump2Scenery.Tick(hero);
+            CenizalVillagers.Tick(hero);
             bool there = ChapterState.Jump >= 1 && ChapterState.Has(FlagCocheroVendado);
             Vector3 d = CocheroInCenizal - hero;
             d.y = 0f;
             float dist = d.magnitude;
+            bool night = SkyClock.IsNight;
+            // day turned to night (or back) while the hero was not looking: he goes in, or comes out
+            if (_cocheroThere != null && night != _cocheroNight && dist > 20f)
+            {
+                Object.Destroy(_cocheroThere);
+                _cocheroThere = null;
+            }
             if (there && _cocheroThere == null && dist < 60f && MapWorld.Current != null)
             {
                 var m = Marker(Cochero);
-                if (m != null) _cocheroThere = MapWorld.Current.SpawnNpcAt(m, CocheroInCenizal, 180f);
+                if (m != null)
+                {
+                    _cocheroNight = night;
+                    _cocheroThere = MapWorld.Current.SpawnNpcAt(m, night ? CocheroAtNight : CocheroInCenizal, night ? 200f : 190f);
+                }
             }
             else if (_cocheroThere != null && (!there || dist > 90f))
             {
@@ -243,9 +261,20 @@ namespace BrumaPx.World
                     "[tenso] Viajero... esa cruz en la capa. ¿Es cierto lo que dice el guardia?",
                     "[tenso] Le debo la vida, pero no se me acerque. Por favor.");
             if (ChapterState.Jump >= 1)
-                return new DialogueNode(
-                    "[amable] ¡Usted! Llegué, a duras penas. Me dejaron dormir en un pajar.",
-                    "[amable] Sin esa venda no la contaba. Le debo una, viajero.");
+            {
+                var c = SkyClock.IsNight
+                    ? new DialogueNode(
+                        "[amable] Pase, pase, y cierre la puerta. De noche no salgo: en la niebla se oyen cosas.",
+                        "[neutral] El fuego aguanta hasta la mañana. Caliéntese un rato, si quiere.")
+                    : new DialogueNode(
+                        "[amable] ¡Usted! Llegué, a duras penas. Sin esa venda no la contaba.",
+                        "[amable] Los vecinos me prestaron esta casa. Le debo una, viajero.");
+                c.Choice("¿De quién era la casa?", () => new DialogueNode(
+                    "[neutral] De una familia del barrio. Entraron a la ciudad antes de que cerraran las puertas.",
+                    "[tenso] Dejaron la ropa en el armario y el pan en la mesa. Pensaban volver pronto."));
+                c.Choice("Cuídese", () => new DialogueNode("[amable] Usted también. Y si necesita una cama, aquí hay una."));
+                return c;
+            }
             if (bandaged)
                 return new DialogueNode("[amable] La venda aguanta. Cuando pueda caminar, sigo a Cenizal.");
 

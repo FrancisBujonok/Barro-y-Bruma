@@ -4,29 +4,21 @@ using BrumaPx.World;
 using BrumaPx.Player;
 using BrumaPx.Dialogue;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace BrumaPx.Dialogue
 {
     /// <summary>
     /// Dialogue with a typewriter effect. E / Space / Enter advance, Esc closes. A line may start with a mood tag,
     /// [neutral], [amable] or [tenso], which picks the speaker's portrait for that line (claude/retratos-huellas-marcas.md).
-    /// When the pixel HUD is on (PixelMode) the uGUI panel stays hidden and PixelHud draws the box from the state
-    /// exposed here; long lines are cut into pages that fit the pixel box (Paginate, set by PixelHud).
+    /// PixelHud draws the box from the state exposed here; long lines are cut into pages that fit the pixel box
+    /// (Paginate, set by PixelHud). (2026-12-25: the old uGUI panel was removed.)
     /// An NPC with a script talks in nodes (DialogueNode): after the last line of a node the answers come up, picked
     /// with the arrows and E (or a click, through PixelHud); each answer may do something and lead to the next node.
     /// </summary>
     public sealed class DialogueBox : MonoBehaviour
     {
-        public GameObject panel;
-        public Text nameText;
-        public Text bodyText;
-        public Text hintText;
-        public RawImage portraitImage;
         public float charsPerSecond = 38f;
 
-        /// <summary>On while the pixel HUD draws the dialogue: the uGUI panel never shows.</summary>
-        public static bool PixelMode;
         /// <summary>Splits one line into pages of pre-wrapped text (lines joined by '\n'). Null: one page per line.</summary>
         public static System.Func<string, List<string>> Paginate;
         public static readonly string[] Moods = { "neutral", "amable", "tenso" };
@@ -85,11 +77,6 @@ namespace BrumaPx.Dialogue
             StartNode(next);
         }
 
-        void Awake()
-        {
-            if (panel != null) panel.SetActive(false);
-        }
-
         /// <summary>"[tenso] Text" -> ("tenso", "Text"); no tag -> (fallback, line).</summary>
         public static string SplitMood(string line, string fallback, out string text)
         {
@@ -119,9 +106,6 @@ namespace BrumaPx.Dialogue
             _npc = npc;
             IsOpen = true;
             _openedAt = Time.unscaledTime;
-            if (panel != null) panel.SetActive(!PixelMode);
-            if (nameText != null) nameText.text = npc.displayName;
-            if (portraitImage != null) portraitImage.texture = npc.portrait;
             if (node != null) { StartNode(node); return; }
             _node = null;
             Fill(npc.lines);
@@ -150,7 +134,7 @@ namespace BrumaPx.Dialogue
             {
                 string text;
                 string mood = SplitMood(raw, _npc != null ? _npc.defaultMood : null, out text);
-                var parts = Paginate != null && PixelMode ? Paginate(text) : null;
+                var parts = Paginate != null ? Paginate(text) : null;
                 if (parts == null || parts.Count == 0) parts = new List<string> { text };
                 for (int i = 0; i < parts.Count; i++)
                     _pages.Add(new Page { text = parts[i], mood = mood, lastOfLine = i == parts.Count - 1 });
@@ -163,7 +147,6 @@ namespace BrumaPx.Dialogue
             ClosedFrame = Time.frameCount;
             _npc = null;
             _node = null;
-            if (panel != null) panel.SetActive(false);
         }
 
         void StartPage()
@@ -171,19 +154,11 @@ namespace BrumaPx.Dialogue
             _full = _pages[_page].text;
             _shown = 0f;
             _pageAt = Time.unscaledTime;
-            Render();
-        }
-
-        void Render()
-        {
-            if (bodyText == null || PixelMode) return;
-            bodyText.text = _full.Substring(0, ShownChars);
         }
 
         void Update()
         {
             if (!IsOpen) return;
-            if (panel != null && panel.activeSelf == PixelMode) panel.SetActive(!PixelMode);
 
             bool typing = Typing;
             if (typing)
@@ -193,15 +168,6 @@ namespace BrumaPx.Dialogue
                 char prev = i > 0 && i <= _full.Length ? _full[i - 1] : ' ';
                 float speed = charsPerSecond * (prev == '.' || prev == '?' || prev == '!' ? 0.22f : prev == ',' ? 0.45f : 1f);
                 _shown = Mathf.Min(_full.Length, _shown + speed * Time.unscaledDeltaTime);
-                Render();
-            }
-
-            if (hintText != null && !PixelMode)
-            {
-                hintText.text = typing ? "E  saltar" : (LastPage ? "E  cerrar" : "E  continuar");
-                Color c = hintText.color;
-                c.a = typing ? 0.55f : 0.55f + 0.45f * (Mathf.Sin(Time.unscaledTime * 5f) * 0.5f + 0.5f);
-                hintText.color = c;
             }
 
             if (Time.frameCount == _openedFrame) return;
@@ -226,7 +192,6 @@ namespace BrumaPx.Dialogue
             if (Typing)
             {
                 _shown = _full.Length;
-                Render();
                 return;
             }
             _page++;

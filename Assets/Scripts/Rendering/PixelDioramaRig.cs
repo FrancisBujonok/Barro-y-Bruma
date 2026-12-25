@@ -55,8 +55,6 @@ namespace BrumaPx.Rendering
 
         [Header("Visible island (the fog edge)")]
         public Vector2 islandRadius = new Vector2(8.5f, 8.0f);
-        [Tooltip("Rendered with the island clip disabled (it lives far away from the world).")]
-        public Camera portraitCamera;
         [Tooltip("Its background colour follows the fog, so the bars around the picture match the scene.")]
         public Camera displayCamera;
 
@@ -125,14 +123,13 @@ namespace BrumaPx.Rendering
         void OnValidate() { if (isActiveAndEnabled) Apply(); }
         void LateUpdate() { Apply(); }
 
-        // Globals are shared by every camera, so the portrait camera gets "no island" right before it renders.
+        // Globals are shared by every camera; they are set right before each one renders.
+        // (2026-12-25: the old 3D portrait camera, which rendered without the island, was removed.)
         void OnBeginCamera(ScriptableRenderContext context, Camera cam)
         {
-            bool portrait = cam == portraitCamera;
             Vector2 isl = Island;
-            Shader.SetGlobalVector(IslandId, portrait ? new Vector4(1e6f, 1e6f, 0f, 0f) : new Vector4(isl.x, isl.y, 0f, 0f));
-            // The portrait is lit like a picture on a wall: no night tone and no lamp pools.
-            bool plain = portrait || _atmo == null;
+            Shader.SetGlobalVector(IslandId, new Vector4(isl.x, isl.y, 0f, 0f));
+            bool plain = _atmo == null;
             Shader.SetGlobalVector(ToneId, plain ? Vector4.one : _atmo.tone);
             Shader.SetGlobalVector(LightCountId, plain ? Vector4.zero : new Vector4(_atmo.lightCount, 0f, 0f, 0f));
         }

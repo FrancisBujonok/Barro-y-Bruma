@@ -19,16 +19,13 @@ namespace BrumaPx.UI.Hud
     /// it lands on the game's pixel grid. Parts: candle lantern (light and enemy alert), health strap with an iron
     /// buckle, stamina rope with an iron ring, Resistance and Bruma, notices, clock and zone, leather belt, prompt,
     /// loot window, boss bar, the botica window (bag) and the body window (B). It creates itself when a scene with
-    /// a HeroCombat loads, and hides the old screen-resolution HUD. F1 shows the old help and coordinates lines.
+    /// a HeroCombat loads. F1 (editor and development builds) shows a test line with the coordinates.
+    /// 2026-12-25: the old screen-resolution HUD is gone; the keys on screen follow the player's keys and the gamepad.
     /// </summary>
     public sealed partial class PixelHud : MonoBehaviour
     {
-        /// <summary>Old HUD scripts check this and stay quiet when it is on.</summary>
-        public static bool UsePixel = true;
         public static PixelHud Instance { get; private set; }
 
-        static readonly string[] OldUi = { "HUD Panel", "Chunk Label", "Help Label", "Clock Label", "Hero HUD", "Message" };
-        static readonly string[] Keys = { "A", "S", "D", "F" };
         static readonly string[] ZoneIds = { "cabeza", "torso", "hombro.d", "hombro.i", "brazo.d", "brazo.i", "antebrazo.d", "antebrazo.i",
                                              "muslo.d", "muslo.i", "rodilla.d", "rodilla.i", "pantorrilla.d", "pantorrilla.i" };
 
@@ -47,8 +44,7 @@ namespace BrumaPx.UI.Hud
         HudFont _f;
         RawImage _view;
         RectTransform _match;
-        readonly List<GameObject> _hidden = new List<GameObject>();
-        bool _showOld;
+        bool _showDebug;
 
         HeroCombat _combat;
         Health _health;
@@ -89,7 +85,7 @@ namespace BrumaPx.UI.Hud
 
         static void TryCreate()
         {
-            if (!UsePixel || Instance != null) return;
+            if (Instance != null) return;
             if (FindFirstObjectByType<HeroCombat>() == null) return;
             new GameObject("Pixel HUD").AddComponent<PixelHud>();
         }
@@ -100,7 +96,6 @@ namespace BrumaPx.UI.Hud
             _c = new HudCanvas();
             _f = new HudFont(Resources.Load<Texture2D>("Menu/menu_font"), Resources.Load<TextAsset>("Menu/menu_font"));
             LoadArt();
-            DialogueBox.PixelMode = true;
             DialogueBox.Paginate = PaginateDialogue;
         }
 
@@ -109,8 +104,8 @@ namespace BrumaPx.UI.Hud
             if (Instance == this)
             {
                 Instance = null;
-                DialogueBox.PixelMode = false;
                 DialogueBox.Paginate = null;
+                InputPump.ExtraUiOpen = null;
             }
             if (_combat != null) { _combat.Announce -= OnAnnounce; _combat.Exhausted -= OnExhausted; }
             if (_health != null) _health.Damaged -= OnDamaged;
@@ -142,7 +137,17 @@ namespace BrumaPx.UI.Hud
             if (_body != null) _body.Notice += OnAnnounce;
 
             BuildView();
-            HideOldUi();
+            // the B that closes these does not also roll (InputPump)
+            InputPump.ExtraUiOpen = UiBusy;
+            if (GetComponent<FirstSteps>() == null) gameObject.AddComponent<FirstSteps>();
+        }
+
+        bool UiBusy()
+        {
+            if (_dialogue != null && _dialogue.IsOpen) return true;
+            var tw = TradeWindow.Instance;
+            if (tw != null && tw.IsOpen) return true;
+            return PauseOpen || ControlsWindow.IsOpen;
         }
 
         void LoadArt()
@@ -223,19 +228,6 @@ namespace BrumaPx.UI.Hud
             rt.sizeDelta = new Vector2(HudCanvas.W * scale, HudCanvas.H * scale);
         }
 
-        void HideOldUi()
-        {
-            foreach (var cv in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-            {
-                if (!cv.isRootCanvas) continue;
-                foreach (var name in OldUi)
-                {
-                    var t = cv.transform.Find(name);
-                    if (t != null && t.gameObject.activeSelf) { t.gameObject.SetActive(false); _hidden.Add(t.gameObject); }
-                }
-            }
-        }
-
         // ------------------------------------------------------------------------------------------ events and state
 
         void OnAnnounce(string text)
@@ -263,11 +255,7 @@ namespace BrumaPx.UI.Hud
 
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
-            {
-                _showOld = !_showOld;
-                foreach (var go in _hidden) if (go != null && (go.name == "Help Label" || go.name == "Chunk Label")) go.SetActive(_showOld);
-            }
+            if (DioramaInput.TestKey(Key.F1)) _showDebug = !_showDebug;
 
             float dt = Time.unscaledDeltaTime;
             float hp = Hp01();
@@ -305,6 +293,7 @@ namespace BrumaPx.UI.Hud
         {
             _c.Clear();
             if (_combat == null) return;
+            if (ControlsWindow.IsOpen) return;     // it draws itself over everything
             bool bodyOpen = _bodyPanel != null && _bodyPanel.IsOpen;
             bool bagOpen = _botica != null && _botica.IsOpen;
             if (PauseOpen) { DrawPause(t); return; }
@@ -339,9 +328,12 @@ namespace BrumaPx.UI.Hud
                 DrawNotes();
                 if (LootWindow.PixelVisible) DrawLoot();
                 else DrawPrompt();
+                DrawTalkBubble();
+                DrawHint(t);
             }
             else DrawBotica(t);
             DrawStatus(t);
+            DrawDebugLine();
             if (_hitFlash > 0f) _c.Frame(0, 0, HudCanvas.W, HudCanvas.H, HudCanvas.alr, HudCanvas.alr, HudCanvas.alr);
         }
 
@@ -599,12 +591,15 @@ namespace BrumaPx.UI.Hud
                 bool has = st != null && st.item != null && st.count > 0;
                 Slot(x, 228, 24, has ? st.item.Id : null, has ? st.count : 0, Leather, HudCanvas.k2, false, has ? Initial(st.item.DisplayName) : null);
                 IronCorners(x + 1, 229, 22, 22, 4);
-                _c.Tiny(Keys[i], x + 10, 254, HudCanvas.k5, HudCanvas.k0);
+                string key = InputBindings.Label(GameAction.Belt1 + i);
+                _c.Tiny(key, x + 12 - HudCanvas.TinyW(key) / 2, 254, HudCanvas.k5, HudCanvas.k0);
             }
         }
 
         void Keybox(string k, int x, int y)
         {
+            k = (k ?? string.Empty).ToUpperInvariant();
+            if (k.Length > 1) { KeyboxW(k, x, y); return; }
             _c.Panel(x, y, 9, 11, HudCanvas.g7, Iron);
             _c.Tiny(k, x + 3, y + 3, HudCanvas.k0, HudCanvas.None);
         }
@@ -616,10 +611,12 @@ namespace BrumaPx.UI.Hud
             p = p.Replace("[Interactuar] ", "").Replace("[Interactuar]", "").Trim();
             if (p.Length == 0) return;
             p = char.ToUpperInvariant(p[0]) + p.Substring(1);
-            int w = _f.Measure(p) + 22, x = 240 - w / 2, y = 208;
+            string key = InputBindings.Label(GameAction.Interact);
+            int kw = KeyW(key);
+            int w = _f.Measure(p) + kw + 13, x = 240 - w / 2, y = 208;
             _c.Panel(x, y, w, 15, HudCanvas.k2, Leather);
-            Keybox("E", x + 3, y + 2);
-            Text(p, x + 15, y + 4, HudCanvas.g9, HudCanvas.None);
+            Keybox(key, x + 3, y + 2);
+            Text(p, x + kw + 6, y + 4, HudCanvas.g9, HudCanvas.None);
         }
 
         void DrawLoot()
@@ -926,23 +923,24 @@ namespace BrumaPx.UI.Hud
             fx += Text(hs, fx, fy, ink, HudCanvas.None) + 3;
             InkHerb(fx, fy + 1, false);
             int kx = x + w - 14;
-            kx -= HudCanvas.TinyW("ESC") + 6;
-            KeyboxW("ESC", kx, fy - 1);
+            string back = InputBindings.BackLabel, accept = InputBindings.AcceptLabel, herbKey = InputBindings.Label(GameAction.Light);
+            kx -= KeyW(back);
+            Keybox(back, kx, fy - 1);
             if (barterCol)
             {
-                kx -= 52;
-                Keybox("Z", kx, fy - 1);
-                Text("hierbas", kx + 12, fy, ink2, HudCanvas.None);
-                kx -= 50;
-                Keybox("E", kx, fy - 1);
-                Text("monedas", kx + 12, fy, ink2, HudCanvas.None);
+                kx -= _f.Measure("hierbas") + KeyW(herbKey) + 10;
+                Keybox(herbKey, kx, fy - 1);
+                Text("hierbas", kx + KeyW(herbKey) + 3, fy, ink2, HudCanvas.None);
+                kx -= _f.Measure("monedas") + KeyW(accept) + 10;
+                Keybox(accept, kx, fy - 1);
+                Text("monedas", kx + KeyW(accept) + 3, fy, ink2, HudCanvas.None);
             }
             else
             {
                 string verb = tw.IsSellRow(tw.Cursor) ? "vender" : "comprar";
-                kx -= 70;
-                Keybox("E", kx, fy - 1);
-                Text(verb, kx + 12, fy, ink2, HudCanvas.None);
+                kx -= _f.Measure(verb) + KeyW(accept) + 10;
+                Keybox(accept, kx, fy - 1);
+                Text(verb, kx + KeyW(accept) + 3, fy, ink2, HudCanvas.None);
             }
         }
 
@@ -1091,11 +1089,11 @@ namespace BrumaPx.UI.Hud
             // advance hint, once the page is out
             if (!d.Typing)
             {
-                string hint = d.LastPage ? "cerrar" : "seguir";
-                int hx = x + w - 12 - (_f.Measure(hint) + 13), hy = y + h - 17;
-                Keybox("E", hx, hy);
+                string hint = d.LastPage ? "cerrar" : "seguir", key = InputBindings.AcceptLabel;
+                int hx = x + w - 12 - (_f.Measure(hint) + KeyW(key) + 4), hy = y + h - 17;
+                Keybox(key, hx, hy);
                 bool on = ((int)(t * 2.5f) & 1) == 0;
-                Text(hint, hx + 13, hy + 2, on ? HudCanvas.k5 : HudCanvas.k4, HudCanvas.None);
+                Text(hint, hx + KeyW(key) + 4, hy + 2, on ? HudCanvas.k5 : HudCanvas.k4, HudCanvas.None);
             }
         }
 
@@ -1171,11 +1169,12 @@ namespace BrumaPx.UI.Hud
             else
             {
                 Text("Hueco libre", x + 8, ty, HudCanvas.bo, HudCanvas.None);
-                Text("A S D F: guardar ese bolsillo aquí", x + 8, ty + 11, HudCanvas.k5, HudCanvas.None);
+                Text(_f.Fit(BeltKeys() + ": guardar ese bolsillo aquí", tw), x + 8, ty + 11, HudCanvas.k5, HudCanvas.None);
             }
             string flash = _botica.Flash;
             if (flash.Length > 0) Text(_f.Fit(flash, tw), x + 8, ty + 35, HudCanvas.p1, HudCanvas.None);
-            else Text(_f.Fit("Z: usar  A S D F: cinturón  Tab: cerrar", tw), x + 8, ty + 35, HudCanvas.k5, HudCanvas.None);
+            else Text(_f.Fit(InputBindings.Label(GameAction.Light) + ": usar  " + BeltKeys() + ": cinturón  " +
+                             InputBindings.Label(GameAction.Bag) + ": cerrar", tw), x + 8, ty + 35, HudCanvas.k5, HudCanvas.None);
         }
 
         // ------------------------------------------------------------------------------------------ the body window (B)
@@ -1336,12 +1335,13 @@ namespace BrumaPx.UI.Hud
             int bandages = _inv != null ? _inv.CountWhere(i => i.ClosesWound) : 0;
             int salves = _inv != null ? _inv.CountWhere(i => i.Disinfects) : 0;
             int cures = _inv != null ? _inv.CountWhere(i => i.Effect == ItemEffect.CureZone) : 0;
-            Action("1", "Vendar", bandages, _body.CanBandage(sel), x + 12, y + 160);
-            Action("2", "Ungüento", salves, _body.CanSalve(sel), x + 12, y + 172);
-            Action("3", "Curar", cures, _body.CanCure(sel), x + 12, y + 184);
+            bool pad = InputPump.UsingPad;
+            Action(pad ? "X" : "1", "Vendar", bandages, _body.CanBandage(sel), x + 12, y + 160);
+            Action(pad ? "Y" : "2", "Ungüento", salves, _body.CanSalve(sel), x + 12, y + 172);
+            Action(pad ? "A" : "3", "Curar", cures, _body.CanCure(sel), x + 12, y + 184);
             string flash = _bodyPanel.FlashText;
             if (!string.IsNullOrEmpty(flash)) Text(_f.Fit(flash, 136), x + 12, y + 198, HudCanvas.p1, HudCanvas.None);
-            Text("Flechas: zona     B: cerrar", x + 12, y + h - 18, HudCanvas.k5, HudCanvas.None);
+            Text(InputBindings.NavLabel + ": zona     " + InputBindings.Label(GameAction.Body) + ": cerrar", x + 12, y + h - 18, HudCanvas.k5, HudCanvas.None);
         }
 
         void Action(string key, string label, int count, bool can, int x, int y)
@@ -1350,6 +1350,88 @@ namespace BrumaPx.UI.Hud
             Keybox(key, x, y - 2);
             Text(label, x + 13, y, on ? HudCanvas.bo : HudCanvas.g7, HudCanvas.None);
             _c.Tiny("x" + count, x + 70, y + 1, on ? HudCanvas.bo : HudCanvas.g7, HudCanvas.None);
+        }
+
+        // ------------------------------------------------------------------------------------------ keys on screen (2026-12-25)
+
+        /// <summary>Width of a key box with that label.</summary>
+        static int KeyW(string k)
+        {
+            k = (k ?? string.Empty).ToUpperInvariant();
+            return k.Length > 1 ? HudCanvas.TinyW(k) + 6 : 9;
+        }
+
+        /// <summary>The four belt keys ("A S D F", or the cross on a gamepad).</summary>
+        static string BeltKeys()
+        {
+            if (InputPump.UsingPad) return "Cruceta";
+            return InputBindings.Label(GameAction.Belt1) + " " + InputBindings.Label(GameAction.Belt2) + " " +
+                   InputBindings.Label(GameAction.Belt3) + " " + InputBindings.Label(GameAction.Belt4);
+        }
+
+        /// <summary>A line of key boxes and words: "[C] rodar  [V] guardia".</summary>
+        int KeyLine(string[] keys, string[] words, int x, int y, Color32 ink)
+        {
+            int cx = x;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(keys[i])) { Keybox(keys[i], cx, y - 2); cx += KeyW(keys[i]) + 3; }
+                if (i < words.Length && !string.IsNullOrEmpty(words[i])) { cx += Text(words[i], cx, y, ink, HudCanvas.None) + 8; }
+            }
+            return cx - x;
+        }
+
+        static int KeyLineW(HudFont f, string[] keys, string[] words)
+        {
+            int w = 0;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(keys[i])) w += KeyW(keys[i]) + 3;
+                if (i < words.Length && !string.IsNullOrEmpty(words[i])) w += f.Measure(words[i]) + 8;
+            }
+            return w;
+        }
+
+        // the "talk" bubble over the NPC the hero can talk to: a small leather tag with the interact key
+        void DrawTalkBubble()
+        {
+            var hero = _combat != null ? _combat.hero : null;
+            var npc = hero != null ? hero.PromptNpc : null;
+            if (npc == null || hero.sceneCamera == null) return;
+            Vector3 vp = hero.sceneCamera.WorldToViewportPoint(npc.PromptPoint);
+            if (vp.z < 0f) return;
+            string key = InputBindings.Label(GameAction.Interact);
+            int kw = KeyW(key), w = kw + 6 + 9;
+            int x = Mathf.RoundToInt(vp.x * HudCanvas.W) - w / 2, y = Mathf.RoundToInt((1f - vp.y) * HudCanvas.H) - 21;
+            x = Mathf.Clamp(x, 2, HudCanvas.W - w - 2);
+            y = Mathf.Clamp(y, 2, HudCanvas.H - 20);
+            _c.Panel(x, y, w, 14, HudCanvas.k2, Leather);
+            // the tail of the bubble
+            _c.Put(x + w / 2 - 1, y + 14, HudCanvas.k0); _c.Put(x + w / 2, y + 14, HudCanvas.k0); _c.Put(x + w / 2, y + 15, HudCanvas.k0);
+            Keybox(key, x + 3, y + 2);
+            // three dots: someone to talk to
+            for (int i = 0; i < 3; i++) _c.Rect(x + kw + 4 + i * 3, y + 9, 2, 2, HudCanvas.g9);
+        }
+
+        // first-time key hints (FirstSteps): a leather tag at the top, under the clock row
+        void DrawHint(float t)
+        {
+            var h = FirstSteps.Current;
+            if (h == null) return;
+            int w = KeyLineW(_f, h.keys, h.words) + 12, x = 240 - w / 2, y = 40;
+            int rise = Mathf.Clamp(5 - Mathf.RoundToInt(h.Age / 0.1f), 0, 5);
+            _c.Panel(x, y - rise, w, 16, HudCanvas.k2, Leather);
+            IronCorners(x, y - rise, w, 16, 4);
+            KeyLine(h.keys, h.words, x + 6, y - rise + 5, HudCanvas.g9);
+        }
+
+        void DrawDebugLine()
+        {
+            if (!_showDebug) return;
+            string s = MapWorld.DebugLine + (_clock != null ? "   " + _clock.DebugText : string.Empty) +
+                       "   " + Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.smoothDeltaTime)) + " fps";
+            _c.Rect(0, 258, Mathf.Min(HudCanvas.W, _f.Measure(s) + 6), 12, HudCanvas.k0);
+            Text(_f.Fit(s, HudCanvas.W - 6), 3, 259, HudCanvas.g9, HudCanvas.None);
         }
     }
 }

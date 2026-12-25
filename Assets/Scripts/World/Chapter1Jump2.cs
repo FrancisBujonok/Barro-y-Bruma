@@ -110,6 +110,7 @@ namespace BrumaPx.World
         {
             if (b.transform.Find(Cross) != null) return;
             foreach (var pe in b.GetComponentsInChildren<PuffEmitter>(true)) pe.gameObject.SetActive(false);
+            HouseComforts.PutOutHearth(b.gameObject);      // nobody keeps the fire in a house with the plague cross
             var door = b.door;
             if (door == null) return;
             if (!door.IsBroken) door.SetLocked(true);

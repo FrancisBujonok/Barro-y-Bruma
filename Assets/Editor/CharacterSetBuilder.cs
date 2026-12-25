@@ -17,9 +17,7 @@ namespace BrumaPx.EditorTools
     /// </summary>
     public static class CharacterSetBuilder
     {
-        const string SheetFolder = "Assets/Characters/Hero";
         const string DataFolder = "Assets/Data/Personajes";
-        const string WeaponFolder = "Assets/Data/Armas";
         const string MaterialFolder = "Assets/Art/Materials/Diorama";
 
         [Serializable] class MetaLayer { public string id; public int z; }
@@ -33,96 +31,6 @@ namespace BrumaPx.EditorTools
             public MetaAnim[] anims = new MetaAnim[0];
             public MetaLayer[] layers = new MetaLayer[0];
             public string[] zones = new string[0];
-        }
-
-        [MenuItem("BrumaPx/Characters/Rebuild Hero Layer Set")]
-        public static void Rebuild()
-        {
-            Debug.Log(RebuildAndReport());
-        }
-
-        public static string RebuildAndReport()
-        {
-            var log = new System.Text.StringBuilder();
-            Directory.CreateDirectory(DataFolder);
-            Directory.CreateDirectory(WeaponFolder);
-            Directory.CreateDirectory("Assets/Resources");
-            AssetDatabase.Refresh();
-
-            var meta = new Meta();
-            string metaPath = SheetFolder + "/_meta.json";
-            if (File.Exists(metaPath)) JsonUtility.FromJsonOverwrite(File.ReadAllText(metaPath), meta);
-            var order = new Dictionary<string, int>();
-            foreach (var l in meta.layers) order[l.id] = l.z;
-
-            var set = LoadOrCreate<CharacterLayerSet>(DataFolder + "/HeroLayers.asset");
-            set.cell = meta.cell;
-            set.columns = meta.cols;
-            set.rows = meta.rows;
-            set.feet = new Vector2(meta.cell * 0.5f, (meta.cell - 64) * 0.5f + 4f);
-            set.zoneIds = meta.zones;
-            set.zoneMap = AssetDatabase.LoadAssetAtPath<Texture2D>(SheetFolder + "/_zonas.png");
-            set.baseLayers = new[] { "cuerpo", "cabeza", "zapatos", "calzas", "camisa", "pelo" };
-            set.hiddenUnderHeadgear = new[] { "pelo" };
-
-            set.layers.Clear();
-            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { SheetFolder }))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                string file = Path.GetFileNameWithoutExtension(path);
-                if (file.StartsWith("_")) continue;
-                string id = file;
-                int z = 50;
-                int at = file.IndexOf('@');
-                if (at > 0)
-                {
-                    id = file.Substring(0, at);
-                    int.TryParse(file.Substring(at + 1), out z);
-                }
-                else if (order.ContainsKey(id)) z = order[id];
-                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-                if (tex.width != set.columns * set.cell || tex.height != set.rows * set.cell)
-                    log.AppendLine("AVISO: " + file + " mide " + tex.width + "x" + tex.height + ", se esperaba " + (set.columns * set.cell) + "x" + (set.rows * set.cell));
-                set.layers.Add(new CharacterLayerSet.Layer { id = id, sheet = tex, order = z });
-            }
-            set.layers.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : string.CompareOrdinal(a.id, b.id));
-
-            set.clips.Clear();
-            foreach (var a in meta.anims)
-            {
-                bool idle = a.name == "idle", hurt = a.name == "hurt", slash = a.name == "slash";
-                set.clips.Add(new CharacterLayerSet.Clip
-                {
-                    name = a.name, frames = a.frames, directions = a.dirs,
-                    fps = idle ? 2f : (slash ? 10f : 8f), loop = !(hurt || slash)
-                });
-            }
-            EditorUtility.SetDirty(set);
-            log.AppendLine("Capas: " + set.layers.Count + ", clips: " + set.clips.Count + ", zonas: " + set.zoneIds.Length + ", mapa de zonas: " + (set.zoneMap != null));
-
-            var mat = LoadOrCreateMaterial(MaterialFolder + "/PP_Sprite.mat", "BrumaPx/Diorama/PPSprite", log);
-            var shadow = LoadOrCreateMaterial(MaterialFolder + "/PP_SpriteShadow.mat", "BrumaPx/Diorama/PPSpriteShadow", log);
-            // Keeps the hidden compositor shader in builds.
-            LoadOrCreateMaterial("Assets/Resources/LayerBlit.mat", "Hidden/BrumaPx/LayerBlit", log);
-
-            var sword = Weapon("EspadaDeMano", "arma_ligera", "Espada de mano", "Rápida y corta. Deja la otra mano libre para un escudo.", WeaponClass.Ligera, 1f, 1f, 1f, 1f, 1f);
-            var axe = Weapon("HachaDeGuerra", "arma_pesada", "Hacha de guerra", "A dos manos. Pega fuerte, tarda y cansa.", WeaponClass.Pesada, 1.6f, 1.5f, 1.4f, 1.15f, 1f);
-            var shield = Weapon("EscudoDeMadera", "escudo", "Escudo de madera", "Deja pasar menos daño en la guardia. Solo con arma ligera.", WeaponClass.Escudo, 0f, 1f, 1f, 1f, 0.6f);
-
-            var config = LoadOrCreate<HeroSpriteConfig>("Assets/Resources/HeroSpriteConfig.asset");
-            config.layers = set;
-            if (config.blenderLayers == null)
-                config.blenderLayers = AssetDatabase.LoadAssetAtPath<CharacterLayerSet>(DataFolder + "/HeroBlender.asset");
-            config.material = mat;
-            config.shadowMaterial = shadow;
-            if (config.weapon == null) config.weapon = sword;
-            config.testWeapons = new[] { sword, axe };
-            config.testShield = shield;
-            EditorUtility.SetDirty(config);
-
-            AssetDatabase.SaveAssets();
-            log.AppendLine("Config: Assets/Resources/HeroSpriteConfig.asset, useSprite=" + config.useSprite);
-            return log.ToString();
         }
 
         // ---- Characters rendered in Blender ----------------------------------------------------------------
@@ -159,7 +67,6 @@ namespace BrumaPx.EditorTools
             {
                 var config = LoadOrCreate<HeroSpriteConfig>("Assets/Resources/HeroSpriteConfig.asset");
                 config.blenderLayers = hero;
-                config.blenderHero = true;
                 if (config.material == null) config.material = mat;
                 if (config.shadowMaterial == null) config.shadowMaterial = shadow;
                 EditorUtility.SetDirty(config);
@@ -244,6 +151,18 @@ namespace BrumaPx.EditorTools
                 a.ambientClip = "tos";
                 a.ambientEvery = new Vector2(12f, 24f);
                 a.ambientRange = 10f;
+            }
+            // The worried villagers of Cenizal (tools/blender/aldeanos_build.py, 2026-12-25): hands clasped, and now
+            // and then a look back over the shoulder at the city that shut its gates. Facing it when nobody is near.
+            foreach (var id in new[] { "Herrero", "Aldeana", "Campesino" })
+            {
+                var vs = ClipSheetSet("Assets/Characters/" + id, DataFolder + "/" + id + ".asset", log);
+                if (vs == null) continue;
+                var a = Actor(id, vs, mat, shadow);
+                a.lookAtHeroRange = 5.5f;
+                a.ambientClip = "preocupado";
+                a.ambientEvery = new Vector2(8f, 17f);
+                a.ambientRange = 16f;
             }
             // Enemies made in Blender: idle, walk, attack (8 frames on the EnemyProfile timer) and death.
             foreach (var id in new[] { "Infectado1", "Infectado2", "Infectado3", "Hinchado", "Saqueador", "Ballestero", "Emboscador", "Tomado", "CocheroTomado", "Sabueso" })
@@ -332,6 +251,7 @@ namespace BrumaPx.EditorTools
                 case "saludo": fps = 7f; loop = false; break;
                 case "tos": fps = 8f; loop = false; break;
                 case "examinar": fps = 5f; loop = false; break;
+                case "preocupado": fps = 5f; loop = false; break;
                 case "attack": fps = 10f; loop = false; break;
             }
         }
@@ -464,27 +384,6 @@ namespace BrumaPx.EditorTools
             a.dustMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Diorama/PP_Puff.mat");
             EditorUtility.SetDirty(a);
             return a;
-        }
-
-        static WeaponDef Weapon(string file, string id, string label, string text, WeaponClass cls, float damage, float stamina, float swing, float range, float leak)
-        {
-            string path = WeaponFolder + "/" + file + ".asset";
-            var w = AssetDatabase.LoadAssetAtPath<WeaponDef>(path);
-            if (w != null) return w;
-            w = ScriptableObject.CreateInstance<WeaponDef>();
-            var so = new SerializedObject(w);
-            so.FindProperty("_id").stringValue = id;
-            so.FindProperty("_displayName").stringValue = label;
-            so.FindProperty("_description").stringValue = text;
-            so.FindProperty("_class").enumValueIndex = (int)cls;
-            so.FindProperty("_damage").floatValue = damage;
-            so.FindProperty("_staminaCost").floatValue = stamina;
-            so.FindProperty("_swingTime").floatValue = swing;
-            so.FindProperty("_range").floatValue = range;
-            so.FindProperty("_guardLeak").floatValue = leak;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.CreateAsset(w, path);
-            return w;
         }
 
         static T LoadOrCreate<T>(string path) where T : ScriptableObject

@@ -12,7 +12,6 @@ namespace BrumaPx.Dialogue
     {
         public string displayName = "Vigia del camino";
         [TextArea(2, 4)] public string[] lines;
-        public Texture portrait;
         /// <summary>Key of the pixel portraits in Resources/Retratos (&lt;id&gt;_&lt;mood&gt;.png), e.g. "curandera".</summary>
         public string portraitId;
         /// <summary>Mood of the lines that carry no [mood] tag: neutral, amable or tenso.</summary>
