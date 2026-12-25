@@ -87,6 +87,8 @@ namespace BrumaPx.World
             Merchants.Restock();                       // full shelves again after every jump
             Stage4.OnJumped(jump);
             Stage5.OnJumped(jump);
+            Stage6.OnJumped(jump);
+            Jump2Scenery.OnJumped(jump);
             if (jump != 1) { Expect(); return; }
             PlagueLedger.Set(Cochero, ChapterState.Has(FlagCocheroVendado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
             PlagueLedger.Set(Superviviente, ChapterState.Has(FlagSupervivienteAyudado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
@@ -121,6 +123,7 @@ namespace BrumaPx.World
         {
             Stage4.Expect();
             Stage5.Expect();
+            Jump2Scenery.Expect();
             if (ChapterState.Jump < 1) return;
             var cm = Marker(Cochero);
             if (ChapterState.Has(FlagCocheroVendado))
@@ -142,6 +145,7 @@ namespace BrumaPx.World
         public static void TickAny(Vector3 hero)
         {
             Stage4.TickAny(hero);
+            Stage6.TickAny(hero);
             if (ChapterState.Has(FlagLenadorEncontrado)) return;
             foreach (var t in TalkableNpc.All)
             {
@@ -164,6 +168,8 @@ namespace BrumaPx.World
             MedicoWatch.Tick(hero, 0.5f);
             Stage4.Tick(hero);
             Stage5.Tick(hero);
+            Stage6.Tick(hero);
+            Jump2Scenery.Tick(hero);
             bool there = ChapterState.Jump >= 1 && ChapterState.Has(FlagCocheroVendado);
             Vector3 d = CocheroInCenizal - hero;
             d.y = 0f;
@@ -391,7 +397,8 @@ namespace BrumaPx.World
         {
             bool met = ChapterState.Has("medico_conocido");
             bool sospecha = ChapterState.Has(FlagSospecha);
-            DialogueNode n;
+            DialogueNode n = Stage6.MedicoOpener();     // his cure: ready, ruined, or the gland he sees in the bag
+            if (n != null) return n;
             if (ChapterState.Has(Stage4.MedicoSabeInfectado) && !ChapterState.Has("medico_infectado_dicho"))
             {
                 // the guard told him: he speaks as one who knows the hero carries the Bruma
@@ -449,6 +456,7 @@ namespace BrumaPx.World
         {
             n.Choice("¿Qué vende?", null, () => BrumaPx.UI.Hud.TradeWindow.Request(Merchants.Medico));
             if (ask) n.Choice("¿Hay una cura?", MedicoCura);
+            Stage6.MedicoChoices(n);
             if (ask && ChapterState.Has(NpcFate.FlagLenadorEncontrado) && !ChapterState.Has(FlagSospecha))
                 n.Choice("Encontré a alguien enfermo", MedicoAlguien);
             n.Choice("Nada, gracias", () => new DialogueNode("[neutral] Cúbrase la boca en la niebla."));
@@ -456,11 +464,8 @@ namespace BrumaPx.World
 
         static DialogueNode MedicoCura()
         {
-            var n = new DialogueNode(
-                "[tenso] Todavía no. Lo que tengo la frena, y no por mucho tiempo.",
-                "[neutral] Me faltan cosas que no se consiguen en la orilla de un río. Más adelante quizás pueda ayudarme a buscarlas.");
-            n.onEnter = () => Journal.Write("medico_cura", "Una cura",
-                "El médico no tiene una cura. Vende un brebaje que la frena un rato. Dice que le faltan ingredientes y que quizás le pueda ayudar a buscarlos.");
+            // what he lacks, the errand, and where it stands (Stage6, "La cura del médico")
+            var n = Stage6.CuraNode();
             MedicoChoices(n, false);
             return n;
         }
@@ -516,7 +521,13 @@ namespace BrumaPx.World
 
         static DialogueNode Lenador()
         {
-            DialogueNode n;
+            DialogueNode n = Stage6.LenadorOpener();    // the doctor tried his cure on him
+            if (n != null)
+            {
+                n.onEnter += MarkLenadorFound;
+                LenadorChoices(n, true);
+                return n;
+            }
             if (ChapterState.Has(Stage4.LenadorRecayo) && !ChapterState.Has(Stage4.LenadorCurado) && !ChapterState.Has("lenador_recayo_dicho"))
             {
                 n = new DialogueNode(

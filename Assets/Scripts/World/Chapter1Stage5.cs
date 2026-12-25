@@ -303,6 +303,7 @@ namespace BrumaPx.World
             if (Has(Stage4.MedicoHuyo)) lines.Add("El médico de la peste huyó.");
             else if (Has(Chapter1Talk.FlagSospecha)) lines.Add("El médico de la peste sigue junto al río, vigilando.");
             else lines.Add("El médico de la peste sigue junto al río.");
+            Stage6.SummaryLines(lines);
 
             // the Rey Sapo
             if (WorldState.Killed.Contains(BossName)) lines.Add(HasItem(HideItem) ? "El Rey Sapo está muerto. Llevas su cuero." : "El Rey Sapo está muerto.");

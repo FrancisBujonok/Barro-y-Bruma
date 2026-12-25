@@ -17,8 +17,10 @@ namespace BrumaPx.World
     {
         [Tooltip("Title of the loot window.")]
         public string displayName = "Arcon";
-        [Tooltip("What the prompt says after 'Revisar'.")]
+        [Tooltip("What the prompt says after the verb.")]
         public string what = "el arcon";
+        [Tooltip("The verb of the prompt (the lake: \"Llenar el frasco con\").")]
+        public string verb = "Revisar";
         [Tooltip("Loot table: cofre, armario, estante, despensa, botica, medico, barril, cajon, canasto.")]
         public string table = "barril";
         public float radius = 1.4f;
@@ -135,7 +137,7 @@ namespace BrumaPx.World
             }
             if (best == null) return;
             _targetFrame = Time.frameCount;
-            MapLoot.SetPrompt("[Interactuar] Revisar " + best.what);
+            MapLoot.SetPrompt("[Interactuar] " + (string.IsNullOrEmpty(best.verb) ? "Revisar" : best.verb) + " " + best.what);
             if (DioramaInput.InteractPressed()) best.Search(hero);
         }
 

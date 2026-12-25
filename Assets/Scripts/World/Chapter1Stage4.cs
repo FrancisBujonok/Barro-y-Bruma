@@ -347,6 +347,8 @@ namespace BrumaPx.World
 
         static string ChestRefusal(Searchable s)
         {
+            string lake = Stage6.WaterRefusal(s);      // the lake needs the doctor's flask
+            if (lake != null) return lake;
             if (s == null || !s.IsDoctorChest || Has(MedicoHuyo)) return null;
             if (_medicoCamp == null || !_medicoCamp.isActiveAndEnabled) return null;          // he is out (night, his visit)
             Vector3 d = _medicoCamp.transform.position - s.transform.position;
@@ -445,7 +447,7 @@ namespace BrumaPx.World
             var inv = Bag();
             BrumaPx.Data.ItemDef used;
             if (inv == null || !inv.TakeOne(i => i != null && i.Id == "tintura", out used)) return;
-            bool twoNeeded = Has(Chapter1Talk.FlagFrascoDado);
+            bool twoNeeded = Has(Chapter1Talk.FlagFrascoDado) || Stage6.LenadorNeedsTwo;
             if (twoNeeded && !Has(LenadorDosis))
             {
                 ChapterState.Set(LenadorDosis);

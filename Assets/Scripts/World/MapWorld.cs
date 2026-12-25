@@ -123,6 +123,13 @@ namespace BrumaPx.World
                     add("Tintura", 1);
                     add("Tonico", 1);
                     break;
+                case "agua_lago":
+                    // the doctor's flask filled at the Lago Hondo (the empty one is used up by Stage6)
+                    {
+                        var it = Merchants.Item("agua_lago");
+                        if (it != null) items.Add(new KeyValuePair<ItemDef, int>(it, 1));
+                    }
+                    break;
                 case "reysapo":
                     // the remains of the Rey Sapo (stage 5): its gland, for the healer, and its hide, for a smith
                     foreach (var id in new[] { "glandula_sapo", "cuero_sapo" })
@@ -184,6 +191,7 @@ namespace BrumaPx.World
                 case "ballestero": return r < 0.75 ? 4 + rng.Next(9) : 0;
                 case "medico": return 0;
                 case "reysapo": return 10 + rng.Next(15);      // what its victims carried
+                case "agua_lago": return 0;
                 default: return r < 0.12 ? 1 + rng.Next(3) : 0;
             }
         }
@@ -306,7 +314,8 @@ namespace BrumaPx.World
             if (g == null) { Spawn("Hut", p, yaw, 1f, parent); return; }
             g.name = bits[0] + " " + m.id;
             var b = g.GetComponent<Building>();
-            bool locked = bits.Length > 2 && bits[2] == "locked";
+            // three more houses are boarded up at the second jump, the plague inside (Jump2Scenery)
+            bool locked = (bits.Length > 2 && bits[2] == "locked") || Jump2Scenery.Plagued(m.id);
             if (b != null && b.door != null) b.door.SetLocked(locked);
             // nobody lives in the boarded-up houses: no smoke out of their chimneys
             if (locked)
@@ -524,7 +533,7 @@ namespace BrumaPx.World
         float R(System.Random rng) { return (float)rng.NextDouble(); }
 
         /// <summary>A building made in Blender (Assets/Resources/Buildings/&lt;id&gt;, built by BuildingImporter).</summary>
-        GameObject SpawnBuilding(string id, Vector3 pos, float yaw, Transform parent)
+        public GameObject SpawnBuilding(string id, Vector3 pos, float yaw, Transform parent)
         {
             var prefab = Resources.Load<GameObject>("Buildings/" + id);
             if (prefab == null) return null;
@@ -1377,6 +1386,13 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
         /// </summary>
         public GameObject SpawnPickup(Transform parent, Vector3 at, ItemDef item, string title)
         {
+            return SpawnPickup(parent, at, item, title, "llave");
+        }
+
+        /// <summary>One item lying on the ground, drawn by style: "llave", "raiz" (a tangle of black roots) or "musgo"
+        /// (a low mound). The doctor's ingredients use the last two (claude/capitulo-1-logica.md).</summary>
+        public GameObject SpawnPickup(Transform parent, Vector3 at, ItemDef item, string title, string style)
+        {
             if (item == null) return null;
             var go = new GameObject("Loot " + title);
             go.transform.SetParent(parent != null ? parent : transform, true);
@@ -1389,11 +1405,27 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             loot.items = new[] { item };
             loot.counts = new[] { 1 };
             loot.radius = 1.2f;
-            // an iron key on the boards (shank, bow and bit; drawn big enough to read at diorama scale) and the
-            // floating mark every loot has
-            Box(vis, new Vector3(0f, 0.02f, 0f), new Vector3(0.34f, 0.04f, 0.06f), stone);
-            Box(vis, new Vector3(-0.2f, 0.02f, 0f), new Vector3(0.12f, 0.04f, 0.14f), stone);
-            Box(vis, new Vector3(0.15f, 0.02f, 0.06f), new Vector3(0.05f, 0.04f, 0.08f), stone);
+            switch (style)
+            {
+                case "raiz":
+                    // black roots pulled out of the peat, in a tangle
+                    Box(vis, new Vector3(0f, 0.04f, 0f), new Vector3(0.5f, 0.06f, 0.06f), woodDark);
+                    Box(vis, new Vector3(0.05f, 0.05f, 0.08f), new Vector3(0.06f, 0.06f, 0.42f), woodDark);
+                    Box(vis, new Vector3(-0.12f, 0.06f, -0.06f), new Vector3(0.3f, 0.05f, 0.05f), woodDark);
+                    break;
+                case "musgo":
+                    // a low mound of moss over a stone
+                    Box(vis, new Vector3(0f, 0.06f, 0f), new Vector3(0.5f, 0.12f, 0.4f), stone);
+                    Box(vis, new Vector3(0.04f, 0.13f, 0.02f), new Vector3(0.36f, 0.05f, 0.3f), woodDark);
+                    break;
+                default:
+                    // an iron key on the boards (shank, bow and bit; drawn big enough to read at diorama scale)
+                    Box(vis, new Vector3(0f, 0.02f, 0f), new Vector3(0.34f, 0.04f, 0.06f), stone);
+                    Box(vis, new Vector3(-0.2f, 0.02f, 0f), new Vector3(0.12f, 0.04f, 0.14f), stone);
+                    Box(vis, new Vector3(0.15f, 0.02f, 0.06f), new Vector3(0.05f, 0.04f, 0.08f), stone);
+                    break;
+            }
+            // and the floating mark every loot has
             Box(vis, new Vector3(0f, 0.8f, 0f), new Vector3(0.1f, 0.1f, 0.1f), glow);
             return go;
         }
@@ -1626,7 +1658,9 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             else if (l.Contains("campamento"))
             {
                 // the plague doctor's camp on the bank of the Rio Ceniza: the marker stands at the water's edge
-                if (SpawnBuilding("CampamentoMedico", p, 0f, parent) == null) Spawn("StoneA", p, 0f, 1f, parent);
+                // (turned over once he fled, at the second jump: Jump2Scenery)
+                if (SpawnBuilding(Jump2Scenery.CampBuilding, p, 0f, parent) == null && SpawnBuilding("CampamentoMedico", p, 0f, parent) == null)
+                    Spawn("StoneA", p, 0f, 1f, parent);
             }
             else if (l.Contains("colgados"))
             {

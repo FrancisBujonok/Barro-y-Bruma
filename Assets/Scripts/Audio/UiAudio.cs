@@ -185,7 +185,7 @@ namespace BrumaPx.Audio
             string s = item.ToLowerInvariant();
             if (s.Contains("venda")) return "ui_uso_venda";
             if (s.Contains("ungu")) return "ui_uso_unguento";
-            if (s.Contains("tonic") || s.Contains("tintura") || s.Contains("brebaje") || s.Contains("elixir")) return "ui_uso_beber";
+            if (s.Contains("tonic") || s.Contains("tintura") || s.Contains("brebaje") || s.Contains("elixir") || s.Contains("curamedico")) return "ui_uso_beber";
             if (s.Contains("hierba")) return "ui_uso_hierba";
             return "ui_confirmar";
         }

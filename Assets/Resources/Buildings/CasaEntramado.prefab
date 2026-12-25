@@ -121,7 +121,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 717312091099045415}
-  m_Mesh: {fileID: -3945333115234096038, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: -7461257400319355863, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &5138645858355140516
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -259,7 +259,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 961118945107557794}
-  m_Mesh: {fileID: 2548830514467012406, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: 8598026453334329305, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &8641395575224564235
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -349,7 +349,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1209392524648985016}
-  m_Mesh: {fileID: 5516298681753993817, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: -7036534716589160989, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &5034378486904311274
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -440,7 +440,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1628441131776172109}
-  m_Mesh: {fileID: 2973339914907217540, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: -7049270864849778669, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &4598012968609980281
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -817,8 +817,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.Searchable
   displayName: Estante
   what: el estante
+  verb: Revisar
   table: estante
   radius: 1.4699999
+  keyOverride: 
 --- !u!1 &2706603619175272286
 GameObject:
   m_ObjectHideFlags: 0
@@ -859,7 +861,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2706603619175272286}
-  m_Mesh: {fileID: -4044059999927756124, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: 1113760369865034433, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &7457708749715846023
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -950,7 +952,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2731048196171545041}
-  m_Mesh: {fileID: -1223004042722433522, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: -2451220386478703084, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &4890893891023332300
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1188,8 +1190,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.Searchable
   displayName: Cajones
   what: los cajones
+  verb: Revisar
   table: cajon
   radius: 1.4699999
+  keyOverride: 
 --- !u!1 &4144482257003218848
 GameObject:
   m_ObjectHideFlags: 0
@@ -1230,7 +1234,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4144482257003218848}
-  m_Mesh: {fileID: -484425343327773864, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: -7942291025001678827, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &4373995171498332625
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1327,8 +1331,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.Searchable
   displayName: Alacena
   what: la alacena
+  verb: Revisar
   table: estante
   radius: 1.4699999
+  keyOverride: 
 --- !u!1 &4402619891937658184
 GameObject:
   m_ObjectHideFlags: 0
@@ -1375,8 +1381,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.Searchable
   displayName: "Arc\xF3n"
   what: "el arc\xF3n"
+  verb: Revisar
   table: cofre
   radius: 1.4699999
+  keyOverride: 
 --- !u!1 &4433003664523659357
 GameObject:
   m_ObjectHideFlags: 0
@@ -1467,7 +1475,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4465839805452176676}
-  m_Mesh: {fileID: -6509427160558588810, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: 1410696118287964001, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &7540061527901866690
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1752,8 +1760,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.Searchable
   displayName: Armario
   what: el armario
+  verb: Revisar
   table: armario
   radius: 1.4699999
+  keyOverride: 
 --- !u!1 &5822777835523131644
 GameObject:
   m_ObjectHideFlags: 0
@@ -1983,7 +1993,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6952458678061371196}
-  m_Mesh: {fileID: -6883650626129799613, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: 8181384707766398875, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &2498920077683339555
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2121,7 +2131,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7103834150135865119}
-  m_Mesh: {fileID: -3674520586897181365, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: 2629191964755744488, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &7074611940564211905
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2212,7 +2222,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7380658850643985667}
-  m_Mesh: {fileID: -2018801892276211887, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: -6480232193798966359, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &7482046119200592478
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2355,8 +2365,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.Searchable
   displayName: Barriles
   what: los barriles
+  verb: Revisar
   table: barril
   radius: 1.4699999
+  keyOverride: 
 --- !u!1 &8186895521779876309
 GameObject:
   m_ObjectHideFlags: 0
@@ -2397,7 +2409,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8186895521779876309}
-  m_Mesh: {fileID: 6602440804399577646, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: 8214118027748674429, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &3634526096084107407
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2488,7 +2500,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8454602019150178957}
-  m_Mesh: {fileID: 1098040057451234305, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: -9084963098703513836, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &8110196717492721424
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2793,7 +2805,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8835437647204563584}
-  m_Mesh: {fileID: 2351085538915996291, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: -6391633616415815010, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &6316394644920166460
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2932,7 +2944,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9143781028814457768}
-  m_Mesh: {fileID: 1325600396267371413, guid: 1590644069518544f9191e12cf62c602, type: 2}
+  m_Mesh: {fileID: 3176074783348406003, guid: 1590644069518544f9191e12cf62c602, type: 2}
 --- !u!23 &7112578492159595649
 MeshRenderer:
   m_ObjectHideFlags: 0

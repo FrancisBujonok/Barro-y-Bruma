@@ -203,8 +203,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.Searchable
   displayName: Barril
   what: el barril
+  verb: Revisar
   table: barril
   radius: 1.3125
+  keyOverride: 
 --- !u!1 &1922980370375929871
 GameObject:
   m_ObjectHideFlags: 0
@@ -339,7 +341,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4255983632644061413}
-  m_Mesh: {fileID: -2021685125740617457, guid: 92599ccd1898b6948bbaf0ac24c39aec, type: 2}
+  m_Mesh: {fileID: -8146212757338021600, guid: 92599ccd1898b6948bbaf0ac24c39aec, type: 2}
 --- !u!23 &1220900185166708874
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -430,7 +432,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4591116672021958692}
-  m_Mesh: {fileID: -3160900515676486727, guid: 92599ccd1898b6948bbaf0ac24c39aec, type: 2}
+  m_Mesh: {fileID: 5611409345505159674, guid: 92599ccd1898b6948bbaf0ac24c39aec, type: 2}
 --- !u!23 &2685995350565548575
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -569,7 +571,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5000925464848843727}
-  m_Mesh: {fileID: 8822809142549394220, guid: 92599ccd1898b6948bbaf0ac24c39aec, type: 2}
+  m_Mesh: {fileID: -7240022704510156890, guid: 92599ccd1898b6948bbaf0ac24c39aec, type: 2}
 --- !u!23 &3192662094514718432
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -757,7 +759,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5690501241277422036}
-  m_Mesh: {fileID: 4654868079724804613, guid: 92599ccd1898b6948bbaf0ac24c39aec, type: 2}
+  m_Mesh: {fileID: -2833130553206926795, guid: 92599ccd1898b6948bbaf0ac24c39aec, type: 2}
 --- !u!23 &194200408981053583
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -992,8 +994,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.World.Searchable
   displayName: Cajones
   what: los cajones de los bandidos
+  verb: Revisar
   table: cajon
   radius: 1.3125
+  keyOverride: 
 --- !u!1 &6799043015751076740
 GameObject:
   m_ObjectHideFlags: 0

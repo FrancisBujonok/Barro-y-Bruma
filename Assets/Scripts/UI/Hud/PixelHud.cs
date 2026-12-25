@@ -568,6 +568,7 @@ namespace BrumaPx.UI.Hud
                 case "arma_ligera": return "espada";
                 case "arma_pesada": return "hacha";
                 case "llave_grilletes": return "llave";
+                case "cura_medico_fuerte": return "cura_medico";
                 default: return id;
             }
         }
