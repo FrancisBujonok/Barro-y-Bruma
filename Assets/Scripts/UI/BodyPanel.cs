@@ -143,7 +143,7 @@ namespace BrumaPx.UI
             }
             if (kind == 0) body.Bandage(_selected);
             else if (kind == 1) body.Salve(_selected, body.SalveRelief);
-            else body.Cure(_selected, used.Amount);
+            else body.Cure(_selected, used.Amount * HeroOrigin.RemedyPower(used));
             Flash(body.Zone(_selected).displayName + ": hecho");
         }
 

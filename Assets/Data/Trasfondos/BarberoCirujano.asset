@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cb5206cfc85b6d40b614ee0a486c7e5, type: 3}
+  m_Name: BarberoCirujano
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.BackgroundDef
+  _id: barbero
+  _displayName: Barbero cirujano
+  _order: 4
+  _arrival: "Aprendiste con un m\xE9dico de la peste, hasta que viste c\xF3mo trabajaba.
+    En Cenizal no te conoce nadie."
+  _fuerza: 3
+  _vigor: 2
+  _agilidad: 3
+  _percepcion: 3
+  _saber: 5
+  _labia: 2
+  _skill: 4
+  _skillName: Pulso firme
+  _skillText: "Vendas heridas sin lavarlas antes, y tus vendas curan m\xE1s."
+  _weapon: {fileID: 11400000, guid: a7040878d9d769d498e922d523ea172a, type: 2}
+  _shield: {fileID: 0}
+  _clothes: []
+  _items:
+  - item: {fileID: 11400000, guid: ffe93002c92b3db4aae0ef238c3a6cb3, type: 2}
+    count: 5
+  - item: {fileID: 11400000, guid: e519c4ee40131fe4295e9a3c72254227, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 3f1a18a7d716b894cac0320daff04625, type: 2}
+    count: 1
+  _coins: 0
+  _bagCapacity: 12
+  _brumaZone: 
+  _brumaLevel: 0

@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using BrumaPx.Audio;
 using BrumaPx.Combat;
+using BrumaPx.Data;
 using BrumaPx.Player;
 using BrumaPx.World;
 using UnityEngine;
@@ -9,7 +11,8 @@ namespace BrumaPx.UI.Hud
     /// <summary>
     /// The price list of a merchant, as a page torn from a notebook (Francis, 2026-12-24). It opens from the
     /// conversation ("Ver lo que vende"), stops time like the notebook, and closes with Esc. Arrows pick a line;
-    /// E (or Enter) pays in coins or, on the doctor's last line, sells him a dried herb; Z barters with herbs
+    /// E (or Enter) pays in coins or, on the last line, sells (a dried herb to the doctor; the pedlar, anything the
+    /// two of them would buy, picked with left and right); Z barters with herbs
     /// (only the healer takes them). The mouse works too: over a line selects it, a click on the coin price pays
     /// with coins, a click on the herb price barters. PixelHud draws it; this class keeps the state and the sounds.
     /// </summary>
@@ -40,9 +43,27 @@ namespace BrumaPx.UI.Hud
         public float TickAge { get { return Time.unscaledTime - _tickAt; } }
         public Inventory Bag { get { return _inv; } }
 
-        /// <summary>Lines on the page: the offers, plus "sell a herb" for whoever buys them.</summary>
-        public int Rows { get { return _m == null ? 0 : _m.offers.Length + (_m.buysHerb > 0 ? 1 : 0); } }
-        public bool IsSellRow(int row) { return _m != null && _m.buysHerb > 0 && row == _m.offers.Length; }
+        /// <summary>Lines on the page: the offers, plus the one to sell on, for whoever buys from him.</summary>
+        public int Rows { get { return _m == null ? 0 : _m.offers.Length + (HasSellRow ? 1 : 0); } }
+        public bool HasSellRow { get { return Merchants.Buys(_m); } }
+        public bool IsSellRow(int row) { return HasSellRow && row == _m.offers.Length; }
+
+        readonly List<ItemDef> _sell = new List<ItemDef>();
+        ItemDef _sellPick;
+
+        /// <summary>What the sell line offers now (the pedlar leafs through his bag), and how many kinds there are.</summary>
+        public ItemDef SellItem
+        {
+            get
+            {
+                Merchants.Sellable(_m, _inv, _sell);
+                if (_sell.Count == 0) return null;
+                if (_sellPick == null || !_sell.Contains(_sellPick)) _sellPick = _sell[0];
+                return _sellPick;
+            }
+        }
+        public int SellKinds { get { return _sell.Count; } }
+        public int SellCount { get { return _inv != null && _sellPick != null ? _inv.CountWhere(i => i == _sellPick) : 0; } }
 
         /// <summary>Opens the page of a merchant on the next frame (called from a dialogue answer).</summary>
         public static void Request(string merchantId)
@@ -87,8 +108,9 @@ namespace BrumaPx.UI.Hud
             Time.timeScale = 0f;
             if (Time.frameCount <= _openFrame + 1) return;          // the key that opened it does not also buy
             if (DioramaInput.CancelPressed() || (_health != null && _health.IsDead)) { Close(); return; }
-            int dy = DioramaInput.MenuStep().y;
-            if (dy != 0) Move(-dy);
+            Vector2Int step = DioramaInput.MenuStep();
+            if (step.y != 0) Move(-step.y);
+            else if (step.x != 0 && IsSellRow(_cursor)) Leaf(step.x);
             if (DioramaInput.ConfirmPressed()) Act(_cursor, false);
             else if (DioramaInput.LightPressed()) Act(_cursor, true);
         }
@@ -101,6 +123,7 @@ namespace BrumaPx.UI.Hud
             _openedAt = Time.unscaledTime;
             _flash = string.Empty;
             _tickRow = -1;
+            _sellPick = null;
             Inventory.MenuOpen = true;
             if (_combat != null) _combat.InputLocked = true;
             Time.timeScale = 0f;
@@ -125,6 +148,15 @@ namespace BrumaPx.UI.Hud
             Sound("ui_cursor", 0.4f);
         }
 
+        // the next kind of thing to sell
+        void Leaf(int by)
+        {
+            var now = SellItem;
+            if (now == null || _sell.Count < 2) return;
+            _sellPick = _sell[(_sell.IndexOf(now) + by + _sell.Count) % _sell.Count];
+            Sound("ui_cursor", 0.45f);
+        }
+
         void Move(int by)
         {
             if (Rows == 0) return;
@@ -132,7 +164,7 @@ namespace BrumaPx.UI.Hud
             Sound("ui_cursor", 0.45f);
         }
 
-        /// <summary>Pays for the line (coins, or herbs when barter), or sells a herb on the sell line.</summary>
+        /// <summary>Pays for the line (coins, or herbs when barter), or sells one on the sell line.</summary>
         public void Act(int row, bool barter)
         {
             if (!IsOpen || row < 0 || row >= Rows) return;
@@ -140,8 +172,10 @@ namespace BrumaPx.UI.Hud
             Merchants.Result r;
             if (IsSellRow(row))
             {
-                r = Merchants.SellHerb(_m, _inv);
-                if (r == Merchants.Result.Ok) Done(row, "Le vendiste una hierba seca por " + _m.buysHerb + " monedas.", "ui_monedas");
+                var selling = SellItem;
+                int got = Merchants.SellPrice(_m, selling);
+                r = Merchants.Sell(_m, _inv, selling);
+                if (r == Merchants.Result.Ok) Done(row, "Vendiste: " + selling.DisplayName + ", por " + got + (got == 1 ? " moneda." : " monedas."), "ui_monedas");
                 else Refuse(r);
                 return;
             }
@@ -151,7 +185,7 @@ namespace BrumaPx.UI.Hud
             if (r != Merchants.Result.Ok) { Refuse(r); return; }
             var item = Merchants.Item(o.item);
             string name = item != null ? item.DisplayName : o.item;
-            Done(row, barter ? name + " al morral, por " + o.herbs + (o.herbs == 1 ? " hierba." : " hierbas.") : name + " al morral, por " + o.coins + " monedas.",
+            Done(row, barter ? name + " al morral, por " + o.herbs + (o.herbs == 1 ? " hierba." : " hierbas.") : name + " al morral, por " + Merchants.Price(o) + " monedas.",
                  barter ? "ui_trueque" : "ui_monedas");
         }
 

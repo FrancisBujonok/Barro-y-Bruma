@@ -35,6 +35,10 @@ namespace BrumaPx.Save
         public string[] worn = new string[0];
         public string weapon = string.Empty;
         public string shield = string.Empty;
+        // every weapon and shield he owns (empty in games saved before 2026-12-25: only what he holds)
+        public string[] arsenal = new string[0];
+        // who he was before the coach (HeroOrigin); "" = no background
+        public string background = string.Empty;
 
         // the body against the Bruma
         public float resistance = -1f;
@@ -52,6 +56,7 @@ namespace BrumaPx.Save
         public string[] killed = new string[0];
         public string[] lootTaken = new string[0];
         public string[] doorsBroken = new string[0];
+        public string[] doorsUnlocked = new string[0];
         public string[] wardrobesOpened = new string[0];
         public string[] emptied = new string[0];
         public Leftover[] leftovers = new Leftover[0];

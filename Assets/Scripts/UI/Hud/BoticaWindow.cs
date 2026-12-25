@@ -1,5 +1,7 @@
 using BrumaPx.Combat;
+using BrumaPx.Data;
 using BrumaPx.Player;
+using BrumaPx.World;
 using UnityEngine;
 
 namespace BrumaPx.UI.Hud
@@ -9,6 +11,7 @@ namespace BrumaPx.UI.Hud
     /// Tab opens and closes it. Time slows to a crawl but does not stop, it makes a little noise, and a blow
     /// closes it at once. Arrows pick a space, Z uses the item, A S D F put it in a belt pocket (on an empty space
     /// they take that pocket back into the bag). PixelHud draws it; this class only keeps the state.
+    /// The herbalist (BackgroundSkill.ManoVerde) uses dried herbs at a refuge to make a salve out of three.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BoticaWindow : MonoBehaviour
@@ -85,7 +88,8 @@ namespace BrumaPx.UI.Hud
             if (DioramaInput.LightPressed() && _cursor < inventory.Bag.Count)
             {
                 var stack = inventory.Bag[_cursor];
-                if (!inventory.UseBag(_cursor)) Say(stack.item != null && stack.item.IsUsable ? "Ahora no hace falta" : "No se usa así");
+                if (MakesSalve(stack.item)) MakeSalve();
+                else if (!inventory.UseBag(_cursor)) Say(stack.item != null && stack.item.IsUsable ? "Ahora no hace falta" : "No se usa así");
             }
 
             _noiseTimer -= Time.unscaledDeltaTime;
@@ -94,6 +98,32 @@ namespace BrumaPx.UI.Hud
                 _noiseTimer = noiseEvery;
                 NoiseBus.Emit(transform.position, noiseRadius);
             }
+        }
+
+        const int HerbsPerSalve = 3;
+
+        /// <summary>In this hero's hands the item is the makings of a salve (the herbs, for the herbalist).</summary>
+        public static bool MakesSalve(ItemDef item)
+        {
+            return item != null && item.Id == Merchants.HerbId && HeroOrigin.Has(BackgroundSkill.ManoVerde);
+        }
+
+        void MakeSalve()
+        {
+            var salve = Merchants.Item("unguento");
+            if (salve == null) return;
+            if (Refuge.At(transform.position) == null) { Say("Hace falta la calma de un refugio"); return; }
+            if (Merchants.Herbs(inventory) < HerbsPerSalve) { Say("Hacen falta " + HerbsPerSalve + " hierbas"); return; }
+            // the herbs may leave the space the salve needs, so they are taken first
+            ItemDef herb = null;
+            for (int i = 0; i < HerbsPerSalve; i++) inventory.TakeOne(x => x != null && x.Id == Merchants.HerbId, out herb);
+            if (inventory.Add(salve, 1) > 0)
+            {
+                inventory.Add(herb, HerbsPerSalve);
+                Say("No te cabe el ungüento");
+                return;
+            }
+            Say("Mueles tres hierbas: un ungüento");
         }
 
         bool CanOpen()

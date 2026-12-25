@@ -328,6 +328,7 @@ namespace BrumaPx.UI.Hud
                 DrawNotes();
                 if (LootWindow.PixelVisible) DrawLoot();
                 else DrawPrompt();
+                DrawHerbMarks();
                 DrawTalkBubble();
                 DrawHint(t);
             }
@@ -577,6 +578,13 @@ namespace BrumaPx.UI.Hud
             return _icons.TryGetValue(IconName(id) + "_" + size, out s) ? s : null;
         }
 
+        /// <summary>Icon of a weapon or shield: its own, or the one of the weapon it borrows its look from.</summary>
+        string WeaponIcon(WeaponDef w)
+        {
+            if (w == null) return null;
+            return Icon(w.Id, 16) != null ? w.Id : w.Look;
+        }
+
         static string Initial(string name) { return string.IsNullOrEmpty(name) ? "" : name.Substring(0, 1).ToUpperInvariant(); }
 
         void DrawBelt()
@@ -727,7 +735,7 @@ namespace BrumaPx.UI.Hud
             var inv = tw.Bag;
             int rise = Mathf.Clamp(8 - Mathf.RoundToInt(tw.OpenAge / 0.14f * 8f), 0, 8);
             // as tall as its lines: heading, the goods (and "Compra:"), four lines about the chosen one, the footer
-            int listH = tw.Rows * TrRowH + (m.buysHerb > 0 ? 16 : 0);
+            int listH = tw.Rows * TrRowH + (tw.HasSellRow ? 16 : 0);
             int h = TrRowsY + listH + 8 + TrInfoLines * 11 + 30;
             int x = TrX, y = (HudCanvas.H - h) / 2 - 6 + rise, w = TrW;
             Color32 paper = HudCanvas.p1, rule = HudCanvas.p0, ink = HudCanvas.k1, ink2 = HudCanvas.k2, faded = HudCanvas.k4;
@@ -829,14 +837,23 @@ namespace BrumaPx.UI.Hud
 
                 if (sell)
                 {
-                    var herb = Merchants.Item(Merchants.HerbId);
-                    _c.Blit(Icon(Merchants.HerbId, 16), x + 22, ry - 1);
-                    int nw = Text(herb != null ? herb.DisplayName : "Hierba seca", x + 41, ry + 2, herbs > 0 ? ink : faded, HudCanvas.None);
-                    _c.Tiny("x" + herbs, x + 44 + nw, ry + 5, faded, HudCanvas.None);
-                    string pay = m.buysHerb.ToString();
+                    // a dried herb for the doctor; the pedlar leafs through what he carries (left and right)
+                    var selling = tw.SellItem;
+                    int have = tw.SellCount;
+                    var icon = selling != null ? Icon(selling.Id, 16) : null;
+                    if (icon != null) _c.Blit(icon, x + 22, ry - 1);
+                    int nw = Text(selling != null ? _f.Fit(selling.DisplayName, 90) : "Nada", x + 41, ry + 2, have > 0 ? ink : faded, HudCanvas.None);
+                    _c.Tiny("x" + have, x + 44 + nw, ry + 5, faded, HudCanvas.None);
+                    if (tw.SellKinds > 1)
+                    {
+                        int ax = x + 58 + nw, ay = ry + 5;
+                        _c.Put(ax, ay + 1, ink2); _c.VL(ax + 1, ay, 3, ink2);
+                        _c.VL(ax + 6, ay, 3, ink2); _c.Put(ax + 7, ay + 1, ink2);
+                    }
+                    string pay = Merchants.SellPrice(m, selling).ToString();
                     int pw = _f.Measure(pay);
-                    Text(pay, xr2 - 8 - pw, ry + 2, herbs > 0 ? ink : faded, HudCanvas.None);
-                    InkCoin(xr2 - 5, ry + 4, herbs <= 0);
+                    Text(pay, xr2 - 8 - pw, ry + 2, have > 0 ? ink : faded, HudCanvas.None);
+                    InkCoin(xr2 - 5, ry + 4, have <= 0);
                     int lw = _f.Measure("te paga");
                     Text("te paga", xr2 - 12 - pw - lw, ry + 2, faded, HudCanvas.None);
                     _trCoin.Add(new RectInt(xr2 - 14 - pw - lw, ry - 2, pw + lw + 16, TrRowH));
@@ -863,8 +880,9 @@ namespace BrumaPx.UI.Hud
                     _c.Tiny("0", sx, ry + 4, HudCanvas.r1, HudCanvas.None);
                 }
                 // coin price
-                bool canCoin = !out0 && coins >= o.coins;
-                string cp = o.coins.ToString();
+                int price = Merchants.Price(o);
+                bool canCoin = !out0 && coins >= price;
+                string cp = price.ToString();
                 int cw = _f.Measure(cp);
                 Text(cp, xr1 - 8 - cw, ry + 2, canCoin ? ink : faded, HudCanvas.None);
                 InkCoin(xr1 - 5, ry + 4, !canCoin);
@@ -892,7 +910,7 @@ namespace BrumaPx.UI.Hud
             int cur = tw.Cursor;
             if (tw.IsSellRow(cur))
             {
-                Text(_f.Fit(flash.Length > 0 ? flash : "Las compra para sus brebajes. Paga poco.", w - 34), tx, dy, flash.Length > 0 ? HudCanvas.r1 : ink2, HudCanvas.None);
+                Text(_f.Fit(flash.Length > 0 ? flash : tw.SellKinds > 1 ? "Izquierda y derecha: qué le ofreces." : "Las compra para sus brebajes. Paga poco.", w - 34), tx, dy, flash.Length > 0 ? HudCanvas.r1 : ink2, HudCanvas.None);
             }
             else if (cur >= 0 && cur < m.offers.Length)
             {
@@ -901,7 +919,7 @@ namespace BrumaPx.UI.Hud
                 if (flash.Length > 0) { Text(_f.Fit(flash, w - 34), tx, dy, HudCanvas.r1, HudCanvas.None); line = 1; }
                 else if (item != null)
                 {
-                    var eff = _f.Wrap(item.EffectLine, w - 34, 2);
+                    var eff = _f.Wrap(item.EffectText(HeroOrigin.RemedyPower(item)), w - 34, 2);
                     for (int i = 0; i < eff.Count; i++) Text(eff[i], tx, dy + i * 11, ink2, HudCanvas.None);
                     line = eff.Count;
                 }
@@ -926,7 +944,7 @@ namespace BrumaPx.UI.Hud
             string back = InputBindings.BackLabel, accept = InputBindings.AcceptLabel, herbKey = InputBindings.Label(GameAction.Light);
             kx -= KeyW(back);
             Keybox(back, kx, fy - 1);
-            if (barterCol)
+            if (barterCol && !tw.IsSellRow(tw.Cursor))
             {
                 kx -= _f.Measure("hierbas") + KeyW(herbKey) + 10;
                 Keybox(herbKey, kx, fy - 1);
@@ -1105,7 +1123,7 @@ namespace BrumaPx.UI.Hud
             int cols = BoticaWindow.Columns, rows = _botica.Rows, cap = _inv.BagCapacity;
             int gw = cols * 24 - 2, gh = rows * 24 - 2;
             int w = 8 + gw + 12 + 70 + 8, dy = 18 + Mathf.Max(gh, 46) + 6, h = dy + 11 * 3 + 16;
-            int x = 8, y = 68;
+            int x = 8, y = rows > 3 ? 46 : 68;          // the pedlar's bag has one more row: it opens higher up
             // the lid stands open above the box, hinged with iron; it lifts over the first moments
             int lift = Mathf.Clamp(Mathf.RoundToInt(_botica.OpenAge / 0.12f * 10f), 2, 10);
             for (int k = 0; k < lift; k++)
@@ -1149,8 +1167,8 @@ namespace BrumaPx.UI.Hud
             {
                 string id = null, nameForInitial = null;
                 if (i < 4 && _equip != null) { var a = _equip.Worn((ArmorSlot)i); if (a != null) { id = a.Id; nameForInitial = a.DisplayName; } }
-                if (i == 4 && _arms != null && _arms.Weapon != null) { id = _arms.Weapon.Id; nameForInitial = _arms.Weapon.DisplayName; }
-                if (i == 5 && _arms != null && _arms.Shield != null) { id = _arms.Shield.Id; nameForInitial = _arms.Shield.DisplayName; }
+                if (i == 4 && _arms != null && _arms.Weapon != null) { id = WeaponIcon(_arms.Weapon); nameForInitial = _arms.Weapon.DisplayName; }
+                if (i == 5 && _arms != null && _arms.Shield != null) { id = WeaponIcon(_arms.Shield); nameForInitial = _arms.Shield.DisplayName; }
                 int sx = ex + (i % 3) * 24, sy = y + 18 + (i / 3) * 24;
                 Slot(sx, sy, 22, id, 1, Cell, HudCanvas.k0, false, id != null ? Initial(nameForInitial) : null);
                 if (id == null) _c.Tiny(letters[i], sx + 9, sy + 8, HudCanvas.k3, HudCanvas.None);
@@ -1163,7 +1181,8 @@ namespace BrumaPx.UI.Hud
             {
                 int nw = Text(_f.Fit(sel.item.DisplayName, tw - 20), x + 8, ty, HudCanvas.bo, HudCanvas.None);
                 if (sel.count > 1) _c.Tiny("x" + sel.count, x + 12 + nw, ty + 1, HudCanvas.k5, HudCanvas.None);
-                Text(_f.Fit(sel.item.EffectLine, tw), x + 8, ty + 11, HudCanvas.k5, HudCanvas.None);
+                string does = BoticaWindow.MakesSalve(sel.item) ? "En un refugio, tres hacen un ungüento" : sel.item.EffectText(HeroOrigin.RemedyPower(sel.item));
+                Text(_f.Fit(does, tw), x + 8, ty + 11, HudCanvas.k5, HudCanvas.None);
                 Text(_f.Fit(sel.item.Description, tw), x + 8, ty + 22, HudCanvas.k5, HudCanvas.None);
             }
             else
@@ -1272,7 +1291,7 @@ namespace BrumaPx.UI.Hud
                 }
                 else
                 {
-                    int now = Mathf.RoundToInt(fx[e].atFull * 100f * HeroBody.Strength(fx[e], level));
+                    int now = Mathf.RoundToInt(100f * HeroBody.EffectNow(fx[e], level));
                     Text(_f.Fit(label, 150), cx, ry, HudCanvas.k5, HudCanvas.None);
                     TextR(Signed(now), xr, ry, HudCanvas.p1, HudCanvas.None);
                 }
@@ -1303,7 +1322,7 @@ namespace BrumaPx.UI.Hud
             int lines = 0, hidden = 0;
             for (int s = 0; s < BodyStatInfo.Count; s++)
             {
-                int pct = Mathf.RoundToInt((_body.Mult((BodyStat)s) - 1f) * 100f);
+                int pct = Mathf.RoundToInt((_body.WornMult((BodyStat)s) - 1f) * 100f);
                 if (pct == 0) continue;
                 if (lines >= 4) { hidden++; continue; }
                 Text(BodyStatInfo.Label((BodyStat)s), cx, ty + 12 + lines * 11, HudCanvas.k5, HudCanvas.None);
@@ -1413,6 +1432,43 @@ namespace BrumaPx.UI.Hud
             for (int i = 0; i < 3; i++) _c.Rect(x + kw + 4 + i * 3, y + 9, 2, 2, HudCanvas.g9);
         }
 
+        // the herbalist's eye (BackgroundSkill.ManoVerde): a leather tag over the herbs around him, further than he can
+        // see through the fog; past the edge of the picture it waits there, with an arrowhead pointing their way
+        const float HerbEyeNear = 3f, HerbEyeFar = 34f;
+        List<Vector3> _herbSpots;
+
+        void DrawHerbMarks()
+        {
+            if (!HeroOrigin.Has(BackgroundSkill.ManoVerde) || Underground.Current != null || !MapGrid.Loaded) return;
+            var cam = _combat.hero != null ? _combat.hero.sceneCamera : null;
+            if (cam == null) return;
+            if (_herbSpots == null)
+            {
+                _herbSpots = new List<Vector3>();
+                foreach (var m in MapGrid.File.markers) if (m != null && m.type == "hierbas") _herbSpots.Add(new Vector3(m.x, 0f, m.z));
+            }
+            Vector3 hp = _combat.transform.position;
+            foreach (var at in _herbSpots)
+            {
+                Vector3 d = at - hp;
+                d.y = 0f;
+                if (d.magnitude < HerbEyeNear || d.magnitude > HerbEyeFar) continue;
+                if (BrumaPx.Save.WorldState.LootTaken.Contains(BrumaPx.Save.WorldState.PlaceKey("suelo", at))) continue;
+                Vector3 vp = cam.WorldToViewportPoint(at + Vector3.up * 0.9f);
+                int wx = Mathf.RoundToInt(vp.x * HudCanvas.W), wy = Mathf.RoundToInt((1f - vp.y) * HudCanvas.H);
+                // clear of the bars (top left), the clock (top right) and the belt
+                int x = Mathf.Clamp(wx, 18, HudCanvas.W - 19), y = Mathf.Clamp(wy, 76, HudCanvas.H - 60);
+                Slot(x - 10, y - 10, 20, Merchants.HerbId, 0, Leather, HudCanvas.k2, false, null);
+                for (int k = 0; k < 4; k++)       // the arrowhead, four pixels deep
+                {
+                    if (wx < x) _c.VL(x - 12 - k, y - 3 + k, 7 - 2 * k, HudCanvas.k0);
+                    else if (wx > x) _c.VL(x + 11 + k, y - 3 + k, 7 - 2 * k, HudCanvas.k0);
+                    if (wy < y) _c.HL(x - 3 + k, y - 12 - k, 7 - 2 * k, HudCanvas.k0);
+                    else if (wy > y) _c.HL(x - 3 + k, y + 11 + k, 7 - 2 * k, HudCanvas.k0);
+                }
+            }
+        }
+
         // first-time key hints (FirstSteps): a leather tag at the top, under the clock row
         void DrawHint(float t)
         {
@@ -1428,7 +1484,7 @@ namespace BrumaPx.UI.Hud
         void DrawDebugLine()
         {
             if (!_showDebug) return;
-            string s = MapWorld.DebugLine + (_clock != null ? "   " + _clock.DebugText : string.Empty) +
+            string s = MapWorld.DebugLine + "   " + HeroOrigin.DebugText + (_clock != null ? "   " + _clock.DebugText : string.Empty) +
                        "   " + Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.smoothDeltaTime)) + " fps";
             _c.Rect(0, 258, Mathf.Min(HudCanvas.W, _f.Measure(s) + 6), 12, HudCanvas.k0);
             Text(_f.Fit(s, HudCanvas.W - 6), 3, 259, HudCanvas.g9, HudCanvas.None);

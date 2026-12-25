@@ -25,7 +25,7 @@ namespace BrumaPx.World
         void Update()
         {
             var hero = DioramaHeroCache.Hero;
-            if (hero == null || _refuge == null || TimeJump.Running) return;
+            if (hero == null || _refuge == null || TimeJump.Running || HeroTask.Busy) return;
             if (Refuge.At(hero.position) != _refuge) return;
             // furniture to search right next to the hero (inside the healer's hut) comes first
             if (Searchable.HasTarget) return;

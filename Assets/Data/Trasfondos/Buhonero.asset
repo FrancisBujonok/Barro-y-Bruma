@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cb5206cfc85b6d40b614ee0a486c7e5, type: 3}
+  m_Name: Buhonero
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.BackgroundDef
+  _id: buhonero
+  _displayName: Buhonero
+  _order: 7
+  _arrival: "El carruaje era tu negocio. Lo que se salv\xF3 entra en un morral."
+  _fuerza: 2
+  _vigor: 3
+  _agilidad: 2
+  _percepcion: 4
+  _saber: 2
+  _labia: 5
+  _skill: 7
+  _skillName: Ojo de feria
+  _skillText: "Mejores precios, y cualquier comerciante te compra remedios. Tu morral
+    es m\xE1s grande."
+  _weapon: {fileID: 11400000, guid: 09a66be90cb90ab429e643b31a39b670, type: 2}
+  _shield: {fileID: 0}
+  _clothes: []
+  _items:
+  - item: {fileID: 11400000, guid: 3f1a18a7d716b894cac0320daff04625, type: 2}
+    count: 2
+  _coins: 40
+  _bagCapacity: 16
+  _brumaZone: 
+  _brumaLevel: 0

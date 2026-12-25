@@ -149,7 +149,7 @@ namespace BrumaPx.Combat
             float dist = to.magnitude;
             float light = _heroVis != null ? _heroVis.Level : 1f;
             float range = profile.SightRange * Mathf.Lerp(profile.MinLightFactor, 1f, light);
-            if (aware) range *= 1.25f;
+            range *= aware ? 1.25f : HeroOrigin.NoticeRange;      // the hunter is noticed from closer
             if (dist > range) return false;
             if (aware || dist < 1.4f) return true;
             return Vector3.Angle(transform.forward, to) <= profile.FieldOfView * 0.5f;

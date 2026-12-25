@@ -12,8 +12,8 @@ namespace BrumaPx.UI.Hud
     /// claude/hud-mockups.md "Pendiente"):
     /// - the notebook (N): an open book in a leather cover, bookmarks for its pages (the skill branches, the diary,
     ///   the boy's map), paper with grain and ink, like the trade page;
-    /// - the clothing window (P): leather and iron, the four slots with the icon of what is worn and, on the right,
-    ///   the piece being looked at;
+    /// - the clothing window (P): leather and iron, the weapon, the shield and the four slots with the icon of what is
+    ///   worn and, on the right, the piece being looked at;
     /// - the pause menu (Esc): the game dimmed and a leather panel with the entries.
     /// NotebookView, EquipPanel and PauseMenu keep the state and the keys; this only draws (and the mouse of the
     /// pause menu).
@@ -321,89 +321,146 @@ namespace BrumaPx.UI.Hud
 
         // ------------------------------------------------------------------------------------------ clothing
 
+        const int EqRowH = 24;
+
+        // a number of a weapon against the plain one: "Daño 75 %", green when it is for the better
+        int WeaponLine(string label, float value, bool lowIsGood, int x, int xr, int y)
+        {
+            int pct = Mathf.RoundToInt(value * 100f);
+            Text(label, x, y, HudCanvas.g8, HudCanvas.None);
+            TextR(pct + "%", xr, y, pct == 100 ? HudCanvas.bo : (pct < 100) == lowIsGood ? HudCanvas.m1 : HudCanvas.alr, HudCanvas.None);
+            return y + 11;
+        }
+
         void DrawEquipWindow(float t)
         {
             var ep = _equipPanel;
             var eq = ep.Equip;
             if (eq == null) return;
+            var arms = eq.Arms;
             int x = 40, y = 24, w = 400, h = 222;
             _c.Dith(0, 0, HudCanvas.W, HudCanvas.H, HudCanvas.k0, 9);
             _c.Panel(x, y, w, h, HudCanvas.k2, Leather);
             IronCorners(x, y, w, h, 6);
             for (int i = x + 4; i < x + w - 4; i += 3) { _c.Put(i, y + 3, HudCanvas.k4); _c.Put(i, y + h - 4, HudCanvas.k4); }
-            Text("Prendas", x + 10, y + 7, HudCanvas.bo, HudCanvas.None);
+            Text("Prendas y armas", x + 10, y + 7, HudCanvas.bo, HudCanvas.None);
             TextR("El mundo no se detiene", x + w - 10, y + 7, HudCanvas.k5, HudCanvas.None);
 
-            // the four slots: what is worn, with its icon
-            int rowY = y + 24;
-            for (int i = 0; i < ArmorSlotInfo.Count; i++)
+            // the rows: weapon, shield and the four slots of clothes, with the icon of what he has on
+            int rowY = y + 22;
+            WeaponDef weapon = arms != null ? arms.Weapon : null, shield = arms != null ? arms.OwnedShield : null;
+            bool shieldIdle = shield != null && arms.Shield == null;      // a two-handed weapon leaves it on his back
+            for (int i = 0; i < EquipPanel.Rows; i++)
             {
-                var slot = (ArmorSlot)i;
-                var worn = eq.Worn(slot);
-                bool sel = i == ep.Slot;
-                int ry = rowY + i * 34;
-                _c.Panel(x + 8, ry, 168, 30, sel ? HudCanvas.k3 : HudCanvas.k1, sel ? new[] { HudCanvas.k0, HudCanvas.p0, HudCanvas.k2 } : Cell);
-                Slot(x + 11, ry + 3, 24, worn != null ? worn.Id : null, 0, Iron, HudCanvas.k1, false, worn != null ? Initial(worn.DisplayName) : null);
-                Text(ArmorSlotInfo.Label(slot), x + 40, ry + 3, sel ? HudCanvas.p1 : HudCanvas.k5, HudCanvas.None);
-                if (worn != null)
+                bool sel = i == ep.Row;
+                int ry = rowY + i * EqRowH;
+                string id = null, name = null, label, nums = null;
+                if (i == EquipPanel.WeaponRow || i == EquipPanel.ShieldRow)
                 {
-                    Text(_f.Fit(worn.DisplayName, 132), x + 40, ry + 15, HudCanvas.bo, HudCanvas.None);
-                    string nums = "B-" + Mathf.RoundToInt(worn.BrumaCover * 100f) + "% G-" + Mathf.RoundToInt(worn.BlowReduction * 100f) + "%";
-                    _c.Tiny(nums, x + 172 - HudCanvas.TinyW(nums), ry + 4, HudCanvas.g8, HudCanvas.k0);
+                    WeaponDef held = i == EquipPanel.WeaponRow ? weapon : shield;
+                    label = i == EquipPanel.WeaponRow ? "Arma" : "Escudo";
+                    if (held != null) { id = WeaponIcon(held); name = held.DisplayName; }
+                    if (i == EquipPanel.ShieldRow && shieldIdle) nums = "A LA ESPALDA";
                 }
-                else Text("Nada", x + 40, ry + 15, HudCanvas.g7, HudCanvas.None);
-                if (sel) { _c.Put(x + 4, ry + 14, HudCanvas.bo); _c.HL(x + 3, ry + 15, 3, HudCanvas.bo); _c.Put(x + 4, ry + 16, HudCanvas.bo); }
+                else
+                {
+                    var slot = (ArmorSlot)(i - EquipPanel.FirstArmorRow);
+                    var worn = eq.Worn(slot);
+                    label = ArmorSlotInfo.Label(slot);
+                    if (worn != null)
+                    {
+                        id = worn.Id;
+                        name = worn.DisplayName;
+                        nums = "B-" + Mathf.RoundToInt(worn.BrumaCover * 100f) + "% G-" + Mathf.RoundToInt(worn.BlowReduction * 100f) + "%";
+                    }
+                }
+                _c.Panel(x + 8, ry, 168, EqRowH - 1, sel ? HudCanvas.k3 : HudCanvas.k1, sel ? new[] { HudCanvas.k0, HudCanvas.p0, HudCanvas.k2 } : Cell);
+                Slot(x + 10, ry + 2, 19, id, 0, Iron, HudCanvas.k1, false, name != null ? Initial(name) : null);
+                Text(label, x + 34, ry + 2, sel ? HudCanvas.p1 : HudCanvas.k5, HudCanvas.None);
+                Text(name != null ? _f.Fit(name, 138) : "Nada", x + 34, ry + 12, name != null ? HudCanvas.bo : HudCanvas.g7, HudCanvas.None);
+                if (nums != null) _c.Tiny(nums, x + 172 - HudCanvas.TinyW(nums), ry + 4, HudCanvas.g8, HudCanvas.k0);
+                if (sel) { _c.Put(x + 4, ry + 10, HudCanvas.bo); _c.HL(x + 3, ry + 11, 3, HudCanvas.bo); _c.Put(x + 4, ry + 12, HudCanvas.bo); }
             }
 
-            // the piece being looked at for the chosen slot
-            int px = x + 186, pw = w - 196, py = y + 24;
-            _c.Panel(px, py, pw, 136, HudCanvas.k1, Cell);
-            var opts = ep.Options;
-            int oi = Mathf.Clamp(ep.Option, 0, Mathf.Max(0, opts.Count - 1));
-            ArmorDef pick = opts.Count > 0 ? opts[oi] : null;
-            ArmorDef current = eq.Worn((ArmorSlot)ep.Slot);
-            Slot(px + 6, py + 6, 24, pick != null ? pick.Id : null, 0, Leather, HudCanvas.k2, false, pick != null ? Initial(pick.DisplayName) : "-");
-            Text(_f.Fit(pick == null ? "Sin prenda" : pick.DisplayName, pw - 70), px + 36, py + 7, HudCanvas.bo, HudCanvas.None);
-            string count = (oi + 1) + "/" + opts.Count;
+            // the piece being looked at for the chosen row
+            int px = x + 186, pw = w - 196, py = y + 22;
+            _c.Panel(px, py, pw, 138, HudCanvas.k1, Cell);
+            bool onWeapons = ep.OnWeapons;
+            ArmorDef pick = ep.PickedArmor, current = onWeapons ? null : eq.Worn(ep.Slot);
+            WeaponDef pickW = ep.PickedWeapon, currentW = ep.Row == EquipPanel.WeaponRow ? weapon : shield;
+            bool nothing = onWeapons ? pickW == null : pick == null;
+            bool isOn = !nothing && (onWeapons ? pickW == currentW : pick == current);
+            string pickName = nothing ? (onWeapons ? "Sin escudo" : "Sin prenda") : onWeapons ? pickW.DisplayName : pick.DisplayName;
+            Slot(px + 6, py + 6, 24, nothing ? null : onWeapons ? WeaponIcon(pickW) : pick.Id, 0, Leather, HudCanvas.k2, false, nothing ? "-" : Initial(pickName));
+            Text(_f.Fit(pickName, pw - 70), px + 36, py + 7, HudCanvas.bo, HudCanvas.None);
+            string count = (ep.Option + 1) + "/" + ep.OptionCount;
             _c.Tiny(count, px + pw - 8 - HudCanvas.TinyW(count), py + 9, HudCanvas.g8, HudCanvas.k0);
-            if (opts.Count > 1)
+            string onText = isOn ? (onWeapons ? (ep.Row == EquipPanel.ShieldRow && shieldIdle ? "A la espalda" : "En la mano") : "Puesta") : string.Empty;
+            int onX = px + 36;
+            if (ep.OptionCount > 1)
             {
-                // left and right arrows: there are more pieces for this slot
+                // left and right arrows: there are more pieces for this row
                 int ay = py + 21;
                 _c.Put(px + 37, ay + 1, HudCanvas.p0); _c.VL(px + 38, ay, 3, HudCanvas.p0);
                 _c.Put(px + 46, ay + 1, HudCanvas.p0); _c.VL(px + 45, ay, 3, HudCanvas.p0);
-                Text(pick == current ? "Puesta" : "", px + 52, py + 18, HudCanvas.m1, HudCanvas.None);
+                onX = px + 52;
             }
-            else if (pick != null && pick == current) Text("Puesta", px + 36, py + 18, HudCanvas.m1, HudCanvas.None);
-            int ly = py + 34;
-            if (pick == null)
+            if (onText.Length > 0) Text(onText, onX, py + 18, HudCanvas.m1, HudCanvas.None);
+            int ly = py + 34, xr = px + pw - 8;
+            if (onWeapons && nothing)
+                Para("Solo el arma. La guardia deja pasar más daño.", px + 6, ly, pw - 12, 3, HudCanvas.p1);
+            else if (onWeapons)
             {
-                ly = Para("Dejar " + ArmorSlotInfo.CoverText((ArmorSlot)ep.Slot) + " al descubierto.", px + 6, ly, pw - 12, 2, HudCanvas.p1);
+                if (!string.IsNullOrEmpty(pickW.Description)) ly = Para(pickW.Description, px + 6, ly, pw - 12, 4, HudCanvas.g9) + 3;
+                if (pickW.Class == WeaponClass.Escudo)
+                {
+                    ly = WeaponLine("Daño que pasa la guardia", pickW.GuardLeak, true, px + 6, xr, ly);
+                    ly = WeaponLine("Aguante al parar", pickW.StaminaCost, true, px + 6, xr, ly);
+                    if (weapon != null && weapon.TwoHanded) Para("No se usa con un arma a dos manos.", px + 6, ly + 3, pw - 12, 2, HudCanvas.amb);
+                }
+                else
+                {
+                    Text(pickW.TwoHanded ? "A dos manos" : "A una mano", px + 6, ly, HudCanvas.p1, HudCanvas.None); ly += 11;
+                    ly = WeaponLine("Daño", pickW.Damage, false, px + 6, xr, ly);
+                    ly = WeaponLine("Aguante por golpe", pickW.StaminaCost, true, px + 6, xr, ly);
+                    ly = WeaponLine("Tiempo del golpe", pickW.SwingTime, true, px + 6, xr, ly);
+                    ly = WeaponLine("Alcance", pickW.Range, false, px + 6, xr, ly);
+                    if (Mathf.Abs(pickW.GuardLeak - 1f) > 0.001f && ly < py + 128) WeaponLine("Daño que pasa la guardia", pickW.GuardLeak, true, px + 6, xr, ly);
+                }
+            }
+            else if (nothing)
+            {
+                ly = Para("Dejar " + ArmorSlotInfo.CoverText(ep.Slot) + " al descubierto.", px + 6, ly, pw - 12, 2, HudCanvas.p1);
                 Para("Sin cobertura contra la Bruma ni contra los golpes.", px + 6, ly, pw - 12, 2, HudCanvas.g8);
             }
             else
             {
                 if (!string.IsNullOrEmpty(pick.Description)) ly = Para(pick.Description, px + 6, ly, pw - 12, 3, HudCanvas.g9) + 3;
                 ly = Para("Cubre " + ArmorSlotInfo.CoverText(pick.Slot), px + 6, ly, pw - 12, 2, HudCanvas.p1);
-                Text("Detiene la Bruma", px + 6, ly, HudCanvas.g8, HudCanvas.None); TextR(Mathf.RoundToInt(pick.BrumaCover * 100f) + "%", px + pw - 8, ly, HudCanvas.bo, HudCanvas.None); ly += 11;
-                Text("Absorbe golpes", px + 6, ly, HudCanvas.g8, HudCanvas.None); TextR(Mathf.RoundToInt(pick.BlowReduction * 100f) + "%", px + pw - 8, ly, HudCanvas.bo, HudCanvas.None); ly += 11;
+                Text("Detiene la Bruma", px + 6, ly, HudCanvas.g8, HudCanvas.None); TextR(Mathf.RoundToInt(pick.BrumaCover * 100f) + "%", xr, ly, HudCanvas.bo, HudCanvas.None); ly += 11;
+                Text("Absorbe golpes", px + 6, ly, HudCanvas.g8, HudCanvas.None); TextR(Mathf.RoundToInt(pick.BlowReduction * 100f) + "%", xr, ly, HudCanvas.bo, HudCanvas.None); ly += 11;
                 var mods = pick.Mods;
                 for (int m = 0; mods != null && m < mods.Length && ly < py + 128; m++)
                 {
                     if (mods[m] == null || Mathf.Abs(mods[m].change) < 0.0001f) continue;
                     int pct = Mathf.RoundToInt(mods[m].change * 100f);
                     Text(BodyStatInfo.Label(mods[m].stat), px + 6, ly, HudCanvas.g8, HudCanvas.None);
-                    TextR((pct > 0 ? "+" : "") + pct + "%", px + pw - 8, ly, pct < 0 ? HudCanvas.alr : HudCanvas.m1, HudCanvas.None);
+                    TextR((pct > 0 ? "+" : "") + pct + "%", xr, ly, pct < 0 ? HudCanvas.alr : HudCanvas.m1, HudCanvas.None);
                     ly += 11;
                 }
             }
 
             // what Enter does, and the dressing bar
-            int ay2 = py + 142;
-            string action;
-            string ak = InputBindings.AcceptLabel;
-            if (pick == null) action = current != null ? ak + ": quitarse " + current.DisplayName + " (" + current.UnequipSeconds.ToString("0.#") + " s)" : "Ranura vacía";
-            else if (pick == current) action = ak + ": quitarse (" + pick.UnequipSeconds.ToString("0.#") + " s)";
+            int ay2 = py + 144;
+            string action, ak = InputBindings.AcceptLabel, holdS = " (" + Equipment.HoldSeconds.ToString("0.#") + " s)";
+            if (onWeapons)
+            {
+                if (nothing) action = currentW != null ? ak + ": guardar " + currentW.DisplayName + holdS : "No llevas escudo";
+                else if (!isOn) action = ak + ": empuñar" + holdS;
+                else action = ep.Row == EquipPanel.ShieldRow ? ak + ": guardar" + holdS : "Es el arma que usas";
+            }
+            else if (nothing) action = current != null ? ak + ": quitarse " + current.DisplayName + " (" + current.UnequipSeconds.ToString("0.#") + " s)" : "Ranura vacía";
+            else if (isOn) action = ak + ": quitarse (" + pick.UnequipSeconds.ToString("0.#") + " s)";
             else action = ak + ": ponerse (" + (pick.EquipSeconds + (current != null ? current.UnequipSeconds : 0f)).ToString("0.#") + " s)";
             Text(_f.Fit(action, pw), px, ay2, HudCanvas.p1, HudCanvas.None);
             _c.Panel(px, ay2 + 13, pw, 9, HudCanvas.k0, Iron);
@@ -412,10 +469,10 @@ namespace BrumaPx.UI.Hud
             string under = eq.Busy ? eq.BusyText : ep.FlashText;
             if (!string.IsNullOrEmpty(under)) Text(_f.Fit(under, pw), px, ay2 + 25, eq.Busy ? HudCanvas.bo : HudCanvas.amb, HudCanvas.None);
 
-            // totals of what is worn, under the slots
-            int ty = rowY + 4 * 34 + 2;
+            // totals of the clothes, under the rows
+            int ty = rowY + EquipPanel.Rows * EqRowH + 4;
             Text("Conjunto puesto", x + 10, ty, HudCanvas.p1, HudCanvas.None);
-            ty += 12;
+            ty += 11;
             Text("Absorbe golpes", x + 10, ty, HudCanvas.g8, HudCanvas.None); TextR(Mathf.RoundToInt(eq.BlowReduction * 100f) + "%", x + 174, ty, HudCanvas.bo, HudCanvas.None);
             int lines = 0;
             for (int s = 0; s < BodyStatInfo.Count && lines < 2; s++)
@@ -427,7 +484,7 @@ namespace BrumaPx.UI.Hud
                 TextR((pct > 0 ? "+" : "") + pct + "%", x + 174, ty, pct < 0 ? HudCanvas.alr : HudCanvas.m1, HudCanvas.None);
                 lines++;
             }
-            Footer("Arriba y abajo: ranura   Izq y der: prenda   " + InputBindings.AcceptLabel + ": ponerse o quitarse   " + CloseKeys(GameAction.Equip), null);
+            Footer("Arriba y abajo: ranura   Izq y der: elegir   " + InputBindings.AcceptLabel + ": ponerse o quitarse   " + CloseKeys(GameAction.Equip), null);
         }
 
         // ------------------------------------------------------------------------------------------ pause

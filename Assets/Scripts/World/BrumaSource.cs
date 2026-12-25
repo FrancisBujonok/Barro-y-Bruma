@@ -8,7 +8,7 @@ namespace BrumaPx.World
     /// <summary>
     /// A thing in the world that spreads the Bruma by contact, not by air. Two kinds:
     /// Water: standing in it doses some zones every second (a tainted pool soaks the knees and calves).
-    /// Corpse: pressing E searches it once; that dirties the hands, and may give an item.
+    /// Corpse: pressing E searches it once; that dirties the hands (not the gravedigger's), and may give an item.
     /// The zones are named by id from the body profile.
     /// </summary>
     public sealed class BrumaSource : MonoBehaviour
@@ -78,11 +78,13 @@ namespace BrumaPx.World
             }
             else if (!_searched)
             {
-                if (!_near) body.Say("E: registrar el cuerpo (te ensucias las manos)");
+                if (!_near) body.Say(CleanHands ? "E: registrar el cuerpo" : "E: registrar el cuerpo (te ensucias las manos)");
                 if (!Inventory.MenuOpen && DioramaInput.InteractPressed()) TrySearch();
             }
             _near = true;
         }
+
+        static bool CleanHands { get { return HeroOrigin.Has(BackgroundSkill.OficioDeMuertos); } }
 
         /// <summary>Searches the body (corpse only, once, and only when the hero is next to it).</summary>
         public bool TrySearch()
@@ -90,9 +92,12 @@ namespace BrumaPx.World
             HeroBody body = HeroBody.Instance;
             if (kind != Kind.Corpse || _searched || body == null || !IsInside(body.transform.position)) return false;
             _searched = true;
-            ResolveZones(body);
-            body.Absorb(resistCost);
-            for (int i = 0; i < _zones.Length; i++) body.Dose(_zones[i], dose);
+            if (!CleanHands)
+            {
+                ResolveZones(body);
+                body.Absorb(resistCost);
+                for (int i = 0; i < _zones.Length; i++) body.Dose(_zones[i], dose);
+            }
 
             string found = string.Empty;
             if (loot != null)

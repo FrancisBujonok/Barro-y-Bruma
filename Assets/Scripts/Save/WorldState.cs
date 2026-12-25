@@ -5,7 +5,7 @@ namespace BrumaPx.Save
 {
     /// <summary>
     /// What has changed in the world since the game started: who is dead, what was picked up from the ground,
-    /// which doors were broken and which hidden wardrobes were pushed aside. The map builds its chunks the first
+    /// which doors were broken (or unlocked with a picklock) and which hidden wardrobes were pushed aside. The map builds its chunks the first
     /// time the hero gets near, so each of those things asks here when it is created. A saved game fills it back.
     /// </summary>
     public static class WorldState
@@ -14,6 +14,7 @@ namespace BrumaPx.Save
         public static readonly HashSet<string> Killed = new HashSet<string>();
         public static readonly HashSet<string> LootTaken = new HashSet<string>();
         public static readonly HashSet<string> DoorsBroken = new HashSet<string>();
+        public static readonly HashSet<string> DoorsUnlocked = new HashSet<string>();
         public static readonly HashSet<string> WardrobesOpened = new HashSet<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -24,6 +25,7 @@ namespace BrumaPx.Save
             Killed.Clear();
             LootTaken.Clear();
             DoorsBroken.Clear();
+            DoorsUnlocked.Clear();
             WardrobesOpened.Clear();
         }
 

@@ -56,20 +56,21 @@ namespace BrumaPx.Data
         /// <summary>First letter, used as the provisional icon on the belt.</summary>
         public string Glyph { get { return string.IsNullOrEmpty(_displayName) ? "?" : _displayName.Substring(0, 1).ToUpperInvariant(); } }
 
-        /// <summary>One line for the bag label, e.g. "Cura 25 de vida".</summary>
-        public string EffectLine
+        /// <summary>
+        /// One line for the bag label, e.g. "Cura 25 de vida". power: how much a remedy does in the hero's hands
+        /// (HeroOrigin.RemedyPower; 1 = the numbers of the file).
+        /// </summary>
+        public string EffectText(float power)
         {
-            get
+            int amount = Mathf.RoundToInt(_amount * power);
+            switch (_effect)
             {
-                switch (_effect)
-                {
-                    case ItemEffect.Heal: return "Cura " + Mathf.RoundToInt(_amount) + " de vida" + (_closesWound ? " y cierra una herida" : string.Empty);
-                    case ItemEffect.RestoreStamina: return "Devuelve " + Mathf.RoundToInt(_amount) + " de aguante";
-                    case ItemEffect.PalliateBruma: return "Frena la Bruma " + Mathf.RoundToInt(_duration) + " s y da " + Mathf.RoundToInt(_amount) + " de resistencia" + (_disinfects ? "; limpia heridas" : string.Empty);
-                    case ItemEffect.CureZone: return "Baja " + Mathf.RoundToInt(_amount) + " de Bruma en una zona";
-                    case ItemEffect.CureBody: return "Baja " + Mathf.RoundToInt(_amount) + " de Bruma en todo el cuerpo";
-                    default: return "Sin uso directo";
-                }
+                case ItemEffect.Heal: return "Cura " + amount + " de vida" + (_closesWound ? " y cierra una herida" : string.Empty);
+                case ItemEffect.RestoreStamina: return "Devuelve " + amount + " de aguante";
+                case ItemEffect.PalliateBruma: return "Frena la Bruma " + Mathf.RoundToInt(_duration * power) + " s y da " + amount + " de resistencia" + (_disinfects ? "; limpia heridas" : string.Empty);
+                case ItemEffect.CureZone: return "Baja " + amount + " de Bruma en una zona";
+                case ItemEffect.CureBody: return "Baja " + amount + " de Bruma en todo el cuerpo";
+                default: return "Sin uso directo";
             }
         }
     }

@@ -146,7 +146,7 @@ namespace BrumaPx.Player
 
             _targetYaw = Mathf.Round(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg / 45f) * 45f;
             _moving = true;
-            NoiseBus.Emit(transform.position, _running ? runNoise : walkNoise);
+            NoiseBus.Emit(transform.position, (_running ? runNoise : walkNoise) * HeroOrigin.StepNoise);
         }
 
         // The legs lose speed as the Bruma takes them (running also loses what walking loses).

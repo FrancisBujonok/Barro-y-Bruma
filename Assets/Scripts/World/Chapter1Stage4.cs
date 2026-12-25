@@ -354,6 +354,7 @@ namespace BrumaPx.World
             Vector3 d = _medicoCamp.transform.position - s.transform.position;
             d.y = 0f;
             if (d.magnitude > 7f) return null;
+            if (HeroOrigin.Has(BrumaPx.Data.BackgroundSkill.Ganzua)) return null;             // the thief's hands are quicker than his eyes
             var h = DioramaHeroCache.Hero;
             var vis = h != null ? h.GetComponent<HeroVisibility>() : null;
             if (vis != null && vis.State == VisibilityState.Hidden) return null;              // in the dark he does not see
@@ -440,6 +441,8 @@ namespace BrumaPx.World
                 n.Choice("Darle tintura amarga", LenadorTintura, Dose);
             if (HasItem(NpcFate.KeyItem))
                 n.Choice("Abrir los grilletes con la llave", LenadorLibreNode, Free);
+            else if (HeroOrigin.Has(BrumaPx.Data.BackgroundSkill.Ganzua))
+                n.Choice("Abrir los grilletes con las ganzúas", LenadorLibreNode, () => Loose("Con las ganzúas le abrí"));
         }
 
         static void Dose()
@@ -474,11 +477,17 @@ namespace BrumaPx.World
             var inv = Bag();
             BrumaPx.Data.ItemDef used;
             if (inv == null || !inv.TakeOne(i => i != null && i.Id == NpcFate.KeyItem, out used)) return;
+            Loose("Le abrí");
+        }
+
+        // the shackles are off, with the key or with the thief's picklocks (how: how the note starts)
+        static void Loose(string how)
+        {
             ChapterState.Set(LenadorLibre);
             Journal.Write("lenador_libre", "Libre",
                 Has(LenadorCurado)
-                    ? "Le abrí los grilletes al leñador. Con la tintura en la sangre, la Bruma ya no le sube. Se fue a buscar al que viene de noche."
-                    : "Le abrí los grilletes al leñador. Se fue tambaleando, con la Bruma todavía adentro. Dijo que iba a buscar al que viene de noche.");
+                    ? how + " los grilletes al leñador. Con la tintura en la sangre, la Bruma ya no le sube. Se fue a buscar al que viene de noche."
+                    : how + " los grilletes al leñador. Se fue tambaleando, con la Bruma todavía adentro. Dijo que iba a buscar al que viene de noche.");
         }
 
         static DialogueNode LenadorLibreNode()

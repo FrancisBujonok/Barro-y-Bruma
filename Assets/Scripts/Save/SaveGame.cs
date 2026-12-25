@@ -68,6 +68,7 @@ namespace BrumaPx.Save
             Journal.Clear();
             Purse.Clear();
             Merchants.Clear();
+            HeroOrigin.Clear();
         }
 
         // ------------------------------------------------------------------------------------------ write
@@ -173,6 +174,9 @@ namespace BrumaPx.Save
                 // the shield is kept even under a two-handed weapon: it comes back when a light one is taken
                 WeaponDef sh = arm.OwnedShield;
                 d.shield = sh != null ? sh.Id : string.Empty;
+                var owned = new List<string>();
+                foreach (WeaponDef w in arm.Owned) if (w != null) owned.Add(w.Id);
+                d.arsenal = owned.ToArray();
             }
 
             var body = hero.GetComponent<HeroBody>();
@@ -188,6 +192,7 @@ namespace BrumaPx.Save
             d.killed = ToArray(WorldState.Killed);
             d.lootTaken = ToArray(WorldState.LootTaken);
             d.doorsBroken = ToArray(WorldState.DoorsBroken);
+            d.doorsUnlocked = ToArray(WorldState.DoorsUnlocked);
             d.wardrobesOpened = ToArray(WorldState.WardrobesOpened);
             Searchable.WriteTo(d);
 
@@ -204,6 +209,7 @@ namespace BrumaPx.Save
             Journal.WriteTo(d);
             Purse.WriteTo(d);
             Merchants.WriteTo(d);
+            HeroOrigin.WriteTo(d);
             return d;
         }
 
@@ -249,6 +255,11 @@ namespace BrumaPx.Save
             {
                 // a new game (or Play straight from the chapter scene in the editor)
                 _carriedSeconds = 0f;
+                // his background is known before the first chunk is built (the gravedigger's graves), and what he
+                // brings replaces the test gear of the scene once the hero's own Start has run
+                if (!HeroOrigin.Begin()) yield break;
+                yield return null;
+                HeroOrigin.Dress(UnityEngine.Object.FindFirstObjectByType<DioramaHero>());
                 yield break;
             }
             PendingLoad = false;
@@ -261,6 +272,7 @@ namespace BrumaPx.Save
             Fill(WorldState.Killed, d.killed);
             Fill(WorldState.LootTaken, d.lootTaken);
             Fill(WorldState.DoorsBroken, d.doorsBroken);
+            Fill(WorldState.DoorsUnlocked, d.doorsUnlocked);
             Fill(WorldState.WardrobesOpened, d.wardrobesOpened);
             Searchable.ReadFrom(d);
             for (int i = 0; i < d.plagueIds.Length && i < d.plagueStates.Length; i++)
@@ -269,6 +281,7 @@ namespace BrumaPx.Save
             Journal.ReadFrom(d);
             Purse.ReadFrom(d);
             Merchants.ReadFrom(d);
+            HeroOrigin.ReadFrom(d);
 
             var hero = UnityEngine.Object.FindFirstObjectByType<DioramaHero>();
             if (hero == null) yield break;
@@ -324,6 +337,7 @@ namespace BrumaPx.Save
                     int n = i < d.bagCounts.Length ? d.bagCounts[i] : 0;
                     if (it != null && n > 0) bag.Add(new ItemStack { item = it, count = n });
                 }
+                inv.SetCapacity(HeroOrigin.BagCapacity);
                 inv.Restore(belt, bag);
             }
 
@@ -344,13 +358,17 @@ namespace BrumaPx.Save
             var arm = hero.GetComponent<Armament>();
             if (arm != null && cat != null)
             {
-                WeaponDef w = cat.Weapon(d.weapon);
-                if (w != null) arm.SetWeapon(w);
-                arm.SetShield(cat.Weapon(d.shield));
+                var owned = new List<WeaponDef>();
+                if (d.arsenal != null) foreach (string id in d.arsenal) owned.Add(cat.Weapon(id));
+                arm.Restore(owned, cat.Weapon(d.weapon), cat.Weapon(d.shield));
             }
 
             var body = hero.GetComponent<HeroBody>();
-            if (body != null) body.ReadFrom(d);
+            if (body != null)
+            {
+                body.ReadFrom(d);
+                body.SyncMaxHealth();
+            }
 
             var prog = hero.GetComponent<HeroProgress>();
             if (prog != null) prog.Restore(d.points, d.learned);

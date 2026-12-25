@@ -591,7 +591,7 @@ namespace BrumaPx.World
             if (!ChapterState.Has(FlagFrascoDado) && HasItem("frasco_medico"))
                 n.Choice("Darle el frasco del médico", LenadorBebe, LenadorFrasco);
             Stage4.LenadorChoices(n);
-            if (ask && !HasItem(NpcFate.KeyItem)) n.Choice("Voy a sacarte de aquí", () => new DialogueNode(
+            if (ask && !HasItem(NpcFate.KeyItem) && !HeroOrigin.Has(BackgroundSkill.Ganzua)) n.Choice("Voy a sacarte de aquí", () => new DialogueNode(
                 "[tenso] Los grilletes tienen candado. El que viene se lleva la llave.",
                 "[neutral] Si lo ves... no le digas que estuviste acá."));
             n.Choice("Ahora vuelvo", () => new DialogueNode("[tenso] No tardes."));

@@ -39,6 +39,7 @@ namespace BrumaPx.Player
         BrumaStage[] _stage;
         readonly List<int> _woundOrder = new List<int>();
         readonly float[] _mult = new float[BodyStatInfo.Count];
+        readonly float[] _worn = new float[BodyStatInfo.Count];      // the same without the background
 
         float _resistance, _sinceExposure, _palliateLeft, _baseMax, _refugeWoundTimer;
         bool _wasDead, _inAir;
@@ -93,6 +94,9 @@ namespace BrumaPx.Player
         /// <summary>Current multiplier of a stat (1 = unchanged). Never below 0.2 or above 3.</summary>
         public float Mult(BodyStat stat) { return _mult[(int)stat]; }
 
+        /// <summary>What the Bruma and the clothes do to a stat, without the background (the body window lists it).</summary>
+        public float WornMult(BodyStat stat) { return _worn[(int)stat]; }
+
         public int IndexOf(string id) { return profile != null ? profile.IndexOf(id) : -1; }
 
         bool Active { get { return _level != null && tuning != null && health != null && !health.IsDead; } }
@@ -103,12 +107,18 @@ namespace BrumaPx.Player
             return Mathf.Clamp01((level - e.startsAt) / Mathf.Max(1f, 100f - e.startsAt));
         }
 
+        /// <summary>What an effect takes right now, as a change of the stat (-0.1 = 10% less). The penitent feels half.</summary>
+        public static float EffectNow(ZoneEffect e, float level)
+        {
+            return e.atFull * Strength(e, level) * HeroOrigin.BrumaPenalty;
+        }
+
         // ------------------------------------------------------------------------------------------ lifecycle
 
         void Awake()
         {
             Instance = this;
-            for (int i = 0; i < _mult.Length; i++) _mult[i] = 1f;
+            for (int i = 0; i < _mult.Length; i++) _mult[i] = _worn[i] = 1f;
             if (profile != null)
             {
                 int n = profile.Zones.Length;
@@ -182,7 +192,7 @@ namespace BrumaPx.Player
         public void Absorb(float cost)
         {
             if (!Active || cost <= 0f) return;
-            _resistance = Mathf.Max(0f, _resistance - cost);
+            _resistance = Mathf.Max(0f, _resistance - cost * HeroOrigin.ExposureCost);
             _sinceExposure = 0f;
         }
 
@@ -343,14 +353,33 @@ namespace BrumaPx.Player
                 var fx = zones[z].effects;
                 for (int e = 0; e < fx.Length; e++)
                 {
-                    float s = Strength(fx[e], lv);
-                    if (s > 0f) _mult[(int)fx[e].stat] *= 1f + fx[e].atFull * s;
+                    float now = EffectNow(fx[e], lv);
+                    if (now != 0f) _mult[(int)fx[e].stat] *= 1f + now;
                 }
             }
             Equipment worn = Eq;
             if (worn != null)
                 for (int i = 0; i < _mult.Length; i++) _mult[i] *= worn.StatMult((BodyStat)i);
-            for (int i = 0; i < _mult.Length; i++) _mult[i] = Mathf.Clamp(_mult[i], 0.2f, 3f);
+            for (int i = 0; i < _mult.Length; i++)
+            {
+                _worn[i] = Mathf.Clamp(_mult[i], 0.2f, 3f);
+                _mult[i] = Mathf.Clamp(_mult[i] * HeroOrigin.BodyMult((BodyStat)i), 0.2f, 3f);
+            }
+        }
+
+        /// <summary>Puts the maximum health up to date at once (before filling it: a new game or a saved one).</summary>
+        public void SyncMaxHealth()
+        {
+            if (_level == null || health == null) return;
+            if (_baseMax <= 0f) _baseMax = health.max;
+            RecomputeMods();
+            ApplyHealthMax();
+        }
+
+        /// <summary>A zone that already has Bruma when the game starts (the penitent's arm). No message.</summary>
+        public void StartWithBruma(int zone, float level)
+        {
+            if (InRange(zone)) SetLevel(zone, level, false);
         }
 
         void ApplyHealthMax()

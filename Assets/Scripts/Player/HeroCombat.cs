@@ -594,7 +594,7 @@ namespace BrumaPx.Player
                     return;
                 }
 
-                _stamina -= damage * guardStaminaPerDamage * GuardStaminaMul;
+                _stamina -= damage * guardStaminaPerDamage * GuardStaminaMul * HeroOrigin.GuardCost;
                 _regenTimer = regenDelay;
                 if (_stamina <= 0f)
                 {

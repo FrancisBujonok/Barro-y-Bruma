@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cb5206cfc85b6d40b614ee0a486c7e5, type: 3}
+  m_Name: Penitente
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.BackgroundDef
+  _id: penitente
+  _displayName: Penitente
+  _order: 6
+  _arrival: "Vas hacia donde empez\xF3 la peste. Cenizal queda de camino."
+  _fuerza: 3
+  _vigor: 5
+  _agilidad: 2
+  _percepcion: 2
+  _saber: 2
+  _labia: 4
+  _skill: 6
+  _skillName: "Mortificaci\xF3n"
+  _skillText: Lo que la Bruma le quita a tu cuerpo es la mitad. Ya llevas algo de
+    ella en un brazo.
+  _weapon: {fileID: 11400000, guid: 4210fcdcf77c3a346ac3bc09cfc0b517, type: 2}
+  _shield: {fileID: 0}
+  _clothes: []
+  _items:
+  - item: {fileID: 11400000, guid: 253ac31b21b1a1e43bbf766fb149e4e8, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: ffe93002c92b3db4aae0ef238c3a6cb3, type: 2}
+    count: 1
+  _coins: 0
+  _bagCapacity: 12
+  _brumaZone: antebrazo.d
+  _brumaLevel: 20

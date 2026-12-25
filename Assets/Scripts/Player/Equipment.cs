@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BrumaPx.Characters;
 using BrumaPx.Combat;
 using BrumaPx.Data;
 using UnityEngine;
@@ -10,12 +11,15 @@ namespace BrumaPx.Player
     /// What the hero wears. The wardrobe holds every piece he owns (apart from the bag, on purpose) and each of the
     /// four slots can carry one piece. Putting one on or taking it off takes time, during which the hero is busy: a
     /// blow stops it. What is worn is read by HeroBody: cover against the Bruma, share of each blow absorbed, and
-    /// stat changes (the heavy pieces slow him down).
+    /// stat changes (the heavy pieces slow him down). Changing the weapon or the shield (Armament) goes through here
+    /// too, so it takes its moment and is stopped the same way.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class Equipment : MonoBehaviour
     {
         const float MaxBlowReduction = 0.75f;
+        /// <summary>Seconds to change the weapon or the shield.</summary>
+        public const float HoldSeconds = 1f;
 
         [Header("Links")]
         public Health health;
@@ -36,6 +40,16 @@ namespace BrumaPx.Player
         ArmorSlot _slot;
         float _total, _left, _lastHp;
 
+        Armament _arms;
+        bool _holding, _holdShield;
+        WeaponDef _hold;
+
+        /// <summary>The weapons he owns and holds (the sprite adds the component when the game starts).</summary>
+        public Armament Arms
+        {
+            get { if (_arms == null) _arms = GetComponent<Armament>(); return _arms; }
+        }
+
         public IReadOnlyList<ArmorDef> Wardrobe { get { return _wardrobe; } }
         public ArmorDef Worn(ArmorSlot slot) { return _worn[(int)slot]; }
         public bool Busy { get { return _busy; } }
@@ -46,6 +60,7 @@ namespace BrumaPx.Player
         {
             get
             {
+                if (_busy && _holding && _hold != null) return (_putOn ? "Empuñas: " : "Guardas: ") + _hold.DisplayName;
                 if (!_busy || _target == null) return string.Empty;
                 return (_putOn ? "Te pones: " : "Te quitas: ") + _target.DisplayName;
             }
@@ -85,7 +100,7 @@ namespace BrumaPx.Player
         /// <summary>Replaces the wardrobe and what is worn (a saved game). worn has one entry per slot.</summary>
         public void Restore(List<ArmorDef> wardrobe, ArmorDef[] worn)
         {
-            _busy = false;
+            _busy = _holding = false;
             _target = null;
             _wardrobe.Clear();
             if (wardrobe != null)
@@ -136,6 +151,23 @@ namespace BrumaPx.Player
             return true;
         }
 
+        /// <summary>Starts changing the weapon, or the shield (null puts the shield away). He never goes without a weapon.</summary>
+        public bool BeginHold(WeaponDef piece, bool shield)
+        {
+            if (_busy || Arms == null) return false;
+            WeaponDef now = shield ? Arms.OwnedShield : Arms.Weapon;
+            if (piece == now || (piece == null && !shield)) return false;
+            _busy = true;
+            _holding = true;
+            _holdShield = shield;
+            _putOn = piece != null;
+            _hold = piece != null ? piece : now;
+            _target = null;
+            _total = HoldSeconds;
+            Begin();
+            return true;
+        }
+
         void Begin()
         {
             _total = Mathf.Max(0.05f, _total);
@@ -147,7 +179,7 @@ namespace BrumaPx.Player
         public void Cancel(string reason)
         {
             if (!_busy) return;
-            _busy = false;
+            _busy = _holding = false;
             _target = null;
             if (!string.IsNullOrEmpty(reason) && body != null) body.Say(reason);
         }
@@ -179,6 +211,15 @@ namespace BrumaPx.Player
         void Finish()
         {
             _busy = false;
+            if (_holding)
+            {
+                _holding = false;
+                if (Arms == null || _hold == null) return;
+                if (_holdShield) Arms.SetShield(_putOn ? _hold : null);
+                else Arms.SetWeapon(_hold);
+                if (body != null) body.Say((_putOn ? "Empuñas: " : "Guardas: ") + _hold.DisplayName);
+                return;
+            }
             ArmorDef piece = _target;
             _target = null;
             if (piece == null) return;

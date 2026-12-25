@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cb5206cfc85b6d40b614ee0a486c7e5, type: 3}
+  m_Name: Sepulturero
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.BackgroundDef
+  _id: sepulturero
+  _displayName: Sepulturero
+  _order: 1
+  _arrival: En Cenizal no dan abasto. Mandaron a buscar a alguien con pala propia.
+  _fuerza: 5
+  _vigor: 4
+  _agilidad: 2
+  _percepcion: 3
+  _saber: 2
+  _labia: 2
+  _skill: 1
+  _skillName: Oficio de muertos
+  _skillText: Registrar cuerpos no te ensucia de Bruma. Puedes cavar algunas tumbas.
+  _weapon: {fileID: 11400000, guid: 868fd8d67ae07ce4cb4ff9ba6f83a2fb, type: 2}
+  _shield: {fileID: 0}
+  _clothes:
+  - {fileID: 11400000, guid: 3cdc6e47556074345a54b0745132fe08, type: 2}
+  _items:
+  - item: {fileID: 11400000, guid: ffe93002c92b3db4aae0ef238c3a6cb3, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: 3f1a18a7d716b894cac0320daff04625, type: 2}
+    count: 1
+  _coins: 0
+  _bagCapacity: 12
+  _brumaZone: 
+  _brumaLevel: 0

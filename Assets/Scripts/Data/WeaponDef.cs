@@ -10,8 +10,8 @@ namespace BrumaPx.Data
     /// the HeroCombatProfile (1 = unchanged), read by HeroCombat: damage, stamina cost, wind-up and recovery of a
     /// blow, reach, and for the guard the share of damage that gets through (weapon times shield) and, for a
     /// shield, the stamina a blocked blow costs.
-    /// The look comes from the character layer set: every layer whose id is this Id, or starts with this Id plus
-    /// "_", is drawn while the piece is held.
+    /// The look comes from the character layer set: every layer whose id is Look (its own Id unless it borrows
+    /// another weapon's), or starts with it plus "_", is drawn while the piece is held.
     /// </summary>
     [CreateAssetMenu(menuName = "Barro y Bruma/Arma", fileName = "NewWeapon")]
     public sealed class WeaponDef : ScriptableObject
@@ -21,6 +21,8 @@ namespace BrumaPx.Data
         [SerializeField] string _displayName = "Arma";
         [SerializeField, TextArea(2, 4)] string _description = string.Empty;
         [SerializeField] WeaponClass _class = WeaponClass.Ligera;
+        [Tooltip("While it has no layers and icon of its own: the id of the weapon it borrows them from. Empty: its own.")]
+        [SerializeField] string _look = string.Empty;
 
         [Header("Combat (multipliers over the HeroCombatProfile)")]
         [SerializeField, Min(0f)] float _damage = 1f;
@@ -35,6 +37,8 @@ namespace BrumaPx.Data
         public string DisplayName { get { return _displayName; } }
         public string Description { get { return _description; } }
         public WeaponClass Class { get { return _class; } }
+        /// <summary>Id of the layers (and, without an icon of its own, of the icon) it is drawn with.</summary>
+        public string Look { get { return string.IsNullOrEmpty(_look) ? Id : _look; } }
         public float Damage { get { return _damage; } }
         public float StaminaCost { get { return _staminaCost; } }
         public float SwingTime { get { return _swingTime; } }

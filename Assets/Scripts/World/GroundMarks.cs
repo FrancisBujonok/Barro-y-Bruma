@@ -15,6 +15,7 @@ namespace BrumaPx.World
     /// - a pool that spreads under the dead and lasts as long as the body (Corpse).
     /// Hounds (Sabueso) that are not chasing pick up a fresh trail of the hero and follow it print by print, so a
     /// muddy road is a risk and grass is a way to lose them. Crows come down to the bodies (CrowFlock).
+    /// - The hunter (BackgroundSkill.Rastro) also sees the prints of the enemies on any ground, and for longer.
     /// - Rain (claude/ambiente-vivo.md): once the puddles fill (DayNightWeather.Puddles) the prints hold water, the
     ///   fields and the village take prints too, and a foot that lands in a puddle throws a ring of splashes instead.
     /// </summary>
@@ -239,6 +240,7 @@ namespace BrumaPx.World
         void Walkers()
         {
             float now = Time.time;
+            bool hunter = BrumaPx.Player.HeroOrigin.Has(BrumaPx.Data.BackgroundSkill.Rastro);
             var hero = DioramaHeroCache.Hero;
             if (hero != null) Track(hero, false, 1f, true, now);
             for (int i = 0; i < EnemyBrain.All.Count; i++)
@@ -247,7 +249,7 @@ namespace BrumaPx.World
                 if (e == null || !e.isActiveAndEnabled || e.Current == EnemyBrain.State.Dead) continue;
                 string n = e.gameObject.name;
                 if (n.Contains("Sapo")) continue;
-                Track(e.transform, n.StartsWith("Sabueso"), n.StartsWith("Hinchado") ? 1.25f : 1f, false, now);
+                Track(e.transform, n.StartsWith("Sabueso"), n.StartsWith("Hinchado") ? 1.25f : 1f, false, now, hunter);
             }
             for (int i = 0; i < TalkableNpc.All.Count; i++)
                 if (TalkableNpc.All[i] != null) Track(TalkableNpc.All[i].transform, false, 1f, false, now);
@@ -260,7 +262,7 @@ namespace BrumaPx.World
             }
         }
 
-        void Track(Transform t, bool paw, float scale, bool hero, float now)
+        void Track(Transform t, bool paw, float scale, bool hero, float now, bool prey = false)
         {
             int id = t.GetInstanceID();
             Walker w;
@@ -290,13 +292,15 @@ namespace BrumaPx.World
                 Ripple(at, paw ? 0.75f * scale : scale);
                 return;
             }
-            if (!Muddy(cell)) return;
+            if (!Muddy(cell) && !prey) return;
             float yaw = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg + Random.Range(-6f, 6f) + (paw ? 0f : (w.left ? -5f : 5f));
             bool marsh = cell == 3;
             // marsh: dark holes with a wet slate rim (its own light tones are close to slate); road: dark mud
             Color core = marsh ? k0 : k1, edge = marsh ? s0 : k2;
-            if (paw) Add(Kind.Paw, at, yaw, 0.1f * scale, 0.1f * scale, marsh ? 24f : 18f, core, edge, 0f, -1f, default(Color), default(Color), 1f);
-            else Add(Kind.Boot, at, yaw, 0.1f * scale, 0.17f * scale, marsh ? 26f : 20f, core, edge, 0f, -1f, default(Color), default(Color), 1f);
+            float keep = prey ? 4f : 1f;           // a hunter reads a print long after the others stop seeing it
+            if (prey) { core = k0; edge = g8; }    // and it stands out for him on grass and dead leaves
+            if (paw) Add(Kind.Paw, at, yaw, 0.1f * scale, 0.1f * scale, (marsh ? 24f : 18f) * keep, core, edge, 0f, -1f, default(Color), default(Color), 1f);
+            else Add(Kind.Boot, at, yaw, 0.1f * scale, 0.17f * scale, (marsh ? 26f : 20f) * keep, core, edge, 0f, -1f, default(Color), default(Color), 1f);
             if (hero)
             {
                 _trail.Add(new TrailPoint { pos = at, time = now, seq = ++_trailSeq });

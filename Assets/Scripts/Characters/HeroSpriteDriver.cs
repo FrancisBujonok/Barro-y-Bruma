@@ -244,8 +244,8 @@ namespace BrumaPx.Characters
         void RebuildStacks()
         {
             _items.Clear();
-            if (_armament.Weapon != null) _items.Add(_armament.Weapon.Id);
-            if (_armament.Shield != null) _items.Add(_armament.Shield.Id);
+            if (_armament.Weapon != null) _items.Add(_armament.Weapon.Look);
+            if (_armament.Shield != null) _items.Add(_armament.Shield.Look);
             if (_equipment != null)
                 for (int s = 0; s < ArmorSlotInfo.Count; s++)
                 {

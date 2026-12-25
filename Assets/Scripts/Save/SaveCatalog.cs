@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BrumaPx.Save
 {
     /// <summary>
-    /// Every item, piece of clothing and weapon of the game, so a saved game can find them again by Id.
+    /// Every item, piece of clothing, weapon and background of the game, so a saved game can find them again by Id.
     /// Lives in Resources/Save/SaveCatalog. The editor fills it on its own every time Play starts
     /// (and from BrumaPx > Partida > Actualizar catálogo).
     /// </summary>
@@ -13,6 +13,7 @@ namespace BrumaPx.Save
         public ItemDef[] items = new ItemDef[0];
         public ArmorDef[] armors = new ArmorDef[0];
         public WeaponDef[] weapons = new WeaponDef[0];
+        public BackgroundDef[] backgrounds = new BackgroundDef[0];
 
         static SaveCatalog _cached;
 
@@ -43,6 +44,13 @@ namespace BrumaPx.Save
         {
             if (string.IsNullOrEmpty(id)) return null;
             for (int i = 0; i < weapons.Length; i++) if (weapons[i] != null && weapons[i].Id == id) return weapons[i];
+            return null;
+        }
+
+        public BackgroundDef Background(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            for (int i = 0; i < backgrounds.Length; i++) if (backgrounds[i] != null && backgrounds[i].Id == id) return backgrounds[i];
             return null;
         }
     }

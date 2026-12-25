@@ -21,11 +21,16 @@ namespace BrumaPx.World
         public string what = "el arcon";
         [Tooltip("The verb of the prompt (the lake: \"Llenar el frasco con\").")]
         public string verb = "Revisar";
-        [Tooltip("Loot table: cofre, armario, estante, despensa, botica, medico, barril, cajon, canasto.")]
+        [Tooltip("Loot table: cofre, armario, estante, despensa, botica, medico, barril, cajon, canasto, tumba.")]
         public string table = "barril";
         public float radius = 1.4f;
         [Tooltip("Fixed name for the saved state instead of where it stands (the Rey Sapo's remains: the body of the fight and the one laid down after loading are the same piece).")]
         public string keyOverride;
+        [Header("Work (0: it opens at once)")]
+        [Tooltip("Seconds of work before what is inside shows (digging up a grave).")]
+        public float workSeconds;
+        public float workNoise;
+        public string workText = string.Empty, workSound = string.Empty;
 
         sealed class Left
         {
@@ -122,6 +127,7 @@ namespace BrumaPx.World
             // one of them picks the nearest piece for everybody, once a frame
             if (_frame == Time.frameCount) return;
             _frame = Time.frameCount;
+            if (HeroTask.Busy) { _targetFrame = Time.frameCount; return; }
             var hero = DioramaHeroCache.Hero;
             if (hero == null) return;
             Searchable best = null;
@@ -138,7 +144,9 @@ namespace BrumaPx.World
             if (best == null) return;
             _targetFrame = Time.frameCount;
             MapLoot.SetPrompt("[Interactuar] " + (string.IsNullOrEmpty(best.verb) ? "Revisar" : best.verb) + " " + best.what);
-            if (DioramaInput.InteractPressed()) best.Search(hero);
+            if (!DioramaInput.InteractPressed()) return;
+            if (best.workSeconds <= 0f) { best.Search(hero); return; }
+            HeroTask.Begin(best.workText, best.workSeconds, best.workNoise, best.workSound, () => { if (best != null && hero != null) best.Search(hero); });
         }
 
         void Search(Transform hero)

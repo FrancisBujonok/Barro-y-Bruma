@@ -37,7 +37,7 @@ namespace BrumaPx.Player
 
         bool InRange(int zone) { return _level != null && zone >= 0 && zone < _level.Length; }
 
-        public float SalveRelief { get { return salveRelief; } }
+        public float SalveRelief { get { return salveRelief * HeroOrigin.RemedyPower(null); } }
 
         // ------------------------------------------------------------------------------------------ equipment
 
@@ -81,11 +81,12 @@ namespace BrumaPx.Player
             return Active && InRange(zone) && _level[zone] > 0.01f;
         }
 
-        /// <summary>Seals the wound of a zone with a bandage. Over a wound that was not cleaned, some Bruma is sealed in.</summary>
+        /// <summary>Seals the wound of a zone with a bandage. Over a wound that was not cleaned, some Bruma is sealed in
+        /// (not with the surgeon's steady hand).</summary>
         public bool Bandage(int zone)
         {
             if (!CanBandage(zone)) return false;
-            bool dirty = _wound[zone] == WoundState.Open;
+            bool dirty = _wound[zone] == WoundState.Open && !HeroOrigin.Has(BackgroundSkill.PulsoFirme);
             string name = profile.Zones[zone].displayName;
             _wound[zone] = WoundState.Bandaged;
             _bandageLeft[zone] = bandageSeconds;

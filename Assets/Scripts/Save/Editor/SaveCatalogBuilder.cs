@@ -7,7 +7,7 @@ using UnityEngine;
 namespace BrumaPx.Save.EditorTools
 {
     /// <summary>
-    /// Keeps Resources/Save/SaveCatalog up to date with every ItemDef, ArmorDef and WeaponDef of the project:
+    /// Keeps Resources/Save/SaveCatalog up to date with every ItemDef, ArmorDef, WeaponDef and BackgroundDef:
     /// on its own every time Play starts, and from BrumaPx > Partida > Actualizar catálogo.
     /// Also: BrumaPx > Partida > Borrar partida guardada, and Abrir carpeta.
     /// </summary>
@@ -41,16 +41,19 @@ namespace BrumaPx.Save.EditorTools
             var items = Find<ItemDef>();
             var armors = Find<ArmorDef>();
             var weapons = Find<WeaponDef>();
-            bool changed = created || !items.SequenceEqual(cat.items) || !armors.SequenceEqual(cat.armors) || !weapons.SequenceEqual(cat.weapons);
+            var backgrounds = Find<BackgroundDef>().OrderBy(b => b.Order).ToArray();
+            bool changed = created || !items.SequenceEqual(cat.items) || !armors.SequenceEqual(cat.armors) || !weapons.SequenceEqual(cat.weapons)
+                || !backgrounds.SequenceEqual(cat.backgrounds);
             if (changed)
             {
                 cat.items = items;
                 cat.armors = armors;
                 cat.weapons = weapons;
+                cat.backgrounds = backgrounds;
                 EditorUtility.SetDirty(cat);
                 AssetDatabase.SaveAssets();
             }
-            if (log) Debug.Log("Catálogo de partida: " + items.Length + " objetos, " + armors.Length + " prendas, " + weapons.Length + " armas.");
+            if (log) Debug.Log("Catálogo de partida: " + items.Length + " objetos, " + armors.Length + " prendas, " + weapons.Length + " armas, " + backgrounds.Length + " trasfondos.");
         }
 
         static T[] Find<T>() where T : Object

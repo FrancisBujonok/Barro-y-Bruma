@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8949785af603b404298785ebf9439ef1, type: 3}
+  m_Name: Ganzuas
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.ItemDef
+  _id: ganzuas
+  _displayName: "Ganz\xFAas"
+  _description: Alambres doblados en un trapo. Abren candados y grilletes sin hacer
+    ruido.
+  _maxStack: 1
+  _effect: 0
+  _amount: 0
+  _closesWound: 0
+  _duration: 0
+  _disinfects: 0
+  _tint: {r: 0.30980393, g: 0.3529412, b: 0.36078432, a: 1}
+  _worldShape: 3
+  _worldSize: {x: 0.22, y: 0.12, z: 0.22}
+  _worldMaterial: {fileID: 0}

@@ -30,6 +30,8 @@ namespace BrumaPx.World
     /// doctor; her salve is 24 coins or 3 herbs). The doctor only takes coins, buys herbs cheap and sells the one
     /// thing he has against the Bruma: a brew that slows it, which he himself says is no cure. Every time jump the
     /// shelves are full again. Saved with the game.
+    /// The prices here are the plain ones: the hero's Labia moves what he pays and is paid (HeroOrigin), and the
+    /// pedlar (BackgroundSkill.OjoDeFeria) can sell any remedy to either of them.
     /// </summary>
     public static class Merchants
     {
@@ -126,6 +128,57 @@ namespace BrumaPx.World
             return string.Empty;
         }
 
+        /// <summary>What an offer costs this hero, in coins.</summary>
+        public static int Price(Offer o) { return Mathf.Max(1, Mathf.RoundToInt(o.coins * HeroOrigin.BuyFactor)); }
+
+        // what a merchant gives for a remedy, before the hero's Labia: about 4 tenths of the cheapest shelf price,
+        // so buying to sell again to them never pays
+        static int BaseSell(string itemId)
+        {
+            switch (itemId)
+            {
+                case HerbId: return 2;
+                case "venda": return 3;
+                case "tonico": return 6;
+                case "brebaje_medico": return 8;
+                case "unguento": return 10;
+                case "tintura": return 13;
+                default: return 0;
+            }
+        }
+
+        /// <summary>Whether this merchant buys from this hero: the doctor buys herbs; the pedlar sells to anyone.</summary>
+        public static bool Buys(Merchant m) { return m != null && (m.buysHerb > 0 || HeroOrigin.Has(BackgroundSkill.OjoDeFeria)); }
+
+        /// <summary>Coins this merchant gives the hero for one of the item (0: does not want it).</summary>
+        public static int SellPrice(Merchant m, ItemDef item)
+        {
+            if (m == null || item == null) return 0;
+            bool feria = HeroOrigin.Has(BackgroundSkill.OjoDeFeria);
+            int b = item.Id == HerbId && m.buysHerb > 0 ? m.buysHerb : feria ? BaseSell(item.Id) : 0;
+            return b > 0 ? Mathf.Max(1, Mathf.RoundToInt(b * HeroOrigin.SellFactor)) : 0;
+        }
+
+        /// <summary>What the hero carries that this merchant would buy, without repeats. With nothing to sell, the herb
+        /// (the line says so with an x0).</summary>
+        public static void Sellable(Merchant m, Inventory inv, List<ItemDef> into)
+        {
+            into.Clear();
+            if (!Buys(m)) return;
+            if (inv != null)
+            {
+                for (int i = 0; i < Inventory.BeltSize; i++) AddSellable(m, inv.GetBelt(i), into);
+                foreach (var s in inv.Bag) AddSellable(m, s, into);
+            }
+            var herb = Item(HerbId);
+            if (into.Count == 0 && herb != null) into.Add(herb);
+        }
+
+        static void AddSellable(Merchant m, ItemStack s, List<ItemDef> into)
+        {
+            if (s != null && s.item != null && s.count > 0 && !into.Contains(s.item) && SellPrice(m, s.item) > 0) into.Add(s.item);
+        }
+
         public static int Herbs(Inventory inv) { return inv != null ? inv.CountWhere(i => i != null && i.Id == HerbId) : 0; }
 
         /// <summary>Buys one: with coins, or (barter) with dried herbs.</summary>
@@ -142,7 +195,7 @@ namespace BrumaPx.World
                 ItemDef taken;
                 for (int i = 0; i < o.herbs; i++) inv.TakeOne(x => x != null && x.Id == HerbId, out taken);
             }
-            else if (!Purse.Spend(o.coins)) return Result.NoCoins;
+            else if (!Purse.Spend(Price(o))) return Result.NoCoins;
             inv.Add(item, 1);
             Stock[Key(m, o)] = Left(m, o) - 1;
             if (m.id == Curandera && barter && !Journal.Knows("curandera_trueque"))
@@ -151,13 +204,14 @@ namespace BrumaPx.World
             return Result.Ok;
         }
 
-        /// <summary>Sells one dried herb to whoever buys them.</summary>
-        public static Result SellHerb(Merchant m, Inventory inv)
+        /// <summary>Sells one of an item to a merchant that wants it.</summary>
+        public static Result Sell(Merchant m, Inventory inv, ItemDef item)
         {
-            if (m.buysHerb <= 0) return Result.NotTaken;
+            int price = SellPrice(m, item);
+            if (price <= 0) return Result.NotTaken;
             ItemDef taken;
-            if (inv == null || !inv.TakeOne(x => x != null && x.Id == HerbId, out taken)) return Result.NoItem;
-            Purse.Add(m.buysHerb, false);
+            if (inv == null || !inv.TakeOne(x => x == item, out taken)) return Result.NoItem;
+            Purse.Add(price, false);
             return Result.Ok;
         }
 

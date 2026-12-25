@@ -61,6 +61,9 @@ namespace BrumaPx.Player
             MenuOpen = false;
         }
 
+        /// <summary>Spaces of the bag (the background decides it). What no longer fits is not thrown away.</summary>
+        public void SetCapacity(int spaces) { bagCapacity = Mathf.Max(1, spaces); }
+
         void Start()
         {
             _body = GetComponent<HeroBody>();
@@ -229,6 +232,7 @@ namespace BrumaPx.Player
             if (health == null || health.IsDead) return false;
             if (combat != null && !combat.CanAct) return false;
 
+            float power = HeroOrigin.RemedyPower(s.item);          // how well he uses remedies
             switch (s.item.Effect)
             {
                 case ItemEffect.Heal:
@@ -236,23 +240,23 @@ namespace BrumaPx.Player
                     bool canClose = s.item.ClosesWound && _body != null && _body.HasOpenWound;
                     if (!canHeal && !canClose) return false;
                     if (canClose) _body.CloseWound();
-                    if (canHeal) health.Heal(s.item.Amount);
+                    if (canHeal) health.Heal(s.item.Amount * power);
                     break;
                 case ItemEffect.PalliateBruma:
                     if (_body == null || !_body.CanPalliate) return false;
-                    _body.Palliate(s.item.Amount, s.item.Duration);
+                    _body.Palliate(s.item.Amount * power, s.item.Duration * power);
                     break;
                 case ItemEffect.CureZone:
                     if (_body == null || _body.WorstZone < 0) return false;
-                    _body.Cure(_body.WorstZone, s.item.Amount);
+                    _body.Cure(_body.WorstZone, s.item.Amount * power);
                     break;
                 case ItemEffect.CureBody:
                     if (_body == null || !_body.AnyCurable) return false;
-                    _body.CureAll(s.item.Amount);
+                    _body.CureAll(s.item.Amount * power);
                     break;
                 case ItemEffect.RestoreStamina:
                     if (combat == null || combat.Stamina01 >= 0.999f) return false;
-                    combat.RestoreStamina(s.item.Amount);
+                    combat.RestoreStamina(s.item.Amount * power);
                     break;
                 default:
                     return false;

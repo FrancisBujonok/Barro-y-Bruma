@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cb5206cfc85b6d40b614ee0a486c7e5, type: 3}
+  m_Name: Herborista
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.BackgroundDef
+  _id: herborista
+  _displayName: Herborista
+  _order: 3
+  _arrival: "La curandera de Cenizal vende ra\xEDces que no crecen en otro lado.
+    Ibas a comprarle."
+  _fuerza: 2
+  _vigor: 3
+  _agilidad: 3
+  _percepcion: 4
+  _saber: 5
+  _labia: 1
+  _skill: 3
+  _skillName: Mano verde
+  _skillText: "Ves las hierbas desde lejos. En un refugio, tres hierbas secas hacen
+    un ung\xFCento."
+  _weapon: {fileID: 11400000, guid: c2360de862b71664dbdf3e212e4583f7, type: 2}
+  _shield: {fileID: 0}
+  _clothes: []
+  _items:
+  - item: {fileID: 11400000, guid: 0c94520f7ed805f4caa14a3fdd1d7d12, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: e519c4ee40131fe4295e9a3c72254227, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: b286461d3a69fd14ca2cf6500d88e08d, type: 2}
+    count: 1
+  _coins: 0
+  _bagCapacity: 12
+  _brumaZone: 
+  _brumaLevel: 0

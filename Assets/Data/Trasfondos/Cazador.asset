@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cb5206cfc85b6d40b614ee0a486c7e5, type: 3}
+  m_Name: Cazador
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.BackgroundDef
+  _id: cazador
+  _displayName: Cazador
+  _order: 8
+  _arrival: Algo mata el ganado en los campos de Cenizal. Pagan por cabeza.
+  _fuerza: 3
+  _vigor: 3
+  _agilidad: 4
+  _percepcion: 5
+  _saber: 2
+  _labia: 1
+  _skill: 8
+  _skillName: Rastro
+  _skillText: "Ves las huellas de los enemigos en cualquier suelo, y te descubren
+    desde m\xE1s cerca."
+  _weapon: {fileID: 11400000, guid: 3a14ec50ca105174e92b246f56fef4b4, type: 2}
+  _shield: {fileID: 0}
+  _clothes:
+  - {fileID: 11400000, guid: 95c158b7b0cb9224f829d104a24a8404, type: 2}
+  _items:
+  - item: {fileID: 11400000, guid: ffe93002c92b3db4aae0ef238c3a6cb3, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 3f1a18a7d716b894cac0320daff04625, type: 2}
+    count: 1
+  _coins: 0
+  _bagCapacity: 12
+  _brumaZone: 
+  _brumaLevel: 0

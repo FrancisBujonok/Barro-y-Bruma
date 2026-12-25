@@ -1,4 +1,5 @@
 using BrumaPx.Combat;
+using BrumaPx.Data;
 using BrumaPx.Player;
 using BrumaPx.Save;
 using UnityEngine;
@@ -9,6 +10,7 @@ namespace BrumaPx.World
     /// The door of a building. Unlocked: the interact key swings it open (and shut again). Locked (a padlock): it
     /// only gives way to blows; the hero's attacks hit its Health and when that runs out the leaf is swapped for
     /// the broken pieces and the doorway is free for good. Either way the blocker in the doorway goes away.
+    /// The thief (BackgroundSkill.Ganzua) can also pick a padlock, without noise; boards still have to be broken.
     /// </summary>
     public sealed class BuildingDoor : MonoBehaviour
     {
@@ -27,6 +29,9 @@ namespace BrumaPx.World
         public Vector3 promptPoint;
         public float reach = 1.5f;
         public string lockedText = "Cerrada con candado: se puede romper a golpes";
+        public string pickText = "[Interactuar] Abrir el candado con las ganzúas";
+        [Tooltip("Seconds the thief takes to pick the padlock.")]
+        public float pickSeconds = 2.6f;
         public string barredText = "Tapiada con tablas: se puede romper a golpes";
 
         public bool IsOpen { get { return _open || _broken; } }
@@ -76,6 +81,7 @@ namespace BrumaPx.World
         {
             // broken in an earlier session: it stays broken, without the message
             if (WorldState.DoorsBroken.Contains(Key)) Break(false);
+            else if (locked && bars == null && WorldState.DoorsUnlocked.Contains(Key)) SetLocked(false);
         }
 
         /// <summary>Breaks the door at once (blows, or a story event).</summary>
@@ -94,6 +100,15 @@ namespace BrumaPx.World
         }
 
         public void Unlock() { SetLocked(false); }
+
+        // the padlock gave way to the thief: it stays off
+        void Picked()
+        {
+            if (_broken || !locked) return;
+            Unlock();
+            WorldState.DoorsUnlocked.Add(Key);
+            MapWorld.Banner("El candado cede sin un ruido.", 2.5f);
+        }
 
         /// <summary>Locks or unlocks the door (and shows or hides the boards nailed across it).</summary>
         public void SetLocked(bool on)
@@ -116,7 +131,7 @@ namespace BrumaPx.World
                 leaf.localRotation = _rest * Quaternion.Euler(0f, yaw, 0f);
                 if (blocker != null) blocker.enabled = _t < 0.5f;
             }
-            if (_broken) return;
+            if (_broken || HeroTask.Busy) return;
 
             var hero = DioramaHeroCache.Hero;
             if (hero == null) return;
@@ -126,6 +141,14 @@ namespace BrumaPx.World
 
             if (locked)
             {
+                if (bars == null && HeroOrigin.Has(BackgroundSkill.Ganzua))
+                {
+                    MapLoot.SetPrompt(pickText);
+                    if (Time.unscaledTime < _cooldown || !DioramaInput.InteractPressed()) return;
+                    _cooldown = Time.unscaledTime + 0.4f;
+                    HeroTask.Begin("Tanteas el candado", pickSeconds, 0f, "ui_cursor", Picked);
+                    return;
+                }
                 MapLoot.SetPrompt(bars != null ? barredText : lockedText);
                 return;
             }

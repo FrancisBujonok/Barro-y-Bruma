@@ -87,7 +87,8 @@ namespace BrumaPx.World
 
         /// <summary>
         /// What a piece of furniture holds, by loot table; the seed comes from where it stands, so it is always the
-        /// same. Tables: cofre, armario, estante, despensa, botica, medico, and barril / cajon / canasto (the rest).
+        /// same. Tables: cofre, armario, estante, despensa, botica, medico, tumba, and barril / cajon / canasto (the
+        /// rest). The hero's Percepción makes every chance a little better or worse (HeroOrigin.Luck).
         /// </summary>
         public static void RollLoot(string table, int seed, List<KeyValuePair<ItemDef, int>> items, out ArmorDef armor)
         {
@@ -95,7 +96,7 @@ namespace BrumaPx.World
             var w = Current;
             if (w == null || w.items == null) return;
             var rng = new System.Random(seed);
-            double r = rng.NextDouble();
+            double r = rng.NextDouble() / HeroOrigin.Luck;
             System.Action<string, int> add = (n, c) => { var it = w.Item(n); if (it != null && c > 0) items.Add(new KeyValuePair<ItemDef, int>(it, c)); };
             string[] healing = { "Venda", "Unguento", "Tonico", "Tintura", "HierbaSeca" };
             switch (table)
@@ -146,6 +147,11 @@ namespace BrumaPx.World
                     if (r < 0.5) add("Tintura", 1);
                     else if (r < 0.7) add("HierbaSeca", 2);
                     break;
+                case "tumba":
+                    // what was buried with them, or left on top
+                    if (r < 0.2) add("Tintura", 1);
+                    else if (r < 0.45) add("HierbaSeca", 1 + rng.Next(2));
+                    break;
                 case "saqueador":
                     if (r < 0.3) add("Venda", 1);
                     else if (r < 0.45) add("HierbaSeca", 1);
@@ -177,7 +183,7 @@ namespace BrumaPx.World
         public static int RollCoins(string table, int seed)
         {
             var rng = new System.Random(seed ^ 0x5bd1e995);
-            double r = rng.NextDouble();
+            double r = rng.NextDouble() / HeroOrigin.Luck;
             switch (table)
             {
                 case "cofre": return r < 0.6 ? 5 + rng.Next(10) : 0;
@@ -187,6 +193,7 @@ namespace BrumaPx.World
                 case "despensa": return r < 0.1 ? 1 + rng.Next(3) : 0;
                 case "comerciante": return r < 0.7 ? 6 + rng.Next(10) : 0;
                 case "ofrendas": return r < 0.5 ? 3 + rng.Next(6) : 0;
+                case "tumba": return r < 0.6 ? 3 + rng.Next(7) : 0;
                 case "saqueador": return r < 0.75 ? 3 + rng.Next(8) : 0;
                 case "ballestero": return r < 0.75 ? 4 + rng.Next(9) : 0;
                 case "medico": return 0;
@@ -541,6 +548,7 @@ namespace BrumaPx.World
             var go = Instantiate(prefab, pos, Quaternion.Euler(0f, yaw, 0f), parent);
             go.name = id;
             HouseComforts.Furnish(go, id);        // beds to lie down on (claude/edificios.md)
+            Graves.AtChapel(go, id);              // only for the gravedigger (claude/trasfondos.md)
             return go;
         }
 
@@ -1706,6 +1714,7 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
                 for (int i = 0; i < 5; i++) Spawn("Cross", Ring(p, 3.2f, i, 5, 0.4f), R(rng) * 40f - 20f, 1f, parent);
                 Spawn("Cadaver", p + new Vector3(0.5f, 0f, 0f), 0f, 1f, parent);
                 Spawn("Cadaver", p + new Vector3(-1.2f, 0f, 1f), 0f, 1f, parent);
+                Graves.AtPit(parent, p);
             }
             else if (l.Contains("cantera"))
             {

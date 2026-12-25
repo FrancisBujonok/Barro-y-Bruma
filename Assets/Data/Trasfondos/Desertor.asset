@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cb5206cfc85b6d40b614ee0a486c7e5, type: 3}
+  m_Name: Desertor
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.BackgroundDef
+  _id: desertor
+  _displayName: Desertor
+  _order: 5
+  _arrival: "Dejaste la guarnici\xF3n de noche. El primer carruaje que pas\xF3 iba
+    a Cenizal."
+  _fuerza: 4
+  _vigor: 4
+  _agilidad: 4
+  _percepcion: 2
+  _saber: 1
+  _labia: 3
+  _skill: 5
+  _skillName: "Instrucci\xF3n"
+  _skillText: "M\xE1s margen para desviar golpes, y la guardia te cansa menos."
+  _weapon: {fileID: 11400000, guid: 4a905f8eff7b07a4a8f348a550b71bc6, type: 2}
+  _shield: {fileID: 11400000, guid: 8aa24b190a9291c43a1e0b837f5986c6, type: 2}
+  _clothes:
+  - {fileID: 11400000, guid: c2cbb82748ee9104ebd2be362316add5, type: 2}
+  _items:
+  - item: {fileID: 11400000, guid: ffe93002c92b3db4aae0ef238c3a6cb3, type: 2}
+    count: 1
+  _coins: 0
+  _bagCapacity: 12
+  _brumaZone: 
+  _brumaLevel: 0

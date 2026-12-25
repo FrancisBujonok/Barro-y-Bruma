@@ -185,6 +185,13 @@ $RECYCLE.BIN/
 /art_src/**/render8/
 /art_src/**/layers/
 *.blend1
+# Renders numerados (render1, render_libre...), vistas previas y capturas de prueba: intermedios.
+/art_src/**/render*/
+/art_src/**/preview/
+/art_src/capturas_*/
+/art_src/preview_*/
+*_bake.log
+/Shots/
 
 # === Temporales de herramientas ===
 *_done.txt
