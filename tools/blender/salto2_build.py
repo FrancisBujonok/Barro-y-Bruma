@@ -20,6 +20,8 @@ def mats_salto2():
     pmat('paint', 'noise', ['6b2a24', '8f4a36', 'b24a36', 'b24a36'], scale=7.0)
     pmat('muck', 'flat', ['4e4b34', '6f6a45', '4e4b34'])
     pmat('rag_red', 'noise', ['3e1a18', '6b2a24', '8f4a36'], scale=5.0)
+    # the pyre's tongues: red-orange with a pale edge (the plain 'flame' read as peach from the camera)
+    pmat('fire', 'noise', ['8f4a36', 'b24a36', 'b24a36', 'd2ac88'], scale=6.0, glow=True)
 
 
 def _flat_blob(name, part, cx, cy, r, seed, mat, n=14, z=0.008, jag=0.3):
@@ -108,9 +110,9 @@ def pira():
             x, y = rnd.uniform(-W * 0.8, W * 0.8), D * rnd.uniform(-0.6, 0.6)
         zf = rnd.uniform(0.05, 0.4) if side != 3 else top - 0.05
         _flame('pira_flame_%d' % k, x, y, zf, rnd.uniform(0.35, 0.75) if side != 3 else rnd.uniform(0.3, 0.55),
-               rnd.uniform(0.07, 0.12), lean=rnd.uniform(-0.12, 0.12), yaw=rnd.uniform(0, 3.14), mat='flame' if k % 3 == 1 else 'ember')
+               rnd.uniform(0.07, 0.12), lean=rnd.uniform(-0.12, 0.12), yaw=rnd.uniform(0, 3.14), mat='flame' if k % 4 == 1 else 'fire')
     for k, (x, y) in enumerate(((-W + 0.05, -D + 0.05), (W - 0.1, -D + 0.1))):
-        _flame('pira_flame_big_%d' % k, x, y, 0.1, 1.05, 0.17, lean=0.1, yaw=1.2, mat='ember')
+        _flame('pira_flame_big_%d' % k, x, y, 0.1, 1.05, 0.17, lean=0.1, yaw=1.2, mat='fire')
         _flame('pira_flame_big2_%d' % k, x + 0.1, y - 0.03, 0.1, 0.6, 0.09, lean=-0.08, yaw=0.3)
     K['lights'].append(((0.0, -0.2, 0.9), 6.0, (1.0, 0.55, 0.25), 1.15, 0.55))
     K['lights'].append(((0.0, 0.3, 1.6), 3.5, (1.0, 0.7, 0.4), 0.6, 0.4))
@@ -267,8 +269,9 @@ def cruz():
     rnd = random.Random(31)
     P = 'ext'
     y0, y1 = -0.012, 0.0
-    zb, zt = 0.72, 1.62            # bottom and top of the upright
-    xa, za = 0.3, 1.32             # half width and height of the arm
+    # (2026-12-24) lower than the first try: on the stone house the eave hid the top of the cross
+    zb, zt = 0.5, 1.32             # bottom and top of the upright
+    xa, za = 0.27, 1.08            # half width and height of the arm
     t = 0.07                       # half thickness of a stroke
     # the upright in three strokes, a little crooked
     for k in range(3):

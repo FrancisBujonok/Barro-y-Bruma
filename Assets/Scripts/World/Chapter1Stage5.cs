@@ -108,6 +108,61 @@ namespace BrumaPx.World
                 ScanGroups(hero);
             }
             Remains(hero);
+            if (Time.time >= _witherAt)
+            {
+                _witherAt = Time.time + 2f;
+                Wither(hero);
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------ what grows in a focus
+        // (2026-12-24) a focus read as a round stain on any ground: now the ground withers around it (BrumaCloud),
+        // sick fungi, dead grass and crusted bones grow in it (Blender props set BrumaFoco) and the healthy plants of
+        // the scatter inside it are taken away
+
+        static float _witherAt;
+        static readonly string[] Healthy = { "Helecho", "Pastizal", "Arbusto", "Hongos", "Flor" };
+
+        static void DressFocus(Transform root, Focus fo, int index)
+        {
+            var rng = new System.Random(1000 + index * 37);
+            int n = Mathf.RoundToInt(fo.radius * 2.4f);
+            for (int k = 0; k < n; k++)
+            {
+                string id = k == 0 ? "HuesosFoco" : k % 3 == 1 ? "HongosFoco" : "PastoFoco";
+                var prefab = Resources.Load<GameObject>("Props/" + id);
+                float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+                float d = Mathf.Sqrt((float)rng.NextDouble()) * fo.radius * (id == "HongosFoco" ? 1.1f : 0.95f);
+                float yaw = (float)rng.NextDouble() * 360f, s = 0.8f + 0.45f * (float)rng.NextDouble();
+                if (prefab == null) continue;
+                Vector3 p = fo.at + new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
+                if (MapGrid.Loaded && MapGrid.BlockedAt(p.x, p.z)) continue;
+                var g = Object.Instantiate(prefab, p, Quaternion.Euler(0f, yaw, 0f), root);
+                g.name = id;
+                g.transform.localScale = Vector3.one * s;
+            }
+        }
+
+        static void Wither(Vector3 hero)
+        {
+            bool near = false;
+            for (int i = 0; i < _foci.Length; i++)
+                if (_foci[i] != null && Flat(_foci[i].transform.position, hero) < 50f) near = true;
+            if (!near) return;
+            foreach (var p in Object.FindObjectsByType<WorldProp>(FindObjectsSortMode.None))
+            {
+                if (p == null) continue;
+                string n = p.name;
+                bool healthy = false;
+                foreach (var h in Healthy) if (n.StartsWith(h) && !n.StartsWith("HongosFoco")) { healthy = true; break; }
+                if (!healthy) continue;
+                for (int i = 0; i < _foci.Length; i++)
+                    if (_foci[i] != null && Flat(p.transform.position, _foci[i].transform.position) < Foci[i].radius * 1.05f)
+                    {
+                        p.gameObject.SetActive(false);
+                        break;
+                    }
+            }
         }
 
         // The groups of the markers with a phase: near the hero once their jump has happened, gone when he is far.
@@ -168,7 +223,10 @@ namespace BrumaPx.World
                 go.transform.position = fo.at;
                 var area = go.AddComponent<BrumaArea>();
                 area.Configure(fo.name, fo.radius, density);
-                go.AddComponent<BrumaCloud>().Begin(area, 1e7f, mat, fo.radius, density);
+                var cloud = go.AddComponent<BrumaCloud>();
+                cloud.Begin(area, 1e7f, mat, fo.radius, density);
+                cloud.AddFocusGround(31 * i + 7);
+                DressFocus(go.transform, fo, i);
                 _foci[i] = go;
             }
             _fociJump = jump;

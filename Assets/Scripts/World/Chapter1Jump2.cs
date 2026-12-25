@@ -123,8 +123,13 @@ namespace BrumaPx.World
             Vector3 n = Mathf.Abs(off.x) / Mathf.Max(0.1f, b.footprintHalf.x) > Mathf.Abs(off.y) / Mathf.Max(0.1f, b.footprintHalf.y)
                 ? new Vector3(Mathf.Sign(off.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(off.y));
             n = b.transform.TransformDirection(n);
-            float half = Mathf.Abs(Vector3.Dot(lb.extents, new Vector3(Mathf.Abs(n.x), 0f, Mathf.Abs(n.z))));
-            Vector3 at = new Vector3(c.x, lb.min.y, c.z) + n * (half + 0.03f);
+            Vector3 an = new Vector3(Mathf.Abs(n.x), 0f, Mathf.Abs(n.z));
+            float front = Mathf.Abs(Vector3.Dot(lb.extents, an));
+            // painted over the boards nailed across the door, not behind them (the first try hid it)
+            if (door.bars != null && door.bars.activeInHierarchy)
+                foreach (var r in door.bars.GetComponentsInChildren<Renderer>(true))
+                    front = Mathf.Max(front, Vector3.Dot(r.bounds.center - c, n) + Mathf.Abs(Vector3.Dot(r.bounds.extents, an)));
+            Vector3 at = new Vector3(c.x, lb.min.y, c.z) + n * (front + 0.02f);
             var g = w.SpawnBuilding(Cross, at, 0f, b.transform);
             if (g == null) return;
             g.name = Cross;

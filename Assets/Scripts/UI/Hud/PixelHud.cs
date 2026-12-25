@@ -21,7 +21,7 @@ namespace BrumaPx.UI.Hud
     /// loot window, boss bar, the botica window (bag) and the body window (B). It creates itself when a scene with
     /// a HeroCombat loads, and hides the old screen-resolution HUD. F1 shows the old help and coordinates lines.
     /// </summary>
-    public sealed class PixelHud : MonoBehaviour
+    public sealed partial class PixelHud : MonoBehaviour
     {
         /// <summary>Old HUD scripts check this and stay quiet when it is on.</summary>
         public static bool UsePixel = true;
@@ -134,6 +134,7 @@ namespace BrumaPx.UI.Hud
             _bodyPanel = FindFirstObjectByType<BodyPanel>();
             _clock = FindFirstObjectByType<DayNightWeather>();
             _dialogue = FindFirstObjectByType<DialogueBox>(FindObjectsInactive.Include);
+            FindWindows();      // notebook, clothing and pause (PixelHudWindows.cs)
 
             _combat.Announce += OnAnnounce;
             _combat.Exhausted += OnExhausted;
@@ -280,6 +281,7 @@ namespace BrumaPx.UI.Hud
 
             DialogueMouse();
             TradeMouse();
+            PauseMouse();
 
             string banner = MapWorld.BannerText;
             if (banner.Length > 0 && banner != _lastBanner && banner != MapWorld.ZoneName) AddNote(banner, 3.5f);
@@ -305,6 +307,9 @@ namespace BrumaPx.UI.Hud
             if (_combat == null) return;
             bool bodyOpen = _bodyPanel != null && _bodyPanel.IsOpen;
             bool bagOpen = _botica != null && _botica.IsOpen;
+            if (PauseOpen) { DrawPause(t); return; }
+            if (NotebookOpen) { DrawNotebook(t); return; }
+            if (EquipOpen) { DrawEquipWindow(t); return; }
 
             if (bodyOpen) { DrawBodyWindow(t); return; }
             var trade = TradeWindow.Instance;

@@ -26,6 +26,8 @@ namespace BrumaPx.World
         static readonly Color StainHigh = new Color32(0x2C, 0x27, 0x38, 255);
         static readonly Color WispLow = new Color32(0x5B, 0x51, 0x70, 255);    // lighter than the stain, so they read over it
         static readonly Color WispHigh = new Color32(0x7D, 0x85, 0x84, 255);
+        static readonly Color DeadLow = new Color32(0x3F, 0x3E, 0x3B, 255);     // withered ground round a focus
+        static readonly Color DeadHigh = new Color32(0x6E, 0x6C, 0x66, 255);
         static Mesh _quad;
 
         BrumaArea _area;
@@ -111,6 +113,45 @@ namespace BrumaPx.World
             r.SetPropertyBlock(_mpb);
             t = go.transform;
             return r;
+        }
+
+        /// <summary>
+        /// For the foci that do not go away (Stage5, 2026-12-24): around the stain the ground withers (grey-brown
+        /// blobs a little wider than the stain) and dark veins run out from the middle, so a focus reads as a sick
+        /// place on that ground and not as a round stain dropped on any ground. Static pieces, drawn like the stain.
+        /// </summary>
+        public void AddFocusGround(int seed)
+        {
+            var rng = new System.Random(seed);
+            System.Func<float> R = () => (float)rng.NextDouble();
+            var mat = _stainR != null && _stainR.Length > 0 ? _stainR[0].sharedMaterial : null;
+            // the withered ring
+            int nw = Mathf.Clamp(Mathf.RoundToInt(_radius * 1.3f), 5, 9);
+            for (int i = 0; i < nw; i++)
+            {
+                float a = (i + R() * 0.8f) / nw * Mathf.PI * 2f;
+                float d = _radius * (0.75f + 0.4f * R());
+                Transform t;
+                Piece("Suelo seco", mat, DeadLow, DeadHigh, out t);
+                t.localPosition = new Vector3(Mathf.Cos(a) * d, 0.012f + 0.002f * i, Mathf.Sin(a) * d);
+                float s = _radius * (0.55f + 0.35f * R());
+                t.localScale = new Vector3(s * (1f + 0.5f * R()), s, 1f);
+                t.localRotation = Quaternion.Euler(90f, R() * 360f, 0f);
+            }
+            // the veins: long thin blobs from the middle outwards, a little crooked
+            int nv = Mathf.Clamp(Mathf.RoundToInt(_radius * 1.4f), 6, 10);
+            for (int i = 0; i < nv; i++)
+            {
+                float a = (i + R() * 0.6f) / nv * Mathf.PI * 2f;
+                float len = _radius * (0.8f + 0.6f * R());
+                Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Transform t;
+                Piece("Vena", mat, StainLow, StainHigh, out t);
+                t.localPosition = dir * (len * 0.55f) + Vector3.up * (0.024f + 0.001f * i);
+                t.localScale = new Vector3(len, _radius * (0.12f + 0.08f * R()), 1f);
+                // the quad lies flat (x along the vein): yaw so its x runs along dir
+                t.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f) * Quaternion.Euler(90f, 0f, 0f);
+            }
         }
 
         void Respawn(int i)
