@@ -22,6 +22,8 @@ namespace BrumaPx.World
         [Tooltip("Loot table: cofre, armario, estante, despensa, botica, medico, barril, cajon, canasto.")]
         public string table = "barril";
         public float radius = 1.4f;
+        [Tooltip("Fixed name for the saved state instead of where it stands (the Rey Sapo's remains: the body of the fight and the one laid down after loading are the same piece).")]
+        public string keyOverride;
 
         sealed class Left
         {
@@ -42,6 +44,7 @@ namespace BrumaPx.World
         {
             get
             {
+                if (!string.IsNullOrEmpty(keyOverride)) return table + ":" + keyOverride;
                 Vector3 p = transform.position;
                 return table + ":" + Mathf.RoundToInt(p.x * 4f) + "," + Mathf.RoundToInt(p.z * 4f);
             }

@@ -137,6 +137,31 @@ namespace BrumaPx.Player
             return true;
         }
 
+        /// <summary>A cure for the whole body (the elixir of bile): takes Bruma out of every zone that has it.</summary>
+        public bool CureAll(float amount)
+        {
+            bool any = false;
+            if (_level == null) return false;
+            for (int i = 0; i < _level.Length; i++)
+            {
+                if (!CanCure(i)) continue;
+                SetLevel(i, _level[i] - Mathf.Max(0f, amount), false);
+                any = true;
+            }
+            if (any) Say("La Bruma retrocede en todo el cuerpo");
+            return any;
+        }
+
+        /// <summary>There is Bruma somewhere a cure can reach.</summary>
+        public bool AnyCurable
+        {
+            get
+            {
+                if (_level != null) for (int i = 0; i < _level.Length; i++) if (CanCure(i)) return true;
+                return false;
+            }
+        }
+
         // In a refuge a wound heals on its own, the most recent first.
         void HealOneWound()
         {

@@ -1167,6 +1167,86 @@
    "note": "El médico de la peste montó un pequeño campamento provisional donde parece estar preparando brebajes e investigando a orillas del río",
    "n": 1,
    "phase": 0
+  },
+  {
+   "id": "k219",
+   "type": "infectado",
+   "x": -95,
+   "z": 2,
+   "label": "Infectados del camino",
+   "note": "Aparece tras el primer salto (etapa 5, Claude): la Bruma baja por el camino del cruce.",
+   "n": 2,
+   "phase": 1
+  },
+  {
+   "id": "k220",
+   "type": "sabueso",
+   "x": 25,
+   "z": 116,
+   "label": "Sabuesos del bosque callado",
+   "note": "Aparece tras el primer salto (etapa 5, Claude): rondan el sendero entre la cabaña del leñador y el campamento del médico.",
+   "n": 2,
+   "phase": 1
+  },
+  {
+   "id": "k221",
+   "type": "infectado",
+   "x": 205,
+   "z": 100,
+   "label": "Infectados de los campos",
+   "note": "Aparece tras el primer salto (etapa 5, Claude): campesinos de Cenizal enfermos, en el camino a la aldea.",
+   "n": 3,
+   "phase": 1
+  },
+  {
+   "id": "k222",
+   "type": "tomado",
+   "x": 46,
+   "z": -22,
+   "label": "Tomado de la granja",
+   "note": "Aparece tras el primer salto (etapa 5, Claude): uno de los de la granja saqueada.",
+   "n": 1,
+   "phase": 1
+  },
+  {
+   "id": "k223",
+   "type": "infectado",
+   "x": 215,
+   "z": 160,
+   "label": "Infectados junto a Cenizal",
+   "note": "Aparece tras el segundo salto (etapa 5, Claude): la peste llegó a los campos del norte de la aldea, a unos 12 m de las casas.",
+   "n": 3,
+   "phase": 2
+  },
+  {
+   "id": "k224",
+   "type": "hinchado",
+   "x": 62,
+   "z": 88,
+   "label": "Hinchado de la capilla",
+   "note": "Aparece tras el segundo salto (etapa 5, Claude): en el camino al sur de la Capilla del río.",
+   "n": 1,
+   "phase": 2
+  },
+  {
+   "id": "k225",
+   "type": "tomado",
+   "x": 74,
+   "z": 46,
+   "label": "Tomados del molino",
+   "note": "Aparece tras el segundo salto (etapa 5, Claude): Tomados con ropa de la aldea junto al molino.",
+   "n": 2,
+   "phase": 2
+  },
+  {
+   "id": "k226",
+   "type": "saqueador",
+   "x": 190,
+   "z": 128,
+   "label": "Saqueadores de Cenizal",
+   "note": "Aparece tras el segundo salto (etapa 5, Claude): saquean las casas vacías del oeste de la aldea; esperan afuera, a unos 11 m de la casa 6.",
+   "n": 2,
+   "phase": 2
   }
  ],
  "comments": [],

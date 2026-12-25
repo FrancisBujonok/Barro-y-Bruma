@@ -246,6 +246,10 @@ namespace BrumaPx.Player
                     if (_body == null || _body.WorstZone < 0) return false;
                     _body.Cure(_body.WorstZone, s.item.Amount);
                     break;
+                case ItemEffect.CureBody:
+                    if (_body == null || !_body.AnyCurable) return false;
+                    _body.CureAll(s.item.Amount);
+                    break;
                 case ItemEffect.RestoreStamina:
                     if (combat == null || combat.Stamina01 >= 0.999f) return false;
                     combat.RestoreStamina(s.item.Amount);

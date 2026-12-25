@@ -86,6 +86,7 @@ namespace BrumaPx.World
         {
             Merchants.Restock();                       // full shelves again after every jump
             Stage4.OnJumped(jump);
+            Stage5.OnJumped(jump);
             if (jump != 1) { Expect(); return; }
             PlagueLedger.Set(Cochero, ChapterState.Has(FlagCocheroVendado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
             PlagueLedger.Set(Superviviente, ChapterState.Has(FlagSupervivienteAyudado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
@@ -119,6 +120,7 @@ namespace BrumaPx.World
         public static void Expect()
         {
             Stage4.Expect();
+            Stage5.Expect();
             if (ChapterState.Jump < 1) return;
             var cm = Marker(Cochero);
             if (ChapterState.Has(FlagCocheroVendado))
@@ -161,6 +163,7 @@ namespace BrumaPx.World
         {
             MedicoWatch.Tick(hero, 0.5f);
             Stage4.Tick(hero);
+            Stage5.Tick(hero);
             bool there = ChapterState.Jump >= 1 && ChapterState.Has(FlagCocheroVendado);
             Vector3 d = CocheroInCenizal - hero;
             d.y = 0f;
@@ -350,6 +353,7 @@ namespace BrumaPx.World
         static void CuranderaChoices(DialogueNode n, bool ask)
         {
             n.Choice("Ver lo que tienes", null, () => BrumaPx.UI.Hud.TradeWindow.Request(Merchants.Curandera));
+            Stage5.CuranderaChoices(n);
             if (ask) n.Choice("¿Aceptas algo que no sean monedas?", CuranderaBarter);
             if (ask) n.Choice("¿Qué sabes de la Bruma?", CuranderaBruma);
             n.Choice("Nada por ahora", () => new DialogueNode("[neutral] Que la niebla te deje volver."));

@@ -123,6 +123,14 @@ namespace BrumaPx.World
                     add("Tintura", 1);
                     add("Tonico", 1);
                     break;
+                case "reysapo":
+                    // the remains of the Rey Sapo (stage 5): its gland, for the healer, and its hide, for a smith
+                    foreach (var id in new[] { "glandula_sapo", "cuero_sapo" })
+                    {
+                        var it = Merchants.Item(id);
+                        if (it != null) items.Add(new KeyValuePair<ItemDef, int>(it, 1));
+                    }
+                    break;
                 case "comerciante":
                     add("Venda", 1 + rng.Next(2));
                     add(healing[rng.Next(healing.Length)], 1);
@@ -175,6 +183,7 @@ namespace BrumaPx.World
                 case "saqueador": return r < 0.75 ? 3 + rng.Next(8) : 0;
                 case "ballestero": return r < 0.75 ? 4 + rng.Next(9) : 0;
                 case "medico": return 0;
+                case "reysapo": return 10 + rng.Next(15);      // what its victims carried
                 default: return r < 0.12 ? 1 + rng.Next(3) : 0;
             }
         }
@@ -1438,6 +1447,52 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             return null;
         }
 
+        bool _phaseSpawn;
+
+        /// <summary>
+        /// The enemies of a marker that comes with a jump (phase 1 or 2 in the map tool), under their own root, in
+        /// the same places every time. Stage5 calls it when the hero comes near and the jump has happened.
+        /// </summary>
+        public GameObject SpawnPhaseGroup(MapMarker m)
+        {
+            string key = EnemyKey(m.type);
+            if (key == null) return null;
+            var root = new GameObject("Fase " + m.id);
+            root.transform.SetParent(transform, false);
+            _phaseSpawn = true;
+            try { SpawnEnemies(root.transform, m, new Vector3(m.x, 0f, m.z), key, new System.Random(m.id.GetHashCode() ^ 0x5A17)); }
+            finally { _phaseSpawn = false; }
+            return root;
+        }
+
+        /// <summary>The prefab of an enemy marker type, or null if the type is not an enemy.</summary>
+        public static string EnemyKey(string type)
+        {
+            switch (type)
+            {
+                case "infectado": return "Infectado";
+                case "hinchado": return "Hinchado";
+                case "sabueso": return "Sabueso";
+                case "saqueador": return "Saqueador";
+                case "ballestero": return "Ballestero";
+                case "emboscador": return "Emboscador";
+                case "tomado": return "Tomado";
+                default: return null;
+            }
+        }
+
+        /// <summary>The material of the Bruma clouds (the one the bloated infected leave), for clouds made elsewhere.</summary>
+        public Material BrumaCloudMaterial
+        {
+            get
+            {
+                GameObject p;
+                if (!_prefabs.TryGetValue("Hinchado", out p) || p == null) return null;
+                var t = p.GetComponent<BrumaPx.Combat.EnemyTraits>();
+                return t != null ? t.cloudMaterial : null;
+            }
+        }
+
         void SpawnEnemies(Transform parent, MapMarker m, Vector3 p, string key, System.Random rng)
         {
             int n = Mathf.Max(1, m.n);
@@ -1448,6 +1503,9 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
                 float yaw = Mathf.Round(R(rng) * 8f) * 45f;
                 float pick = key == "Infectado" ? R(rng) : 0f;   // drawn even for the dead, so the rest of the chunk stays the same
                 string name = key + " " + m.id + (n > 1 ? "." + (i + 1) : string.Empty);
+                // a group that comes with a jump (the phase of its marker) is not the chunk's: Stage5 brings it when
+                // the jump has happened (claude/capitulo-1-logica.md, stage 5); the draws above still happen
+                if (m.phase > 0 && !_phaseSpawn) continue;
                 if (BrumaPx.Save.WorldState.Killed.Contains(name)) continue;   // died in an earlier session
                 var g = Spawn(key, pos, yaw, 1f, parent);
                 if (g == null) continue;

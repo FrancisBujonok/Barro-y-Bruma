@@ -14,7 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Save.SaveCatalog
   items:
   - {fileID: 11400000, guid: 4316f17dfa05ec2438b98c54ae117ff6, type: 2}
+  - {fileID: 11400000, guid: 4ed02e2ed7f919348bc10d4e9b709847, type: 2}
+  - {fileID: 11400000, guid: afea94a65c27cd241bf228fb1dda85d1, type: 2}
   - {fileID: 11400000, guid: b484ecb9815bdfd4384e825a3a5c32e3, type: 2}
+  - {fileID: 11400000, guid: ea5d9ba734e63564182274635108cd7b, type: 2}
   - {fileID: 11400000, guid: 0c94520f7ed805f4caa14a3fdd1d7d12, type: 2}
   - {fileID: 11400000, guid: 737a16a38ba3bad4eb0a5761f37255a1, type: 2}
   - {fileID: 11400000, guid: b286461d3a69fd14ca2cf6500d88e08d, type: 2}

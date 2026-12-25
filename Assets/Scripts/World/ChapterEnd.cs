@@ -12,6 +12,8 @@ namespace BrumaPx.World
     /// The close of a chapter: the hero stops, the picture goes to black in Bayer steps, the end text comes up
     /// (drawn in the menu's font and palette, 480 x 270), the game is saved for the next chapter and the menu
     /// is loaded. Any key after the text is up skips the wait.
+    /// 2026-12-24 (stage 5 of claude/capitulo-1-logica.md): after the end text, a second page, "Lo que dejaste
+    /// atrás", with one line per NPC (Stage5.Summary), written one by one.
     /// </summary>
     public sealed class ChapterEnd : MonoBehaviour
     {
@@ -107,6 +109,9 @@ namespace BrumaPx.World
             }
             back.enabled = true;
 
+            // what the hero left behind, read before the save moves the world on (one line per NPC)
+            var summary = _chapter == 1 ? Stage5.Summary() : new System.Collections.Generic.List<string>();
+
             // saved before the text: closing the game now still keeps the chapter done
             BrumaPx.Save.SaveGame.SaveChapterEnd(_chapter + 1);
 
@@ -126,8 +131,38 @@ namespace BrumaPx.World
                 if (shown > 2.6f) DrawCentered(l3, cx, y0 + 42, TextDim);
                 _canvas.Apply();
                 bool skip = shown > 3.2f && AnyKey();
-                if (shown > 7.5f || skip) break;
+                if (shown > (summary.Count > 0 ? 6f : 7.5f) || skip) break;
                 yield return null;
+            }
+
+            // the second page: what was left behind, one line at a time under its title
+            if (summary.Count > 0)
+            {
+                yield return null;                       // the key that closed the first page does not close this one
+                const float each = 0.55f;
+                float allIn = 1.4f + each * summary.Count;
+                shown = 0f;
+                while (true)
+                {
+                    shown += Time.unscaledDeltaTime;
+                    _canvas.Fill(0, 0, PixelCanvas.W, PixelCanvas.H, Black);
+                    int cx = PixelCanvas.W / 2;
+                    int top = 135 - (40 + summary.Count * 15) / 2;
+                    if (shown > 0.3f) DrawCentered("Lo que dejaste atrás", cx, top, TextOn);
+                    if (shown > 0.7f) for (int i = -14; i <= 14; i++) _canvas.Set(cx + i, top + 17, Mark);
+                    for (int i = 0; i < summary.Count; i++)
+                    {
+                        float at = 1.4f + each * i;
+                        if (shown < at) break;
+                        // the newest line is bright for a moment, then settles with the others
+                        DrawCentered(summary[i], cx, top + 30 + i * 15, shown - at < 0.35f ? TextOn : TextOff);
+                    }
+                    if (shown > allIn + 1.2f) DrawCentered("Cualquier tecla para seguir", cx, PixelCanvas.H - 24, TextDim);
+                    _canvas.Apply();
+                    bool skip = shown > allIn + 0.6f && AnyKey();
+                    if (shown > allIn + 14f || skip) break;
+                    yield return null;
+                }
             }
 
             Running = false;

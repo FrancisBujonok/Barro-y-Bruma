@@ -31,10 +31,18 @@ namespace BrumaPx.World
             return c;
         }
 
+        /// <summary>A body that never fades (the Rey Sapo: its remains are searched for the gland and the hide).</summary>
+        public bool Stays { get; private set; }
+
         void Awake()
         {
             DiedAt = Time.time;
             crowAt = DiedAt + Random.Range(5f, 14f);
+            if (gameObject.name.StartsWith("Jefe"))
+            {
+                Stays = true;
+                Stage5.OnBossDied(gameObject);
+            }
             // looters and crossbowmen carry a few coins (claude/capitulo-1-logica.md): their body can be searched
             string n = gameObject.name;
             string table = n.StartsWith("Saqueador") ? "saqueador" : n.StartsWith("Ballestero") ? "ballestero" : null;
@@ -54,7 +62,7 @@ namespace BrumaPx.World
         void Update()
         {
             float age = Time.time - DiedAt;
-            if (age < Linger) return;
+            if (Stays || age < Linger) return;
             if (_sprites == null) _sprites = GetComponentsInChildren<DioramaSprite>(true);
             float f = Mathf.Clamp01(1f - (age - Linger) / FadeTime);
             for (int i = 0; i < _sprites.Length; i++) if (_sprites[i] != null) _sprites[i].fade = f;

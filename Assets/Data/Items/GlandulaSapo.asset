@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8949785af603b404298785ebf9439ef1, type: 3}
+  m_Name: GlandulaSapo
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.ItemDef
+  _id: glandula_sapo
+  _displayName: "Gl\xE1ndula del Rey Sapo"
+  _description: "Una bolsa de carne del tama\xF1o de un pu\xF1o, llena de bilis verde.
+    Todav\xEDa late un poco. La curandera sabr\xEDa qu\xE9 hacer con ella."
+  _maxStack: 1
+  _effect: 0
+  _amount: 0
+  _closesWound: 0
+  _duration: 0
+  _disinfects: 0
+  _tint: {r: 0.41960785, g: 0.16470589, b: 0.14117648, a: 1}
+  _worldShape: 0
+  _worldSize: {x: 0.22, y: 0.18, z: 0.2}
+  _worldMaterial: {fileID: 0}

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace BrumaPx.Data
 {
     /// <summary>What an item does when it is used.</summary>
-    public enum ItemEffect { None, Heal, RestoreStamina, PalliateBruma, CureZone }
+    public enum ItemEffect { None, Heal, RestoreStamina, PalliateBruma, CureZone, CureBody }   // CureBody: 2026-12-24, the elixir from the Rey Sapo's gland
 
     /// <summary>
     /// One kind of item, kept as a file so new ones are made in the editor without touching code.
@@ -67,6 +67,7 @@ namespace BrumaPx.Data
                     case ItemEffect.RestoreStamina: return "Devuelve " + Mathf.RoundToInt(_amount) + " de aguante";
                     case ItemEffect.PalliateBruma: return "Frena la Bruma " + Mathf.RoundToInt(_duration) + " s y da " + Mathf.RoundToInt(_amount) + " de resistencia" + (_disinfects ? "; limpia heridas" : string.Empty);
                     case ItemEffect.CureZone: return "Baja " + Mathf.RoundToInt(_amount) + " de Bruma en una zona";
+                    case ItemEffect.CureBody: return "Baja " + Mathf.RoundToInt(_amount) + " de Bruma en todo el cuerpo";
                     default: return "Sin uso directo";
                 }
             }
