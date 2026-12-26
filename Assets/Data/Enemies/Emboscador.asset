@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Emboscador de la niebla
   _maxHealth: 40
   _radius: 0.35
+  _experience: 15
   _walkSpeed: 1.4
   _chaseSpeed: 3
   _sightRange: 6
@@ -30,6 +31,9 @@ MonoBehaviour:
   _attackArcDegrees: 100
   _attackNoise: 3
   _brumaOnHit: 4
+  _hitReach: 0.35
+  _attackTracking: 0
+  _attackLunge: 0
   _staggerThreshold: 12
   _staggerSeconds: 0.5
   _knockbackScale: 1

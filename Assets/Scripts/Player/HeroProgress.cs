@@ -7,7 +7,7 @@ namespace BrumaPx.Player
 {
     /// <summary>
     /// Skill points and which skill nodes the hero has learned. Nothing earns points yet and no node does anything yet;
-    /// this only holds the state the notebook shows.
+    /// this only holds the state the notebook shows. (The points that raise stats after sleeping are HeroGrowth's.)
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HeroProgress : MonoBehaviour

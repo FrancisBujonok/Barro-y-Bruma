@@ -16,6 +16,13 @@ MonoBehaviour:
   _displayName: Ratero
   _order: 2
   _arrival: El pasaje no era tuyo. La bolsa, tampoco.
+  _notes:
+  - "El pasaje estaba a nombre de otro. La bolsa, tambi\xE9n. Cenizal era el final
+    del camino y me pareci\xF3 bastante lejos."
+  - En la puerta de Cenizal revisan los brazos, no los bolsillos. Por una vez tengo
+    suerte.
+  - "So\xF1\xE9 con el due\xF1o de la bolsa. Tos\xEDa. Debajo de las monedas hab\xEDa
+    un pa\xF1uelo con manchas oscuras."
   _fuerza: 2
   _vigor: 2
   _agilidad: 5

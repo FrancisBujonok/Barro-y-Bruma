@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Rey Sapo
   _maxHealth: 320
   _radius: 1
+  _experience: 100
   _walkSpeed: 1
   _chaseSpeed: 2.7
   _sightRange: 11

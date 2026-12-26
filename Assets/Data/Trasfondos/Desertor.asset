@@ -17,6 +17,13 @@ MonoBehaviour:
   _order: 5
   _arrival: "Dejaste la guarnici\xF3n de noche. El primer carruaje que pas\xF3 iba
     a Cenizal."
+  _notes:
+  - "Dej\xE9 la guarnici\xF3n de noche. El primer carruaje que pas\xF3 ven\xEDa para
+    Cenizal y no pregunt\xE9 m\xE1s."
+  - "El guardia de la puerta me mir\xF3 las botas antes que la cara. Todav\xEDa son
+    botas de soldado."
+  - "So\xF1\xE9 con la orden: cerrar el puente con la gente del otro lado. La cumpl\xED.
+    Me fui despu\xE9s, no antes."
   _fuerza: 4
   _vigor: 4
   _agilidad: 4

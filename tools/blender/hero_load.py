@@ -5,7 +5,7 @@
 import bpy, os
 
 HERO_TOOLS = r"C:\Users\franc\Documents\PixelGame\BrumaPx\tools\blender"
-HERO_FILES = ['hero_pose.py', 'hero_render.py', 'hero_clips.py', 'hero_layers.py', 'hero_cloak_sim.py']
+HERO_FILES = ['hero_pose.py', 'hero_render.py', 'hero_clips.py', 'hero_layers.py', 'hero_lanes.py', 'hero_cloak_sim.py']
 
 
 def HL_reload():

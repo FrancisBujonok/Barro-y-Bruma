@@ -69,6 +69,7 @@ namespace BrumaPx.Save
             Purse.Clear();
             Merchants.Clear();
             HeroOrigin.Clear();
+            HeroGrowth.Clear();
         }
 
         // ------------------------------------------------------------------------------------------ write
@@ -210,6 +211,7 @@ namespace BrumaPx.Save
             Purse.WriteTo(d);
             Merchants.WriteTo(d);
             HeroOrigin.WriteTo(d);
+            HeroGrowth.WriteTo(d);
             return d;
         }
 
@@ -282,6 +284,7 @@ namespace BrumaPx.Save
             Purse.ReadFrom(d);
             Merchants.ReadFrom(d);
             HeroOrigin.ReadFrom(d);
+            HeroGrowth.ReadFrom(d);
 
             var hero = UnityEngine.Object.FindFirstObjectByType<DioramaHero>();
             if (hero == null) yield break;

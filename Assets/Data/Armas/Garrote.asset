@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Garrote
   _description: Un palo grueso, para cuando el regateo sale mal.
   _class: 0
-  _look: arma_ligera
+  _look: 
   _damage: 0.95
   _staminaCost: 1
   _swingTime: 1.1

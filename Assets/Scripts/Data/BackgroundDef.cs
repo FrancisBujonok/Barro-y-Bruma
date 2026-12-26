@@ -15,6 +15,30 @@ namespace BrumaPx.Data
         static readonly string[] Names = { "Fuerza", "Vigor", "Agilidad", "Percepción", "Saber", "Labia" };
 
         public static string Label(HeroStat stat) { return Names[(int)stat]; }
+
+        /// <summary>What a value of a stat does, in words, for the notebook. The numbers are the ones of HeroOrigin
+        /// (5 % per point away from 3; 10 % in prices).</summary>
+        public static string Effect(HeroStat stat, int value)
+        {
+            int d = value - Average;
+            if (d == 0) return "Ni más ni menos que cualquiera.";
+            string pct = "un " + Mathf.Abs(d) * 5 + " %", more = d > 0 ? " más" : " menos", less = d > 0 ? " menos" : " más";
+            switch (stat)
+            {
+                case HeroStat.Fuerza: return "Pegas " + pct + more + " y parar un golpe cuesta " + pct + less + ".";
+                case HeroStat.Vigor: return "Tienes " + pct + more + " de vida y la Bruma te gasta " + pct + less + ".";
+                case HeroStat.Agilidad:
+                    return d > 0 ? "El aguante vuelve " + pct + " antes. Ruedas y pisas más liviano."
+                                 : "El aguante vuelve " + pct + " después. Ruedas y pisas más pesado.";
+                case HeroStat.Percepcion:
+                    return "Ves " + pct + more + " lejos en la niebla y encuentras" + more + " al registrar.";
+                case HeroStat.Saber:
+                    return "Tus remedios rinden " + pct + more + (d > 0 ? " y puedes usarlos más seguido." : " y tardas más entre uno y otro.");
+                default:
+                    string p = "un " + Mathf.Abs(d) * 10 + " %";
+                    return "Pagas " + p + less + " y te pagan " + p + more + ".";
+            }
+        }
     }
 
     /// <summary>The skill each background brings. What each one does is in HeroOrigin and where it is asked for.</summary>
@@ -62,6 +86,9 @@ namespace BrumaPx.Data
         [SerializeField] int _order;
         [Tooltip("Why he was in the coach to Cenizal. For the new game page.")]
         [SerializeField, TextArea(2, 4)] string _arrival = string.Empty;
+        [Tooltip("What he writes about himself in the notebook, little by little: at the start, when he reaches Cenizal " +
+                 "and after the first sleep. About 130 letters each.")]
+        [SerializeField, TextArea(2, 5)] string[] _notes = new string[0];
 
         [Header("Stats (1 to 5, 3 changes nothing; every background adds up to 18)")]
         [SerializeField, Range(1, 5)] int _fuerza = 3;
@@ -92,6 +119,8 @@ namespace BrumaPx.Data
         public string DisplayName { get { return _displayName; } }
         public int Order { get { return _order; } }
         public string Arrival { get { return _arrival; } }
+        /// <summary>His own notes for the notebook, in the order they come (see NotebookView.OriginNoteKnown).</summary>
+        public string[] Notes { get { return _notes; } }
         public BackgroundSkill Skill { get { return _skill; } }
         public string SkillName { get { return _skillName; } }
         public string SkillText { get { return _skillText; } }

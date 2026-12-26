@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Sabueso de Bruma
   _maxHealth: 14
   _radius: 0.3
+  _experience: 5
   _walkSpeed: 1.8
   _chaseSpeed: 4.4
   _sightRange: 8
@@ -30,6 +31,9 @@ MonoBehaviour:
   _attackArcDegrees: 80
   _attackNoise: 2
   _brumaOnHit: 2
+  _hitReach: 0.35
+  _attackTracking: 0
+  _attackLunge: 0
   _staggerThreshold: 8
   _staggerSeconds: 0.5
   _knockbackScale: 1.8

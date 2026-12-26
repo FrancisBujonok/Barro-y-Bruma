@@ -68,6 +68,7 @@ namespace BrumaPx.World
             var e = new Entry { day = ChapterState.Day, title = title ?? string.Empty, text = text ?? string.Empty };
             List.Add(e);
             Unread++;
+            if (notice) BrumaPx.Player.HeroGrowth.Gain(BrumaPx.Player.HeroGrowth.Discovery);   // he found something out
             if (notice) MapWorld.Banner("Anotado en el cuaderno: " + e.title + ".", 4f);
             if (Added != null) Added(e);
         }

@@ -447,7 +447,9 @@ namespace BrumaPx.Combat
 
         void OnDied()
         {
-            BrumaPx.Save.WorldState.Killed.Add(gameObject.name);
+            // the first time this one dies the hero learns something
+            if (BrumaPx.Save.WorldState.Killed.Add(gameObject.name) && profile != null)
+                BrumaPx.Player.HeroGrowth.Gain(profile.Experience);
             if (_state == State.Special) CancelSpecial();
             _state = State.Dead;
             _deadClock = 0f;

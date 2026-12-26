@@ -138,6 +138,9 @@ namespace BrumaPx.UI.Hud
             // at a refuge
             if (Refuge.At(hp) != null) Want("refugio");
 
+            // points to spend after sleeping
+            if (HeroGrowth.Points > 0) Want("nivel");
+
             // something written in the notebook after the first note
             if (Journal.Unread > 0 && Journal.Entries.Count >= 2) Want("cuaderno");
         }
@@ -167,6 +170,10 @@ namespace BrumaPx.UI.Hud
                 case "refugio":
                     keys = new[] { InputBindings.Label(GameAction.Interact) };
                     words = new[] { "descansar: cura, repone y guarda la partida" };
+                    break;
+                case "nivel":
+                    keys = new[] { InputBindings.Label(GameAction.Notebook) };
+                    words = new[] { "repartir en el cuaderno lo que aprendiste" };
                     break;
                 default:
                     keys = new[] { InputBindings.Label(GameAction.Notebook) };

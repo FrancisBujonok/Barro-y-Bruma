@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Hinchado
   _maxHealth: 80
   _radius: 0.55
+  _experience: 18
   _walkSpeed: 0.8
   _chaseSpeed: 1.5
   _sightRange: 6
@@ -30,6 +31,9 @@ MonoBehaviour:
   _attackArcDegrees: 120
   _attackNoise: 3
   _brumaOnHit: 10
+  _hitReach: 0.35
+  _attackTracking: 0
+  _attackLunge: 0
   _staggerThreshold: 30
   _staggerSeconds: 0.5
   _knockbackScale: 0.4

@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Cuchillo de cirujano
   _description: Hoja fina, siempre afilada. Sirve para abscesos y para otras cosas.
   _class: 0
-  _look: arma_ligera
+  _look: cuchillo
   _damage: 0.75
   _staminaCost: 0.65
   _swingTime: 0.75

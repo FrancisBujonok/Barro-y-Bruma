@@ -207,6 +207,7 @@ def apply(state, d=0):
     set_sword(state.get('sword', 'hand'))
     set_axe(state.get('axe', 'back'))
     set_shield(state.get('shield', 'back' if state.get('sword', 'hand') != 'hand' else 'hand'))
+    set_weapons(state)
     if state.get('cloaksim'):
         set_cloak((0, 0, 0))      # the simulated shape is measured on the cloak hanging straight from the torso
     elif 'cloak' in state:
@@ -444,6 +445,42 @@ def set_shield(mode):
         c = bpy.data.objects.get(n + '_B')
         if c:
             c.hide_render = hand
+
+
+# The weapons of the backgrounds (hero_weapons_build.py). One hand: they go where the sword goes. The spade goes
+# where the axe goes. The crook is put away on his back: at the hip only while the hand is still pushing it down.
+WEAPONS_1H = ['cuchillo', 'hoz', 'cayado', 'garrote', 'hachuela']
+WEAPONS_2H = ['pala']
+
+
+def set_weapons(state):
+    """Shows the pieces in hand or put away. state['roll'] (degrees, optional): the weapon turned in the fist, so
+    that a sickle or a hatchet strikes with its edge (hero_lanes.py works it out for the blows)."""
+    if 'W_pala' not in bpy.data.objects:
+        return
+    sword, axe = state.get('sword', 'hand'), state.get('axe', 'back')
+    sliding = sword not in ('hand', 'sheath')
+    for id_ in WEAPONS_1H + WEAPONS_2H:
+        hand = (axe if id_ in WEAPONS_2H else sword) == 'hand'
+        e = bpy.data.objects['W_' + id_]
+        if 'base' not in e:
+            e['base'] = [v for row in e.matrix_basis for v in row]
+        b = e['base']
+        e.matrix_basis = (Matrix([b[i * 4:i * 4 + 4] for i in range(4)])
+                          @ Matrix.Rotation(math.radians(state.get('roll', 0.0)), 4, 'Z'))
+        for c in e.children:
+            c.hide_render = not hand
+        hip = bpy.data.objects.get('W_' + id_ + '_Cinto')
+        back = bpy.data.objects.get('W_' + id_ + '_Espalda')
+        if hip:
+            if 'z' not in hip:
+                hip['z'] = hip.location.z
+            hip.location.z = hip['z'] + (0.62 * float(sword) if sliding else 0.0)
+            for c in hip.children:
+                c.hide_render = hand or (back is not None and not sliding)
+        if back:
+            for c in back.children:
+                c.hide_render = hand or (id_ in WEAPONS_1H and sliding)
 
 
 def sheath_grip(D=None):

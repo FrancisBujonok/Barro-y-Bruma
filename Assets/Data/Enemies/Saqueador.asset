@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Saqueador
   _maxHealth: 45
   _radius: 0.35
+  _experience: 12
   _walkSpeed: 1.5
   _chaseSpeed: 3.4
   _sightRange: 9
@@ -29,9 +30,24 @@ MonoBehaviour:
   _attackRecovery: 0.55
   _attackArcDegrees: 90
   _attackNoise: 5
+  _brumaOnHit: 0
+  _hitReach: 0.35
+  _attackTracking: 0
+  _attackLunge: 0
   _staggerThreshold: 18
   _staggerSeconds: 0.4
   _knockbackScale: 0.8
   _canSidestep: 1
   _sidestepChance: 0.4
   _sidestepDistance: 1.4
+  _packRadius: 0
+  _projectileSpeed: 0
+  _keepDistance: 0
+  _ambushRange: 0
+  _lungeSpeedFactor: 1.9
+  _lungeSeconds: 0.7
+  _auraRadius: 0
+  _auraDensity: 0.6
+  _deathCloudRadius: 0
+  _deathCloudSeconds: 25
+  _deathCloudDensity: 1

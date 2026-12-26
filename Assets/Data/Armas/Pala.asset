@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Pala
   _description: Hierro gastado de tanto cavar. A dos manos, llega lejos.
   _class: 1
-  _look: arma_pesada
+  _look: 
   _damage: 1.35
   _staminaCost: 1.3
   _swingTime: 1.3

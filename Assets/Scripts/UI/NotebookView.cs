@@ -12,7 +12,10 @@ namespace BrumaPx.UI
     /// with thread. It can be read anywhere, but points are only spent inside a refuge. Opening it pauses the game.
     /// For now the example branch has blank notes ("???") and nothing earns points yet.
     /// Then comes the diary (Journal): what the hero found out, by day, newest first. It opens on the diary
-    /// when something new was written since the last look. Once the boy of the tower gave him his map, a last page
+    /// when something new was written since the last look. After it, the page about himself ("Quién soy", 2026-12-25):
+    /// who he was, why he came (told little by little), his skill and his six stats; the points that come after
+    /// sleeping (HeroGrowth) are spent there, with a second press to confirm, and the notebook opens on it when there
+    /// are new ones. Once the boy of the tower gave him his map, a last page
     /// shows it (SurvivorMap), with the cross where the Emboscador hides.
     /// This keeps the state and the keys; PixelHud draws the notebook as an open book (DrawNotebook).
     /// (2026-12-25: the old uGUI panel was removed.)
@@ -44,9 +47,13 @@ namespace BrumaPx.UI
 
         bool OnDiary { get { return _branch == branches.Length; } }
         bool HasMap { get { return ChapterState.Has(SurvivorMap.Flag); } }
-        int MapIndex { get { return branches.Length + 1; } }
+        int SelfIndex { get { return branches.Length + 1; } }
+        bool OnSelf { get { return _branch == SelfIndex; } }
+        int MapIndex { get { return branches.Length + 2; } }
         bool OnMap { get { return _branch == MapIndex; } }
-        int Pages { get { return branches.Length + (HasMap ? 2 : 1); } }
+        int Pages { get { return branches.Length + (HasMap ? 3 : 2); } }
+        int _stat;
+        bool _raising;
 
         public bool IsOpen { get { return _open; } }
 
@@ -55,6 +62,22 @@ namespace BrumaPx.UI
         public int PageCount { get { return Pages; } }
         public bool PageIsDiary { get { return OnDiary; } }
         public bool PageIsMap { get { return OnMap; } }
+        public bool PageIsSelf { get { return OnSelf; } }
+        /// <summary>The page about himself: the stat under the cursor, and whether E was pressed once on it.</summary>
+        public HeroStat SelectedStat { get { return (HeroStat)_stat; } }
+        public bool Raising { get { return _raising; } }
+
+        /// <summary>His notes about himself come little by little: the first from the start, the second when he
+        /// reaches Cenizal, the third after the first sleep.</summary>
+        public static bool OriginNoteKnown(int i)
+        {
+            switch (i)
+            {
+                case 0: return true;
+                case 1: return ChapterState.Has(ChapterState.FlagCenizal);
+                default: return ChapterState.Jump >= i - 1;
+            }
+        }
         public bool MapGiven { get { return HasMap; } }
         public int DiaryScroll { get { return _diaryScroll; } }
         public int SelectedNode { get { return _selected; } }
@@ -74,7 +97,7 @@ namespace BrumaPx.UI
         public string PageTitle(int i)
         {
             if (i < branches.Length) return branches[i] != null ? branches[i].DisplayName : "?";
-            return i == branches.Length ? "Diario" : "Mapa";
+            return i == branches.Length ? "Diario" : i == SelfIndex ? "Quién soy" : "Mapa";
         }
         public string BranchSummary { get { var d = _branch < branches.Length ? branches[_branch] : null; return d != null ? d.Summary : string.Empty; } }
 
@@ -116,7 +139,8 @@ namespace BrumaPx.UI
             combat.InputLocked = true;
             Time.timeScale = 0f;
             if (_branch >= Pages) _branch = branches.Length;
-            if (Journal.Unread > 0) { _branch = branches.Length; _diaryScroll = 0; }
+            if (HeroGrowth.Fresh && HeroGrowth.Points > 0) _branch = SelfIndex;       // the red dot keeps the diary in mind
+            else if (Journal.Unread > 0) { _branch = branches.Length; _diaryScroll = 0; }
             ShowBranch(_branch);
         }
 
@@ -136,6 +160,11 @@ namespace BrumaPx.UI
             if (step != Vector2Int.zero)
             {
                 if (OnDiary) ScrollDiary(-step.y);
+                else if (OnSelf)
+                {
+                    if (step.y != 0) _stat = (_stat - step.y + HeroStatInfo.Count) % HeroStatInfo.Count;
+                    _raising = false;
+                }
                 else if (!OnMap) MoveSelection(step);
             }
 
@@ -143,7 +172,11 @@ namespace BrumaPx.UI
             int page = DioramaInput.PageStep();
             if (page != 0) ShowBranch((_branch + page + pages) % pages);
 
-            if (DioramaInput.AdvancePressed()) TryLearn();
+            if (DioramaInput.AdvancePressed())
+            {
+                if (OnSelf) TryRaise();
+                else TryLearn();
+            }
         }
 
         // ------------------------------------------------------------------------------------------ pages
@@ -154,6 +187,8 @@ namespace BrumaPx.UI
             // only the notes and where they sit on the page, for the arrows and for PixelHud
             _nodes.Clear();
             _selected = 0;
+            _raising = false;
+            if (OnSelf) { HeroGrowth.Fresh = false; return; }
             if (OnDiary) { Journal.Unread = 0; _diaryScroll = Mathf.Clamp(_diaryScroll, 0, Mathf.Max(0, Journal.Entries.Count - 1)); return; }
             if (OnMap) return;
             var def = branches.Length > 0 && _branch < branches.Length ? branches[_branch] : null;
@@ -198,6 +233,18 @@ namespace BrumaPx.UI
             }
             if (best < 0) return;
             _selected = best;
+        }
+
+        // the first press asks, the second one spends the point: there is no way back
+        void TryRaise()
+        {
+            var stat = (HeroStat)_stat;
+            if (!HeroGrowth.CanRaise(stat)) { _raising = false; return; }
+            if (!_raising) { _raising = true; return; }
+            _raising = false;
+            if (!HeroGrowth.Raise(stat)) return;
+            var am = BrumaPx.Audio.AudioManager.Instance;
+            if (am != null) am.Play("ui_pluma", null, 0.8f, BrumaPx.Audio.AudioChannel.Interfaz, 0.03f, 0.05f);
         }
 
         void TryLearn()

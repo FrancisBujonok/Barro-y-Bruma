@@ -39,6 +39,12 @@ namespace BrumaPx.Save
         public string[] arsenal = new string[0];
         // who he was before the coach (HeroOrigin); "" = no background
         public string background = string.Empty;
+        // what he learned (HeroGrowth): experience, the level he had when he last slept, points to spend and what each
+        // stat was raised (in the order of HeroStat). Games saved before 2026-12-25 start at level 1.
+        public int experience;
+        public int settledLevel = 1;
+        public int statPoints;
+        public int[] statsRaised = new int[0];
 
         // the body against the Bruma
         public float resistance = -1f;

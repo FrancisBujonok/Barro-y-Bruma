@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Cuchillo
   _description: Corto y liviano. Hay que arrimarse, pero no cansa.
   _class: 0
-  _look: arma_ligera
+  _look: 
   _damage: 0.75
   _staminaCost: 0.65
   _swingTime: 0.75

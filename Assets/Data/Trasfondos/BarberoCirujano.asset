@@ -17,6 +17,12 @@ MonoBehaviour:
   _order: 4
   _arrival: "Aprendiste con un m\xE9dico de la peste, hasta que viste c\xF3mo trabajaba.
     En Cenizal no te conoce nadie."
+  _notes:
+  - "Saco muelas, coso y sangro. En Cenizal no me conoce nadie, y as\xED lo prefiero."
+  - "Dicen que hay un m\xE9dico de la peste cerca. Conozco el olor del vinagre y
+    lo que a veces tapa."
+  - "So\xF1\xE9 con el cuaderno de mi maestro: nombres, dosis, fechas. Yo le sosten\xEDa
+    la l\xE1mpara. Irme no alcanz\xF3."
   _fuerza: 3
   _vigor: 2
   _agilidad: 3

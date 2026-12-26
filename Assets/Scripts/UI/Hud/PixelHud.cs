@@ -110,6 +110,7 @@ namespace BrumaPx.UI.Hud
             if (_combat != null) { _combat.Announce -= OnAnnounce; _combat.Exhausted -= OnExhausted; }
             if (_health != null) _health.Damaged -= OnDamaged;
             if (_body != null) _body.Notice -= OnAnnounce;
+            HeroGrowth.Announce -= OnAnnounceLong;
             if (_c != null && _c.Texture != null) Destroy(_c.Texture);
         }
 
@@ -135,6 +136,7 @@ namespace BrumaPx.UI.Hud
             _combat.Exhausted += OnExhausted;
             if (_health != null) { _health.Damaged += OnDamaged; _lastHp = _ghost = Hp01(); }
             if (_body != null) _body.Notice += OnAnnounce;
+            HeroGrowth.Announce += OnAnnounceLong;
 
             BuildView();
             // the B that closes these does not also roll (InputPump)
@@ -235,6 +237,8 @@ namespace BrumaPx.UI.Hud
             if (string.IsNullOrEmpty(text)) return;
             AddNote(text, 3f);
         }
+
+        void OnAnnounceLong(string text) { if (!string.IsNullOrEmpty(text)) AddNote(text, 6f); }
 
         void AddNote(string text, float seconds)
         {
@@ -477,8 +481,8 @@ namespace BrumaPx.UI.Hud
             int y = 60;
             for (int i = 0; i < _notes.Count; i++)
             {
-                Text(_f.Fit(_notes[i].text, 230), 8, y, HudCanvas.g9, HudCanvas.k0);
-                y += 12;
+                // (2026-12-25) a long one goes on in a second line: "Partida guardada." used to be cut
+                foreach (var line in _f.Wrap(_notes[i].text, 230, 2)) { Text(line, 8, y, HudCanvas.g9, HudCanvas.k0); y += 12; }
             }
         }
 

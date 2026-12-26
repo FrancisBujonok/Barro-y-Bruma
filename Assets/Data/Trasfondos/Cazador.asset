@@ -16,6 +16,11 @@ MonoBehaviour:
   _displayName: Cazador
   _order: 8
   _arrival: Algo mata el ganado en los campos de Cenizal. Pagan por cabeza.
+  _notes:
+  - Algo mata el ganado en los campos de Cenizal. Pagan por cabeza, y traje la hachuela.
+  - "Las huellas de los campos no son de lobo. Van en dos patas y despu\xE9s en cuatro."
+  - "So\xF1\xE9 con mi perro. Lo segu\xED tres d\xEDas por el bosque. Cuando lo encontr\xE9
+    ya no me conoc\xEDa."
   _fuerza: 3
   _vigor: 3
   _agilidad: 4

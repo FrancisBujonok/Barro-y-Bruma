@@ -43,6 +43,7 @@ namespace BrumaPx.World
             Rest(hero, health);
             bool saved = BrumaPx.Save.SaveGame.Save(_refuge.DisplayName);
             MapWorld.Banner("Descansas en " + _refuge.DisplayName + (saved ? ". Partida guardada." : ". Si caes, volverás aquí."), 4f);
+            if (HeroGrowth.Pending > 0) HeroGrowth.Say("Todavía no tienes sueño. Lo aprendido se asienta al dormir.");
         }
 
         /// <summary>What resting does: full health and stamina, and the hero comes back here if he falls.</summary>

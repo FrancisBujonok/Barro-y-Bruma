@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Hachuela
   _description: "De monte, para le\xF1a y para huesos. Muerde hondo de cerca."
   _class: 0
-  _look: arma_ligera
+  _look: 
   _damage: 1.1
   _staminaCost: 1.1
   _swingTime: 1.1

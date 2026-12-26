@@ -16,6 +16,13 @@ MonoBehaviour:
   _displayName: Sepulturero
   _order: 1
   _arrival: En Cenizal no dan abasto. Mandaron a buscar a alguien con pala propia.
+  _notes:
+  - Me mandaron a buscar de Cenizal. Pagan por fosa y dicen que no dan abasto. Traje
+    mi pala.
+  - "Vi los mont\xEDculos junto al camino. Quien los cav\xF3 ten\xEDa apuro, o miedo.
+    As\xED no se entierra a nadie."
+  - "So\xF1\xE9 con la \xFAltima fosa que cav\xE9 en mi pueblo. Era chica. Despu\xE9s
+    agarr\xE9 el primer trabajo que quedara lejos."
   _fuerza: 5
   _vigor: 4
   _agilidad: 2

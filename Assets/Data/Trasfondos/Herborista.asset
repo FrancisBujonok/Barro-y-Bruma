@@ -17,6 +17,13 @@ MonoBehaviour:
   _order: 3
   _arrival: "La curandera de Cenizal vende ra\xEDces que no crecen en otro lado.
     Ibas a comprarle."
+  _notes:
+  - "La curandera de por aqu\xED vende ra\xEDces que no crecen en otro lado. Ven\xEDa
+    a comprarle."
+  - "Cerca de Cenizal las plantas crecen torcidas. Llevo veinte a\xF1os mirando hojas
+    y nunca vi estas."
+  - "So\xF1\xE9 con mi hermana. No vine a comprar ra\xEDces: vine a buscar la que
+    a ella le falt\xF3."
   _fuerza: 2
   _vigor: 3
   _agilidad: 3

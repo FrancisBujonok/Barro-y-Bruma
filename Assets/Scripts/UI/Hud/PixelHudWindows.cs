@@ -129,7 +129,8 @@ namespace BrumaPx.UI.Hud
                 _c.Panel(tx, ty, tw, py - ty + 1, on ? HudCanvas.p1 : HudCanvas.k3, new[] { HudCanvas.k0, on ? HudCanvas.p0 : HudCanvas.k4, on ? HudCanvas.p0 : HudCanvas.k2 });
                 if (on) _c.HL(tx + 1, py, tw - 2, HudCanvas.p1);
                 Text(name, tx + 6, ty + 3, on ? HudCanvas.k1 : HudCanvas.p0, HudCanvas.None);
-                if (name == "Diario" && Journal.Unread > 0 && !on) _c.Rect(tx + tw - 5, ty + 2, 3, 3, HudCanvas.rv);      // something new
+                bool news = name == "Diario" ? Journal.Unread > 0 : name == "Quién soy" && HeroGrowth.Points > 0;
+                if (news && !on) _c.Rect(tx + tw - 5, ty + 2, 3, 3, HudCanvas.rv);      // something new, or points to spend
                 tx += tw + 3;
             }
             string day = "Día " + ChapterState.Day;
@@ -139,6 +140,7 @@ namespace BrumaPx.UI.Hud
             int cx0 = lx + 10, cw = pw - 22;
             int cx1 = rx + 12;
             if (nb.PageIsDiary) DrawDiary(cx0, cx1, py + 8, cw, ph - 14);
+            else if (nb.PageIsSelf) DrawSelfPage(cx0, cx1, py, cw, ph);
             else if (nb.PageIsMap) DrawMapPage(lx, rx, py, pw, ph, cx1, cw);
             else DrawBranch(lx, rx, py, pw, ph, cx1, cw);
         }
@@ -252,6 +254,102 @@ namespace BrumaPx.UI.Hud
                 _c.HL(ax, ay, 5, HudCanvas.k2); _c.HL(ax + 1, ay + 1, 3, HudCanvas.k2); _c.Put(ax + 2, ay + 2, HudCanvas.k2);
             }
             Footer(InputBindings.NavLabel + ": leer   " + PageKeys() + ": página   " + CloseKeys(GameAction.Notebook), list.Count + (list.Count == 1 ? " nota" : " notas"));
+        }
+
+        // The page about himself (2026-12-25): on the left who he was and why he came, with the notes that have not
+        // come yet scratched out; on the right his level, the six stats and his skill.
+        void DrawSelfPage(int x0, int x1, int py, int w, int ph)
+        {
+            var nb = _notebook;
+            var bg = HeroOrigin.Current;
+            int y = py + 8;
+            int tw = Text(bg != null ? bg.DisplayName : "Un viajero", x0, y, HudCanvas.k1, HudCanvas.None);
+            for (int i = 0; i < tw + 4; i++) _c.Put(x0 - 2 + i, y + 12 + ((i / 4) % 3 == 1 ? 1 : 0), HudCanvas.k2);
+            y += 20;
+            var notes = bg != null ? bg.Notes : null;
+            if (notes == null || notes.Length == 0) Para("Viajaba en el carruaje a Cenizal. Del resto no anoté nada.", x0, y, w, 4, HudCanvas.k3);
+            else
+                for (int n = 0; n < notes.Length; n++)
+                {
+                    if (NotebookView.OriginNoteKnown(n)) y = Para(notes[n], x0, y, w, 6, HudCanvas.k1) + 7;
+                    else
+                    {
+                        // something written and scratched out: it is there, and he is not ready to read it
+                        for (int l = 0; l < 2; l++)
+                        {
+                            int len = l == 0 ? w - 14 : w / 2 - 6;
+                            for (int i = 0; i < len; i++)
+                            {
+                                int h = Hash2(n * 97 + i / 3, l * 31 + 7) % 5;
+                                _c.Put(x0 + i, y + 4 + (h - 2) / 2, HudCanvas.k4);
+                                if (h > 1) _c.Put(x0 + i, y + 5 - (i / 5) % 2, HudCanvas.k3);
+                            }
+                            y += 10;
+                        }
+                        y += 5;
+                    }
+                }
+
+            // the right page: level and how far to the next one
+            y = py + 8;
+            Text("Nivel " + HeroGrowth.Level, x1, y, HudCanvas.k1, HudCanvas.None);
+            const int BarW = 90;
+            int bx = x1 + w - BarW, full = Mathf.RoundToInt(HeroGrowth.Progress01 * (BarW - 2));
+            _c.Rect(bx, y + 1, BarW, 6, HudCanvas.k2);
+            _c.Rect(bx + 1, y + 2, BarW - 2, 4, HudCanvas.p0);
+            _c.Rect(bx + 1, y + 2, full, 4, HudCanvas.r1);
+            if (full > 0) _c.HL(bx + 1, y + 2, full, HudCanvas.r2);
+            y += 13;
+            int pts = HeroGrowth.Points, wait = HeroGrowth.Pending;
+            var stat = nb.SelectedStat;
+            bool can = HeroGrowth.CanRaise(stat);
+            string say;
+            Color32 ink = HudCanvas.r1;
+            if (nb.Raising && can) say = "¿" + HeroStatInfo.Label(stat) + " a " + (HeroOrigin.Stat(stat) + 1) + "? " + InputBindings.AcceptLabel + " otra vez: sí";
+            else if (pts > 0) say = pts == 1 ? "Un punto para repartir" : pts + " puntos para repartir";
+            else if (wait > 0) say = wait == 1 ? "Un nivel espera a que duermas" : wait + " niveles esperan a que duermas";
+            else { say = "Lo vivido se asienta al dormir."; ink = HudCanvas.k4; }
+            Para(say, x1, y, w, 1, ink);
+            y += 15;
+
+            for (int i = 0; i < HeroStatInfo.Count; i++)
+            {
+                var s = (HeroStat)i;
+                int v = HeroOrigin.Stat(s), b = HeroOrigin.BaseStat(s);
+                bool sel = s == stat;
+                if (sel)
+                {
+                    _c.Rect(x1 - 4, y - 2, w + 6, 12, HudCanvas.p0);
+                    _c.Put(x1 - 8, y + 2, HudCanvas.k1); _c.VL(x1 - 8, y + 1, 5, HudCanvas.k1); _c.VL(x1 - 7, y + 2, 3, HudCanvas.k1); _c.Put(x1 - 6, y + 3, HudCanvas.k1);
+                }
+                Text(HeroStatInfo.Label(s), x1, y, sel ? HudCanvas.k0 : HudCanvas.k2, HudCanvas.None);
+                for (int k = 1; k <= HeroGrowth.StatMax; k++)
+                {
+                    int px = x1 + w - 12 - (HeroGrowth.StatMax - k + 1) * 11;
+                    bool next = sel && can && k == v + 1;
+                    if (k <= v) { _c.Rect(px, y, 8, 7, HudCanvas.k0); _c.Rect(px + 1, y + 1, 6, 5, k <= b ? HudCanvas.k3 : HudCanvas.r2); }
+                    else
+                    {
+                        // empty; the next one blinks when there is a point for it
+                        var rim = next && Mathf.Repeat(Time.unscaledTime, 1f) < 0.6f ? HudCanvas.rv : sel ? HudCanvas.k4 : HudCanvas.p0;
+                        _c.HL(px, y, 8, rim); _c.HL(px, y + 6, 8, rim); _c.VL(px, y, 7, rim); _c.VL(px + 7, y, 7, rim);
+                    }
+                }
+                TextR(v.ToString(), x1 + w, y, sel ? HudCanvas.k0 : HudCanvas.k2, HudCanvas.None);
+                y += 12;
+            }
+            y += 3;
+            Para(HeroStatInfo.Effect(stat, HeroOrigin.Stat(stat)), x1, y, w, 3, HudCanvas.k3);
+            y += 36;
+            for (int i = 0; i < w; i += 2) _c.Put(x1 + i, y - 1, HudCanvas.p0);
+            y += 4;
+            if (bg != null && !string.IsNullOrEmpty(bg.SkillName))
+            {
+                Text(bg.SkillName, x1, y, HudCanvas.r1, HudCanvas.None);
+                Para(bg.SkillText, x1, y + 12, w, 4, HudCanvas.k2);
+            }
+            else Para("Sin un oficio del que contar nada.", x1, y, w, 2, HudCanvas.k4);
+            Footer(InputBindings.NavLabel + ": elegir   " + (can ? InputBindings.AcceptLabel + ": subir   " : "") + PageKeys() + ": página   " + CloseKeys(GameAction.Notebook), null);
         }
 
         void DrawMapPage(int lx, int rx, int py, int pw, int ph, int cx1, int cw)

@@ -72,7 +72,14 @@ namespace BrumaPx.Player
 
         public static bool Has(BackgroundSkill skill) { return Current != null && Current.Skill == skill; }
 
-        public static int Stat(HeroStat stat) { return Current != null ? Current.Stat(stat) : HeroStatInfo.Average; }
+        /// <summary>The stat as it is now: the background's plus what he raised after sleeping (HeroGrowth).</summary>
+        public static int Stat(HeroStat stat)
+        {
+            return Mathf.Min(HeroGrowth.StatMax, BaseStat(stat) + HeroGrowth.Raised(stat));
+        }
+
+        /// <summary>The stat he came with.</summary>
+        public static int BaseStat(HeroStat stat) { return Current != null ? Current.Stat(stat) : HeroStatInfo.Average; }
 
         static float Up(HeroStat stat) { return 1f + Step * (Stat(stat) - HeroStatInfo.Average); }
         static float Down(HeroStat stat) { return 1f - Step * (Stat(stat) - HeroStatInfo.Average); }

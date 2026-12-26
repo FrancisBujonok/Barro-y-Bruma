@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Hoz
   _description: "Curva, para segar. Corta r\xE1pido y de costado."
   _class: 0
-  _look: arma_ligera
+  _look: 
   _damage: 0.85
   _staminaCost: 0.85
   _swingTime: 0.9

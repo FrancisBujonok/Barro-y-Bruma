@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Cayado
   _description: Fresno con la punta herrada. Pega poco, pero llega y ataja bien.
   _class: 0
-  _look: arma_ligera
+  _look: 
   _damage: 0.8
   _staminaCost: 0.8
   _swingTime: 1.05

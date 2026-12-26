@@ -110,6 +110,7 @@ namespace BrumaPx.World
             ChapterState.DoJump(FindFirstObjectByType<DayNightWeather>());
             int ni = Mathf.Clamp(jumpIndex, 0, Notes.Length - 1);
             Journal.Write("salto_" + ChapterState.Jump, NoteTitles[ni], Notes[ni], false);
+            int points = HeroGrowth.Sleep();               // what he learned settles: only sleeping does it
             bool saved = BrumaPx.Save.SaveGame.Save(_refuge);
 
             // the day and two lines
@@ -136,6 +137,8 @@ namespace BrumaPx.World
             yield return Fade(1.2f, false);
             Lock(hero, combat, health, false);
             MapWorld.Banner("Despiertas en " + _refuge + (saved ? ". Partida guardada." : "."), 4f);
+            if (points > 0)
+                HeroGrowth.Say("Lo aprendido se asienta: " + (points == 1 ? "un punto" : points + " puntos") + " (" + InputBindings.Label(GameAction.Notebook) + ").");
             Running = false;
             Destroy(gameObject);
         }

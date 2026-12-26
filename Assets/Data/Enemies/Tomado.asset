@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Tomado
   _maxHealth: 70
   _radius: 0.4
+  _experience: 20
   _walkSpeed: 1
   _chaseSpeed: 2.4
   _sightRange: 8
@@ -30,6 +31,9 @@ MonoBehaviour:
   _attackArcDegrees: 100
   _attackNoise: 3
   _brumaOnHit: 12
+  _hitReach: 0.35
+  _attackTracking: 0
+  _attackLunge: 0
   _staggerThreshold: 24
   _staggerSeconds: 0.5
   _knockbackScale: 0.7

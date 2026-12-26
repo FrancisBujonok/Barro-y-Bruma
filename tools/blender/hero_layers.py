@@ -21,6 +21,21 @@ LAYERS = {
     # wooden shield (hero_shield_build.py): in the left fist with the trail of a bash, and hung on his back
     'escudo': ['ShieldBoard', 'ShieldRim', 'ShieldBoss', 'SmearE'],
     'escudo_espalda': ['ShieldBoard_B', 'ShieldRim_B', 'ShieldBoss_B'],
+    # the weapons of the backgrounds (hero_weapons_build.py), in hand and put away. They are rendered several at a
+    # time by hero_lanes.py, which keeps them in layers/armas instead of layers/render.
+    'cuchillo': ['cuchillo_Hoja', 'cuchillo_Filo', 'cuchillo_Virola', 'cuchillo_Mango', 'cuchillo_Estela'],
+    'cuchillo_cinto': ['cuchillo_Hoja_C', 'cuchillo_Filo_C', 'cuchillo_Virola_C', 'cuchillo_Mango_C'],
+    'hoz': ['hoz_Hoja', 'hoz_Filo', 'hoz_Virola', 'hoz_Mango', 'hoz_Estela'],
+    'hoz_cinto': ['hoz_Hoja_C', 'hoz_Filo_C', 'hoz_Virola_C', 'hoz_Mango_C'],
+    'cayado': ['cayado_Vara', 'cayado_Cuero', 'cayado_Trapo', 'cayado_Estela'],
+    'cayado_espalda': ['cayado_Vara_E', 'cayado_Cuero_E', 'cayado_Trapo_E',
+                       'cayado_Vara_C', 'cayado_Cuero_C', 'cayado_Trapo_C'],
+    'garrote': ['garrote_Palo', 'garrote_Hierro', 'garrote_Cuero', 'garrote_Estela'],
+    'garrote_cinto': ['garrote_Palo_C', 'garrote_Hierro_C', 'garrote_Cuero_C'],
+    'hachuela': ['hachuela_Cabeza', 'hachuela_Filo', 'hachuela_Asta', 'hachuela_Cuero', 'hachuela_Estela'],
+    'hachuela_cinto': ['hachuela_Cabeza_C', 'hachuela_Filo_C', 'hachuela_Asta_C', 'hachuela_Cuero_C'],
+    'pala': ['pala_Hoja', 'pala_Filo', 'pala_Cubo', 'pala_Asta', 'pala_Cuero', 'pala_Estela'],
+    'pala_espalda': ['pala_Hoja_E', 'pala_Filo_E', 'pala_Cubo_E', 'pala_Asta_E', 'pala_Cuero_E', 'pala_Correa'],
     # armour (hero_armor_build.py): the layer id is the ArmorDef id
     'capucha_cuero': ['A_CapuchaCuero'],
     'cofia_malla': ['A_CofiaMalla'],
@@ -37,6 +52,11 @@ LAYERS = {
 # torso over legs. Baked into the exported depth, so Unity needs nothing.
 BIAS = {'base': 0.0, 'espada': 0.0, 'vaina': 0.0,
         'capucha_cuero': 0.03, 'cofia_malla': 0.03, 'mangas_cuero': 0.02, 'mangas_malla': 0.02}
+
+
+# layers rendered by hero_lanes.py: start_render leaves them alone and start_export takes them from layers/armas
+LANE_LAYERS = ['cuchillo', 'cuchillo_cinto', 'hoz', 'hoz_cinto', 'cayado', 'cayado_espalda', 'garrote', 'garrote_cinto',
+               'hachuela', 'hachuela_cinto', 'pala', 'pala_espalda']
 
 
 def drawable():
@@ -99,8 +119,9 @@ def _render_layer(layer, path_color, path_pos):
                 o.hide_render, o.is_holdout, o.visible_shadow = h, c, s
 
 
-def layer_names():
-    return ['base'] + list(LAYERS.keys())
+def layer_names(lanes=False):
+    """The base and every optional layer; those of hero_lanes.py only with lanes=True."""
+    return ['base'] + [L for L in LAYERS if lanes or L not in LANE_LAYERS]
 
 
 def render_layers_frame(frames, i, d, tag, out_dir, full_ref=False, only=None, skip_done=False):
@@ -548,8 +569,9 @@ def _layer_can_show(L, state):
 
 UNITY_LAYERS = os.path.join(ROOT, r"Assets\Resources\HeroCapas")
 REF_DIR = os.path.join(LAYER_DIR, "_ref")
-ITEM = {'base': '', 'espada': 'arma_ligera', 'vaina': 'arma_ligera',      # the armour layers are their own item
-        'hacha': 'arma_pesada', 'hacha_espalda': 'arma_pesada', 'escudo': 'escudo', 'escudo_espalda': 'escudo'}
+ITEM = {L: L.split('_')[0] for L in LANE_LAYERS}        # hoz_cinto and hoz are the item 'hoz'
+ITEM.update({'base': '', 'espada': 'arma_ligera', 'vaina': 'arma_ligera',      # the armour layers are their own item
+        'hacha': 'arma_pesada', 'hacha_espalda': 'arma_pesada', 'escudo': 'escudo', 'escudo_espalda': 'escudo'})
 DEPTH_MIN, DEPTH_SPAN = -4.0, 8.0          # metres along the camera mapped to 0..65534
 SUB = 16                                   # sub-pixels per final pixel (4 x 4)
 
@@ -609,7 +631,7 @@ def start_export(clips, names=None, layers=None, views=8):
     the stacked picture of all these layers (layers/_ref/<clip>.png and <clip>_zonas.png) to check Unity
     against, bit for bit. Writes HeroCapas/_meta.json and layers/_ref/_done.txt at the end."""
     names = names or list(clips.keys())
-    layers = layers or layer_names()
+    layers = layers or layer_names(lanes=True)
     os.makedirs(REF_DIR, exist_ok=True)
     done = os.path.join(REF_DIR, "_done.txt")
     if os.path.exists(done):
@@ -620,6 +642,10 @@ def start_export(clips, names=None, layers=None, views=8):
     bpy.app.driver_namespace['LAYER_EXPORT'] = st
 
     def load_view(n, d):
+        for L, arr in lane_cells(n, d).items():          # already packed by hero_lanes.py
+            if L in layers:
+                for i in range(len(clips[n])):
+                    st['cells'][(n, d, i, L)] = (arr[0][i], arr[1][i])
         for i in range(len(clips[n])):
             tag = "%s_d%d_f%d" % (n, d, i + 1)
             base_a = px_load(os.path.join(RENDER_DIR, "%s__base.png" % tag))
@@ -628,6 +654,8 @@ def start_export(clips, names=None, layers=None, views=8):
             with open(os.path.join(RENDER_DIR, "bones_%s.json" % tag)) as fh:
                 bones = json.load(fh)
             for L in layers:
+                if L in LANE_LAYERS:
+                    continue
                 p = os.path.join(RENDER_DIR, "%s__%s.png" % (tag, L))
                 if L == 'base':
                     a, pos = base_a, base_pos

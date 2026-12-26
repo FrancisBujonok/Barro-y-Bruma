@@ -16,6 +16,12 @@ MonoBehaviour:
   _displayName: Penitente
   _order: 6
   _arrival: "Vas hacia donde empez\xF3 la peste. Cenizal queda de camino."
+  _notes:
+  - "Voy hacia donde empez\xF3 la peste. Cenizal queda de camino. El brazo me arde
+    menos cuando camino."
+  - "En Cenizal buscan a qui\xE9n culpar. Baj\xE9 la cabeza y segu\xED."
+  - "So\xF1\xE9 con la campana. La toqu\xE9 yo, para que vinieran todos a rezar juntos.
+    A la semana no quedaba quien la tocara."
   _fuerza: 3
   _vigor: 5
   _agilidad: 2

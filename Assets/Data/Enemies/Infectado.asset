@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Infectado
   _maxHealth: 30
   _radius: 0.35
+  _experience: 10
   _walkSpeed: 1.1
   _chaseSpeed: 2.2
   _sightRange: 7
@@ -30,9 +31,23 @@ MonoBehaviour:
   _attackArcDegrees: 100
   _attackNoise: 3
   _brumaOnHit: 6
+  _hitReach: 0.35
+  _attackTracking: 0
+  _attackLunge: 0
   _staggerThreshold: 18
   _staggerSeconds: 0.6
   _knockbackScale: 1.2
   _canSidestep: 0
   _sidestepChance: 0.35
   _sidestepDistance: 1.3
+  _packRadius: 0
+  _projectileSpeed: 0
+  _keepDistance: 0
+  _ambushRange: 0
+  _lungeSpeedFactor: 1.9
+  _lungeSeconds: 0.7
+  _auraRadius: 0
+  _auraDensity: 0.6
+  _deathCloudRadius: 0
+  _deathCloudSeconds: 25
+  _deathCloudDensity: 1

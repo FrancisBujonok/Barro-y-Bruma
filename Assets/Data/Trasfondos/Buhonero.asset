@@ -16,6 +16,13 @@ MonoBehaviour:
   _displayName: Buhonero
   _order: 7
   _arrival: "El carruaje era tu negocio. Lo que se salv\xF3 entra en un morral."
+  _notes:
+  - "El carruaje era mi negocio. Lo que se salv\xF3 entra en un morral. En Cenizal
+    tengo que empezar de nuevo."
+  - En Cenizal se abren pocas puertas y se compra menos. La plaza que yo recordaba
+    estaba llena de gente.
+  - "So\xF1\xE9 con la \xFAltima feria. Vend\xED mantas casi regaladas. No pregunt\xE9
+    de qu\xE9 casa las hab\xEDan sacado."
   _fuerza: 2
   _vigor: 3
   _agilidad: 2

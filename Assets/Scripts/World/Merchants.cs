@@ -156,7 +156,13 @@ namespace BrumaPx.World
             if (m == null || item == null) return 0;
             bool feria = HeroOrigin.Has(BackgroundSkill.OjoDeFeria);
             int b = item.Id == HerbId && m.buysHerb > 0 ? m.buysHerb : feria ? BaseSell(item.Id) : 0;
-            return b > 0 ? Mathf.Max(1, Mathf.RoundToInt(b * HeroOrigin.SellFactor)) : 0;
+            if (b <= 0) return 0;
+            int coins = Mathf.Max(1, Mathf.RoundToInt(b * HeroOrigin.SellFactor));
+            // with a lot of Labia the two prices would cross: never more than what the cheapest shelf asks him, less one
+            foreach (var shop in new[] { CuranderaDef, MedicoDef })
+                foreach (var o in shop.offers)
+                    if (o.item == item.Id) coins = Mathf.Min(coins, Mathf.Max(1, Price(o) - 1));
+            return coins;
         }
 
         /// <summary>What the hero carries that this merchant would buy, without repeats. With nothing to sell, the herb
