@@ -10,11 +10,12 @@ using UnityEngine.UI;
 namespace BrumaPx.World
 {
     /// <summary>
-    /// A time jump (claude/capitulo-1-logica.md). When a jump is due (ChapterState.JumpDue) and the hero rests at a
-    /// refuge, RefugeRest hands the rest over to this: the picture goes to black in Bayer steps, behind it the hero
-    /// rests, sleeps until the morning of the day after next, the world changes (ChapterState.Jumped) and the game
-    /// is saved; the day and two lines come up, then the picture comes back. What changed is not told here: the hero
-    /// finds it out walking about, and the notebook writes it down (Journal).
+    /// A night's sleep at a refuge (claude/capitulo-1-logica.md, "Dormir libre"). RefugeRest hands the rest over to
+    /// this: the picture goes to black in Bayer steps and behind it the hero rests, sleeps, what he learned settles
+    /// (HeroGrowth) and the game is saved; the day and two lines come up, then the picture comes back.
+    /// Most nights just go by until the morning. The night a jump is due (ChapterState.EventTonight) he sleeps until
+    /// the morning of the day after next and the world changes (ChapterState.Jumped). What changed is not told here:
+    /// the hero finds it out walking about, and the notebook writes it down (Journal).
     /// </summary>
     public sealed class TimeJump : MonoBehaviour
     {
@@ -36,6 +37,19 @@ namespace BrumaPx.World
             new[] { "Te despierta el olor del humo.", "La peste ya no se esconde." },
         };
 
+        // a night with no jump, by turns; and the ones after the last jump, when every night costs a little
+        static readonly string[][] Quiet =
+        {
+            new[] { "Duermes poco y mal, pero duermes.", "Afuera ladra algo que no es un perro." },
+            new[] { "Sueñas con el carruaje.", "Al despertar, el fuego sigue encendido." },
+            new[] { "La noche pasa sin ruidos.", "Eso también asusta." },
+        };
+        static readonly string[][] Late =
+        {
+            new[] { "Duermes con la ropa puesta.", "La Bruma está más cerca que ayer." },
+            new[] { "Te despierta la tos de alguien.", "No hay nadie más." },
+        };
+
         // what each jump writes in the notebook (title, text); the day goes in front of the title by itself
         static readonly string[] NoteTitles = { "Dormí de más", "El humo" };
         static readonly string[] Notes =
@@ -49,10 +63,10 @@ namespace BrumaPx.World
         PixelCanvas _canvas;
         PixelFont _font;
 
-        /// <summary>Starts the jump at a refuge. rest: what resting does (heal, checkpoint), run behind the black screen.</summary>
+        /// <summary>He goes to sleep at a refuge. rest: what resting does (heal, checkpoint), run behind the black screen.</summary>
         public static bool Begin(string refugeName, Action rest)
         {
-            if (Running || !ChapterState.JumpDue) return false;
+            if (Running || !(ChapterState.CanSleep || ChapterState.ClockDue)) return false;
             Running = true;
             var go = new GameObject("Salto de tiempo");
             var j = go.AddComponent<TimeJump>();
@@ -101,20 +115,35 @@ namespace BrumaPx.World
             Lock(hero, combat, health, true);
 
             // to black
-            yield return Fade(1.6f, true);
+            yield return Fade(1.2f, true);
             back.enabled = true;
 
             // behind it: the rest, the night (and the next day) asleep, the world that changes, the save
             int jumpIndex = ChapterState.Jump;            // 0 for the first jump
+            var sky = FindFirstObjectByType<DayNightWeather>();
+            bool jump = ChapterState.EventTonight(sky != null ? sky.timeOfDay : 20f);
             if (_rest != null) _rest();
-            ChapterState.DoJump(FindFirstObjectByType<DayNightWeather>());
-            int ni = Mathf.Clamp(jumpIndex, 0, Notes.Length - 1);
-            Journal.Write("salto_" + ChapterState.Jump, NoteTitles[ni], Notes[ni], false);
+            string[] l;
+            if (jump)
+            {
+                ChapterState.DoJump(sky);
+                int ni = Mathf.Clamp(jumpIndex, 0, Notes.Length - 1);
+                Journal.Write("salto_" + ChapterState.Jump, NoteTitles[ni], Notes[ni], false);
+                l = Lines[Mathf.Clamp(jumpIndex, 0, Lines.Length - 1)];
+            }
+            else
+            {
+                ChapterState.DoNight(sky);
+                int extra = ChapterState.ExtraNights;
+                if (extra > 0)
+                    Journal.Write("noches_de_mas", "Una noche más",
+                        "Dormí otra noche aquí. A la mañana la Bruma ocupaba más suelo que ayer. Cada noche que me quedo, gana un poco.", false);
+                l = extra > 0 ? Late[(extra - 1) % Late.Length] : Quiet[(ChapterState.Nights - 1) % Quiet.Length];
+            }
             int points = HeroGrowth.Sleep();               // what he learned settles: only sleeping does it
             bool saved = BrumaPx.Save.SaveGame.Save(_refuge);
 
             // the day and two lines
-            string[] l = Lines[Mathf.Clamp(jumpIndex, 0, Lines.Length - 1)];
             string day = "Día " + ChapterState.Day;
             float shown = 0f;
             while (true)
@@ -127,8 +156,8 @@ namespace BrumaPx.World
                 if (shown > 1.6f) DrawCentered(l[0], cx, y0 + 28, TextOff);
                 if (shown > 2.4f) DrawCentered(l[1], cx, y0 + 42, TextDim);
                 _canvas.Apply();
-                bool skip = shown > 2.8f && AnyKey();
-                if (shown > 6.5f || skip) break;
+                bool skip = shown > (jump ? 2.8f : 1.2f) && AnyKey();
+                if (shown > (jump ? 6.5f : 5f) || skip) break;
                 yield return null;
             }
 

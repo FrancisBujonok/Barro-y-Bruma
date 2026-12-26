@@ -68,14 +68,14 @@ namespace BrumaPx.UI
         public bool Raising { get { return _raising; } }
 
         /// <summary>His notes about himself come little by little: the first from the start, the second when he
-        /// reaches Cenizal, the third after the first sleep.</summary>
+        /// reaches Cenizal, the third after the first night asleep.</summary>
         public static bool OriginNoteKnown(int i)
         {
             switch (i)
             {
                 case 0: return true;
                 case 1: return ChapterState.Has(ChapterState.FlagCenizal);
-                default: return ChapterState.Jump >= i - 1;
+                default: return ChapterState.Nights >= i - 1;
             }
         }
         public bool MapGiven { get { return HasMap; } }

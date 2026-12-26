@@ -74,6 +74,10 @@ namespace BrumaPx.Save
         public float chapterHours = -1f;
         public float chapterStartHour = 16f;
         public float jumpAtHours;
+        // sleep (since 2026-12-25): hours count when he last woke up, nights slept, and nights after the last jump
+        public float wokeAtHours = -8f;
+        public int nights;
+        public int extraNights;
         public string[] flags = new string[0];
         public int[] journalDays = new int[0];
         public string[] journalTitles = new string[0];

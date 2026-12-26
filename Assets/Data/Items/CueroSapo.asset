@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.ItemDef
   _id: cuero_sapo
   _displayName: Cuero del Rey Sapo
-  _description: "Grueso, verrugoso y todav\xEDa h\xFAmedo. Un herrero o un armero
-    podr\xEDa hacer una armadura con \xE9l."
+  _description: "Grueso, verrugoso y todav\xEDa h\xFAmedo. Hace falta alguien con
+    mucho oficio para sacarle una armadura."
   _maxStack: 1
   _effect: 0
   _amount: 0

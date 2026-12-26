@@ -49,7 +49,7 @@ namespace BrumaPx.World
 
         static readonly Dictionary<string, GameObject> _groups = new Dictionary<string, GameObject>();
         static GameObject[] _foci = new GameObject[Foci.Length];
-        static int _fociJump = -1;
+        static int _fociJump = -1, _fociNights = -1;
         static GameObject _remains;
         static float _scanAt;
 
@@ -101,7 +101,8 @@ namespace BrumaPx.World
         public static void Tick(Vector3 hero)
         {
             // laid again after a jump, and after the scene was loaded again (the statics outlive the scene)
-            if (_fociJump != ChapterState.Jump || FociMissing()) LayFoci();
+            // and after a night of more (they grow)
+            if (_fociJump != ChapterState.Jump || _fociNights != Growth || FociMissing()) LayFoci();
             if (Time.time >= _scanAt)
             {
                 _scanAt = Time.time + 1f;
@@ -157,7 +158,7 @@ namespace BrumaPx.World
                 foreach (var h in Healthy) if (n.StartsWith(h) && !n.StartsWith("HongosFoco")) { healthy = true; break; }
                 if (!healthy) continue;
                 for (int i = 0; i < _foci.Length; i++)
-                    if (_foci[i] != null && Flat(p.transform.position, _foci[i].transform.position) < Foci[i].radius * 1.05f)
+                    if (_foci[i] != null && Flat(p.transform.position, _foci[i].transform.position) < RadiusOf(Foci[i]) * 1.05f)
                     {
                         p.gameObject.SetActive(false);
                         break;
@@ -198,6 +199,10 @@ namespace BrumaPx.World
             return false;
         }
 
+        // every night he sleeps once there are no more jumps to come, the Bruma takes a little more ground
+        static int Growth { get { return Mathf.Min(ChapterState.ExtraNights, ChapterState.MaxExtraNights); } }
+        static float RadiusOf(Focus fo) { return fo.radius + 0.4f * Growth; }
+
         static bool FociMissing()
         {
             for (int i = 0; i < Foci.Length; i++)
@@ -217,7 +222,8 @@ namespace BrumaPx.World
                 if (_foci[i] != null) { Object.Destroy(_foci[i]); _foci[i] = null; }
                 var fo = Foci[i];
                 if (jump < fo.jump) continue;
-                float density = Mathf.Clamp01(fo.density + 0.1f * (jump - fo.jump));
+                float density = Mathf.Clamp01(fo.density + 0.1f * (jump - fo.jump) + 0.05f * Growth);
+                fo.radius = RadiusOf(fo);
                 var go = new GameObject(fo.name);
                 go.transform.SetParent(w.transform, false);
                 go.transform.position = fo.at;
@@ -230,6 +236,7 @@ namespace BrumaPx.World
                 _foci[i] = go;
             }
             _fociJump = jump;
+            _fociNights = Growth;
         }
 
         // ------------------------------------------------------------------------------------------ the Rey Sapo's remains
@@ -319,6 +326,9 @@ namespace BrumaPx.World
                 "[neutral] Esto se exprime, se hierve con raíz amarga y se cuela tres veces. Espera.",
                 "[amable] Toma: dos frascos. Bebe uno cuando sientas la Bruma en los huesos, no antes.");
         }
+
+        /// <summary>He carries the hide of the Rey Sapo.</summary>
+        public static bool HasHide { get { return HasItem(HideItem); } }
 
         static bool HasItem(string id)
         {

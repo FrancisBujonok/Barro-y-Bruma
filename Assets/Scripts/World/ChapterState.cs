@@ -12,13 +12,21 @@ namespace BrumaPx.World
     /// <summary>
     /// Where the chapter stands (claude/capitulo-1-logica.md): the game hours since it began, the story flags (the
     /// hero reached Cenizal, killed the Rey Sapo...) and the time jumps. A jump falls due by a milestone or by the
-    /// clock, whichever comes first, and happens the next time the hero rests at a refuge (TimeJump). Saved with the
-    /// game (SaveGame). Systems that change the world with a jump listen to Jumped.
+    /// clock, whichever comes first, and happens the next night the hero sleeps at a refuge (TimeJump). Since
+    /// 2026-12-25 he may sleep any night: a night that brings no jump just goes by, and brings the clock closer.
+    /// Saved with the game (SaveGame). Systems that change the world with a jump listen to Jumped.
     /// </summary>
     public static class ChapterState
     {
-        /// <summary>Game hours until jump 1 falls due by the clock alone (two days), and after jump 1 until jump 2.</summary>
-        public const float Jump1Hours = 48f, Jump2Hours = 72f;
+        /// <summary>Game hours until a jump falls due by the clock alone: two days from the start, and from jump 1.</summary>
+        public const float Jump1Hours = 48f, Jump2Hours = 48f;
+        /// <summary>A night that ends this close to the deadline already brings the jump, so it comes on the second
+        /// night (the chapter starts at four in the afternoon: that night ends 39 hours in).</summary>
+        public const float NightMargin = 10f;
+        /// <summary>Hours awake before he can sleep again.</summary>
+        public const float AwakeHours = 8f;
+        /// <summary>Nights slept after the last jump that still make the Bruma grow.</summary>
+        public const int MaxExtraNights = 5;
         /// <summary>Hours past the due time after which the Bruma presses harder on a hero who will not sleep.</summary>
         public const float OverdueHours = 24f;
         public const int LastJump = 2;
@@ -33,6 +41,12 @@ namespace BrumaPx.World
         public static float StartHour { get; private set; }
         /// <summary>Hours count when the last jump happened.</summary>
         public static float JumpAtHours { get; private set; }
+        /// <summary>Hours count when he last woke up.</summary>
+        public static float WokeAtHours { get; private set; }
+        /// <summary>Nights slept in the chapter, whether they brought a jump or not.</summary>
+        public static int Nights { get; private set; }
+        /// <summary>Nights slept once there are no more jumps to come: each one lets the Bruma grow a little (Stage5).</summary>
+        public static int ExtraNights { get; private set; }
         /// <summary>The clock has started counting (a fresh chapter or a loaded one).</summary>
         public static bool Started { get; private set; }
 
@@ -61,6 +75,9 @@ namespace BrumaPx.World
             Hours = 0f;
             StartHour = 16f;
             JumpAtHours = 0f;
+            WokeAtHours = -AwakeHours;       // he arrives tired
+            Nights = 0;
+            ExtraNights = 0;
             Started = false;
             Flags.Clear();
             LastClock = -1f;
@@ -85,16 +102,48 @@ namespace BrumaPx.World
         /// <summary>Hours count at which the next jump falls due by the clock.</summary>
         public static float Deadline { get { return Jump == 0 ? Jump1Hours : JumpAtHours + Jump2Hours; } }
 
-        /// <summary>The next jump is due: it happens at the next rest.</summary>
-        public static bool JumpDue
+        /// <summary>A milestone of the story makes the next jump due before its time.</summary>
+        static bool Milestone
         {
-            get
-            {
-                if (!Started || Jump >= LastJump) return false;
-                if (Jump == 0 && Has(FlagCenizal)) return true;
-                if (Jump == 1 && Has(FlagReySapo)) return true;
-                return Hours >= Deadline;
-            }
+            get { return (Jump == 0 && Has(FlagCenizal)) || (Jump == 1 && Has(FlagReySapo)); }
+        }
+
+        /// <summary>The clock of the next jump has run out: he can only sleep.</summary>
+        public static bool ClockDue { get { return Started && Jump < LastJump && Hours >= Deadline; } }
+
+        /// <summary>The next jump is due, by a milestone or by the clock: it happens the next time he sleeps.</summary>
+        public static bool JumpDue { get { return Started && Jump < LastJump && (Milestone || Hours >= Deadline); } }
+
+        // ------------------------------------------------------------------------------------------ sleep
+
+        /// <summary>He has been awake long enough to sleep.</summary>
+        public static bool CanSleep { get { return Started && Hours - WokeAtHours >= AwakeHours; } }
+
+        /// <summary>From the afternoon to two in the morning he sleeps until seven; at other hours, eight hours.</summary>
+        public static bool WakesAtSeven(float hour)
+        {
+            float toSeven = Mathf.Repeat(7f - hour, 24f);
+            return toSeven >= 5f && toSeven <= 16f;
+        }
+
+        public static float SleepHours(float hour) { return WakesAtSeven(hour) ? Mathf.Repeat(7f - hour, 24f) : 8f; }
+
+        /// <summary>Would sleeping now bring the next jump?</summary>
+        public static bool EventTonight(float hour)
+        {
+            return Started && Jump < LastJump && (Milestone || Hours + SleepHours(hour) >= Deadline - NightMargin);
+        }
+
+        /// <summary>A night with no jump: the hours go by and nothing else. Called by TimeJump behind the black.</summary>
+        public static void DoNight(DayNightWeather sky)
+        {
+            float now = sky != null ? sky.timeOfDay : 20f, sleep = SleepHours(now);
+            Hours += sleep;
+            if (sky != null) sky.timeOfDay = Mathf.Repeat(now + sleep, 24f);
+            LastClock = -1f;
+            WokeAtHours = Hours;
+            Nights++;
+            if (Jump >= LastJump) ExtraNights++;
         }
 
         /// <summary>The jump is long overdue and the hero still has not slept.</summary>
@@ -123,6 +172,8 @@ namespace BrumaPx.World
             LastClock = -1f;
             Jump++;
             JumpAtHours = Hours;
+            WokeAtHours = Hours;
+            Nights++;
             if (Jumped != null) Jumped(Jump);
         }
 
@@ -134,6 +185,9 @@ namespace BrumaPx.World
             d.chapterHours = Started ? Hours : -1f;
             d.chapterStartHour = StartHour;
             d.jumpAtHours = JumpAtHours;
+            d.wokeAtHours = WokeAtHours;
+            d.nights = Nights;
+            d.extraNights = ExtraNights;
             var f = new string[Flags.Count];
             Flags.CopyTo(f);
             d.flags = f;
@@ -150,6 +204,9 @@ namespace BrumaPx.World
                 Hours = d.chapterHours;
                 StartHour = d.chapterStartHour;
                 JumpAtHours = d.jumpAtHours;
+                WokeAtHours = d.wokeAtHours;
+                Nights = Mathf.Max(d.nights, Jump);       // a game saved before 2026-12-25: each jump was a night
+                ExtraNights = Mathf.Max(0, d.extraNights);
             }
             if (d.flags != null) for (int i = 0; i < d.flags.Length; i++) if (!string.IsNullOrEmpty(d.flags[i])) Flags.Add(d.flags[i]);
         }

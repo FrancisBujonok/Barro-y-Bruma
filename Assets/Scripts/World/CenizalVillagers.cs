@@ -138,13 +138,13 @@ namespace BrumaPx.World
         {
             if (Marked) return new DialogueNode("[tenso] No me hagas mirarte, marcado. Sigue tu camino.");
             if (ChapterState.Jump >= 2)
-                return new DialogueNode(
+                return WithHide(new DialogueNode(
                     "[tenso] Huele a humo desde el amanecer. Están quemando cosas del otro lado de la muralla.",
-                    "[tenso] Si la ciudad quema lo suyo, ¿qué va a hacer con nosotros?");
+                    "[tenso] Si la ciudad quema lo suyo, ¿qué va a hacer con nosotros?"));
             if (ChapterState.Jump >= 1)
-                return new DialogueNode(
+                return WithHide(new DialogueNode(
                     "[tenso] Ya no se oyen martillos en ningún lado. Ni el mío.",
-                    "[neutral] Lávate las heridas en el pozo. Es lo único limpio que nos queda.");
+                    "[neutral] Lávate las heridas en el pozo. Es lo único limpio que nos queda."));
             var n = new DialogueNode(
                 "[neutral] Cuarenta años herrando caballos para la ciudad, y ahora me cierran la puerta en la cara.",
                 "[neutral] Si tienes que pelear, que no sea en la plaza. Ya tenemos bastante.");
@@ -152,8 +152,39 @@ namespace BrumaPx.World
             return n;
         }
 
+        // The hide of the Rey Sapo (Francis 2026-12-25): he will not touch it. Someone with more craft, in the city,
+        // could: it waits for chapter 2.
+        static DialogueNode WithHide(DialogueNode n)
+        {
+            if (!Stage5.HasHide) return n;
+            HideChoice(n);
+            n.Choice("Nada, gracias", () => new DialogueNode("[neutral] Ve con cuidado."));
+            return n;
+        }
+
+        static void HideChoice(DialogueNode n)
+        {
+            if (Journal.Knows("cuero_herrero"))
+            {
+                n.Choice("Sobre el cuero del sapo...", () => new DialogueNode(
+                    "[neutral] Ya te dije: guárdalo. En la ciudad hay manos mejores que las mías para eso."));
+                return;
+            }
+            n.Choice("¿Puedes trabajar este cuero?", () =>
+            {
+                var r = new DialogueNode(
+                    "[tenso] ¿Y esto? No me digas de dónde salió. Huele a pantano y a muerto.",
+                    "[neutral] Cuarenta años herrando caballos. Si le meto el cuchillo a un cuero así, te lo arruino.",
+                    "[amable] En la ciudad hay gente con más oficio, de los que visten a la guardia. Alguien así le sacaría una armadura. Guárdalo.");
+                r.onEnter = () => Journal.Write("cuero_herrero", "El cuero",
+                    "El viejo herrero no quiso tocar el cuero del Rey Sapo: dice que lo arruinaría. En la ciudad hay gente con más oficio que podría sacarle una armadura. Lo guardo.");
+                return r;
+            });
+        }
+
         static void HerreroChoices(DialogueNode n)
         {
+            if (Stage5.HasHide) HideChoice(n);
             n.Choice("¿Qué sabes de la Bruma?", () =>
             {
                 var r = new DialogueNode(

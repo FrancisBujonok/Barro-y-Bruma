@@ -1042,9 +1042,44 @@ namespace BrumaPx.UI.Hud
             return true;
         }
 
+        // A question with nobody talking (resting or sleeping at a refuge): a small leather panel where the prompt
+        // was, with the title, a line or two and the answers. The mouse uses the same rows as the dialogue.
+        void DrawQuestion(DialogueBox d)
+        {
+            var ch = d.Choices;
+            int w = _f.Measure(d.Speaker) + 24;
+            foreach (var s in d.Says) w = Mathf.Max(w, _f.Measure(s) + 24);
+            for (int i = 0; i < ch.Count; i++) w = Mathf.Max(w, _f.Measure(ch[i].Label) + 30);
+            w = Mathf.Min(w, 340);
+            int h = 22 + d.Says.Length * 12 + 6 + ch.Count * 13 + 6;
+            int rise = Mathf.Clamp(5 - Mathf.RoundToInt(d.OpenAge / 0.12f * 5f), 0, 5);
+            int x = 240 - w / 2, y = 224 - h + rise;
+            _c.Panel(x, y, w, h, HudCanvas.k2, Leather);
+            IronCorners(x, y, w, h, 5);
+            TextC(d.Speaker, 240, y + 8, HudCanvas.bo, HudCanvas.None);
+            int ty = y + 22;
+            foreach (var s in d.Says) { TextC(_f.Fit(s, w - 14), 240, ty, HudCanvas.p0, HudCanvas.None); ty += 12; }
+            for (int i = x + 8; i < x + w - 8; i += 3) _c.Put(i, ty + 1, HudCanvas.k4);
+            ty += 6;
+            _choiceRows.Clear();
+            for (int i = 0; i < ch.Count; i++)
+            {
+                int ry = ty + i * 13;
+                bool sel = i == d.ChoiceIndex, en = ch[i].Enabled;
+                if (sel && en)
+                {
+                    _c.Rect(x + 5, ry, w - 10, 12, HudCanvas.k3);
+                    _c.VL(x + 9, ry + 3, 5, HudCanvas.bo); _c.VL(x + 10, ry + 4, 3, HudCanvas.bo); _c.Put(x + 11, ry + 5, HudCanvas.bo);
+                }
+                Text(_f.Fit(ch[i].Label, w - 24), x + 16, ry + 3, en ? (sel ? HudCanvas.bo : HudCanvas.g9) : HudCanvas.k5, HudCanvas.None);
+                _choiceRows.Add(new RectInt(x + 4, ry, w - 8, 13));
+            }
+        }
+
         void DrawDialogue(float t)
         {
             var d = _dialogue;
+            if (d.Plain) { DrawQuestion(d); return; }
             int rise = Mathf.Clamp(6 - Mathf.RoundToInt(d.OpenAge / 0.12f * 6f), 0, 6);   // slides up into place
             int x = DlgX, y = DlgY + rise, w = DlgW, h = DlgH;
             _c.Panel(x, y, w, h, HudCanvas.k2, Leather);

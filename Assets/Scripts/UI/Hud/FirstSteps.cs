@@ -169,7 +169,7 @@ namespace BrumaPx.UI.Hud
                     break;
                 case "refugio":
                     keys = new[] { InputBindings.Label(GameAction.Interact) };
-                    words = new[] { "descansar: cura, repone y guarda la partida" };
+                    words = new[] { "descansar o dormir: cura y guarda la partida" };
                     break;
                 case "nivel":
                     keys = new[] { InputBindings.Label(GameAction.Notebook) };

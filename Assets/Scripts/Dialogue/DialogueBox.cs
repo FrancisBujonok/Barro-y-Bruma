@@ -35,12 +35,19 @@ namespace BrumaPx.Dialogue
         int _openedFrame = -1;
         float _openedAt, _pageAt;
 
+        string _title;
+        string[] _says = new string[0];
+
         public bool IsOpen { get; private set; }
+        /// <summary>A question with nobody talking (a refuge): only a title, a line or two and the answers (Ask).</summary>
+        public bool Plain { get { return IsOpen && _title != null; } }
+        /// <summary>The lines of a plain question.</summary>
+        public string[] Says { get { return _says; } }
         /// <summary>Frame the box last closed on, so the key press that closed it does not reopen it.</summary>
         public int ClosedFrame { get; private set; } = -1;
 
         // state for the pixel HUD
-        public string Speaker { get { return _npc != null ? _npc.displayName : string.Empty; } }
+        public string Speaker { get { return _npc != null ? _npc.displayName : _title ?? string.Empty; } }
         public string PortraitId { get { return _npc != null ? _npc.portraitId : null; } }
         public string Mood { get { return _page < _pages.Count ? _pages[_page].mood : "neutral"; } }
         public string PageText { get { return _full; } }
@@ -114,6 +121,19 @@ namespace BrumaPx.Dialogue
             StartPage();
         }
 
+        /// <summary>Puts a question with no one talking: the lines are up at once, with the answers of the node under them.</summary>
+        public void Ask(string title, string[] says, DialogueNode node)
+        {
+            if (IsOpen || node == null || node.choices.Count == 0) return;
+            _npc = null;
+            _title = title ?? string.Empty;
+            _says = says ?? new string[0];
+            IsOpen = true;
+            _openedAt = Time.unscaledTime;
+            node.lines = new[] { string.Empty };       // nothing to type: straight to the answers
+            StartNode(node);
+        }
+
         void StartNode(DialogueNode node)
         {
             _node = node;
@@ -147,6 +167,8 @@ namespace BrumaPx.Dialogue
             ClosedFrame = Time.frameCount;
             _npc = null;
             _node = null;
+            _title = null;
+            _says = new string[0];
         }
 
         void StartPage()
