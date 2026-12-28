@@ -17,7 +17,7 @@ namespace BrumaPx.World
         public class Piece
         {
             public Renderer renderer;
-            [Tooltip("roof, cut (a wall: dissolves when it faces the camera), door, static")]
+            [Tooltip("roof, cut (a wall: dissolves when it faces the camera), door, frame (of the door: always there with the hero inside), static")]
             public string role = "static";
             [Tooltip("Outward normal in local space (walls and door).")]
             public Vector3 normal;
@@ -39,9 +39,9 @@ namespace BrumaPx.World
         public Vector2 secretCenter;
         public Vector2 secretHalf;
         public BuildingWardrobe wardrobe;
-        [Tooltip("How far behind the building (along the camera view) the hero makes it see-through.")]
-        public float behindReach = 3.2f;
-        [Range(0f, 1f)] public float behindCut = 0.8f;
+
+        /// <summary>What is left of a house that hides the hero: one pixel in sixteen (two in sixteen read as rain).</summary>
+        const float BehindCut = 0.94f;
 
         public static readonly List<Building> All = new List<Building>();
         static readonly int CutId = Shader.PropertyToID("_Cut");
@@ -57,7 +57,11 @@ namespace BrumaPx.World
         public float RoofCut { get { return _cut; } }
 
         void OnEnable() { All.Add(this); }
-        void OnDisable() { All.Remove(this); }
+        void OnDisable()
+        {
+            All.Remove(this);
+            if (_heroHouse == this) _heroHouse = null;
+        }
 
         void Awake()
         {
@@ -69,6 +73,23 @@ namespace BrumaPx.World
                     if (o.kind == WorldObstacle.Kind.Box) o.halfSize = new Vector2(o.halfSize.y, o.halfSize.x);
             if (basementRoot != null) basementRoot.SetActive(false);
             if (secretRoot != null) secretRoot.SetActive(false);
+            GatherRest();
+        }
+
+        // Everything of the ground floor that is not a piece (the furniture, the low strip of the walls, what stands
+        // outside): it only thins out when the building hides the hero, so that he sees through the whole house and
+        // not into somebody's room.
+        Renderer[] _rest = new Renderer[0];
+
+        void GatherRest()
+        {
+            if (cabinRoot == null) return;
+            var known = new HashSet<Renderer>();
+            foreach (var p in pieces) if (p.renderer != null) known.Add(p.renderer);
+            var list = new List<Renderer>();
+            foreach (var r in cabinRoot.GetComponentsInChildren<Renderer>(true))
+                if (!known.Contains(r) && r is MeshRenderer) list.Add(r);
+            _rest = list.ToArray();
         }
 
         /// <summary>Is a world point inside the walls of this building?</summary>
@@ -107,18 +128,52 @@ namespace BrumaPx.World
 
             Vector3 fwd = CameraForward();
             HeroInside = Contains(hero.position);
-            float target = 0f;
-            bool behind = !HeroInside && CoversHero(hero.position, fwd);
-            if (HeroInside) target = 1f;
-            else if (behind) target = behindCut;     // behind the building, seen from the camera: see-through
-            _cut = Mathf.MoveTowards(_cut, target, Time.deltaTime * 3.5f);
+            if (HeroInside) _heroHouse = this;
+            else if (_heroHouse == this) _heroHouse = null;
+            // behind the building, seen from the camera: see-through. With the hero in a house, the ones in front of
+            // that house go altogether, so that nothing is mixed up with the room he is in
+            float ghost = 0f;
+            if (!HeroInside)
+            {
+                if (_heroHouse != null && _heroHouse != this && InFrontOf(_heroHouse, fwd)) ghost = 1f;
+                else if (CoversHero(hero.position, fwd)) ghost = BehindCut;
+            }
+            _cut = Mathf.MoveTowards(_cut, HeroInside ? 1f : ghost, Time.deltaTime * 3.5f);
             // a chimney stands outside the walls: it only fades when it would hide the hero
-            _chimneyCut = Mathf.MoveTowards(_chimneyCut, behind ? behindCut : 0f, Time.deltaTime * 3.5f);
+            _chimneyCut = Mathf.MoveTowards(_chimneyCut, ghost, Time.deltaTime * 3.5f);
+            if (_cut == _shownCut && _chimneyCut == _shownChimney) return;
             Apply(fwd);
         }
 
+        static Building _heroHouse;          // the one the hero is in
+
+        /// <summary>The building the hero is inside of, or null.</summary>
+        public static Building HeroHouse { get { return _heroHouse; } }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetHeroHouse() { _heroHouse = null; }
+
+        // does this building hide any corner of the room of the other one, or its door?
+        bool InFrontOf(Building room, Vector3 fwd)
+        {
+            Vector3 d = room.transform.position - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 30f * 30f) return false;
+            for (int k = 0; k < 4; k++)
+            {
+                var l = new Vector3(room.footprintCenter.x + room.footprintHalf.x * ((k & 1) == 0 ? -0.9f : 0.9f), 0f,
+                                    room.footprintCenter.y + room.footprintHalf.y * ((k & 2) == 0 ? -0.9f : 0.9f));
+                if (CoversHero(room.transform.TransformPoint(l), fwd)) return true;
+            }
+            return room.door != null && CoversHero(room.door.transform.TransformPoint(room.door.promptPoint), fwd);
+        }
+
         float _secretCut;
-        float _chimneyCut;
+        float _chimneyCut;           // also how far the whole building is thinned because it hides the hero
+        float _shownCut = -1f, _shownChimney = -1f;
+
+        /// <summary>The leaf of the door stays half there with the hero inside: the way out is not a hole in nothing.</summary>
+        const float LeafCut = 0.5f;
 
         // Box around the walls and the roof (world space), measured once from their renderers.
         Bounds _shell;
@@ -160,10 +215,19 @@ namespace BrumaPx.World
             var h = new Vector3(heroPos.x, 0f, heroPos.z);
             float ha = Vector3.Dot(h, fwd), hu = Vector3.Dot(h, right);
             if (hu + 0.45f < u0 || hu - 0.45f > u1) return false;
-            // the front edge of the building in the hero's screen column: the hero has to be behind it
+            // the front edge of the building in the hero's screen column: the hero has to be behind it. Measured on the
+            // walls and not on the eaves: under the eaves, at the door, he is still in front of the house
             float front = float.MaxValue;
-            var q = new Vector3[] { new Vector3(mn.x, 0f, mn.z), new Vector3(mx.x, 0f, mn.z), new Vector3(mx.x, 0f, mx.z), new Vector3(mn.x, 0f, mx.z) };
-            float hc = Mathf.Clamp(hu, u0 + 0.01f, u1 - 0.01f);
+            const float wall = 0.55f;
+            float qx = footprintHalf.x + wall, qz = footprintHalf.y + wall, w0 = float.MaxValue, w1 = float.MinValue;
+            var q = new Vector3[4];
+            for (int k = 0; k < 4; k++)
+            {
+                q[k] = transform.TransformPoint(new Vector3(footprintCenter.x + (k == 0 || k == 3 ? -qx : qx), 0f, footprintCenter.y + (k < 2 ? -qz : qz)));
+                float u = Vector3.Dot(q[k], right);
+                w0 = Mathf.Min(w0, u); w1 = Mathf.Max(w1, u);
+            }
+            float hc = Mathf.Clamp(hu, w0 + 0.01f, w1 - 0.01f);
             for (int k = 0; k < 4; k++)
             {
                 Vector3 p0 = q[k], p1 = q[(k + 1) & 3];
@@ -195,19 +259,30 @@ namespace BrumaPx.World
             {
                 var p = pieces[i];
                 if (p.renderer == null) continue;
-                float c = 0f;
+                float c = _chimneyCut;
                 if (p.role == "roof") c = _cut;
-                else if (p.role == "chimney") c = _chimneyCut;
                 else if (p.role == "cut" || p.role == "door")
                 {
                     Vector3 n = transform.TransformDirection(p.normal);
                     n.y = 0f;
-                    if (Vector3.Dot(n, fwd) < -0.2f) c = _cut;
+                    if (Vector3.Dot(n, fwd) < -0.2f) c = Mathf.Max(c, p.role == "door" ? Mathf.Min(_cut, LeafCut) : _cut);
                 }
                 p.renderer.GetPropertyBlock(_block);
                 _block.SetFloat(CutId, c);
                 p.renderer.SetPropertyBlock(_block);
             }
+            // of a house that hides the hero only a trace of its walls and roof is left: what is inside goes altogether
+            float restCut = Mathf.Clamp01(_chimneyCut / BehindCut);
+            if (_chimneyCut != _shownChimney)
+                for (int i = 0; i < _rest.Length; i++)
+                {
+                    if (_rest[i] == null) continue;
+                    _rest[i].GetPropertyBlock(_block);
+                    _block.SetFloat(CutId, restCut);
+                    _rest[i].SetPropertyBlock(_block);
+                }
+            _shownCut = _cut;
+            _shownChimney = _chimneyCut;
         }
 
         /// <summary>Shows the basement instead of the ground floor (Underground calls this).</summary>

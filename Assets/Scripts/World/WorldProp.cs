@@ -31,6 +31,14 @@ namespace BrumaPx.World
         Renderer[] _renderers;
         float _cut;
 
+        // How many props hide the hero at once (this frame so far, and the frame before). One of them stays a quarter
+        // there; a clump of pines would add up and bury him, so then each thins out to a trace.
+        const float ClumpCut = 0.94f;
+        static int _frame, _now, _before;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _frame = _now = _before = 0; }
+
         /// <summary>Distance from the centre to the edge of the foot in a world direction (flat), with the prop's scale.</summary>
         public float Reach(Vector3 worldDir)
         {
@@ -59,8 +67,10 @@ namespace BrumaPx.World
             d.y = 0f;
             float top = Mathf.Max(height, canopyHigh) * k;
             float far = (Mathf.Max(halfLength, canopyRadius) * k) + top * 1.8f + 2f;
+            if (_frame != Time.frameCount) { _frame = Time.frameCount; _before = _now; _now = 0; }
             float target = 0f;
-            if (d.sqrMagnitude < far * far && Covers(d, k)) target = behindCut;
+            if (d.sqrMagnitude < far * far && Covers(d, k)) { _now++; target = _before > 1 ? ClumpCut : behindCut; }
+            else if (Building.HeroHouse != null && CoversRoom(Building.HeroHouse, k, far)) target = ClumpCut;
             target = Mathf.Max(target, ExternalCut);
             if (_cut == target) return;
             _cut = ExternalCut > 0f ? Mathf.Max(ExternalCut, Mathf.MoveTowards(_cut, target, Time.deltaTime * 3f))
@@ -73,6 +83,29 @@ namespace BrumaPx.World
                 _block.SetFloat(CutId, _cut);
                 r.SetPropertyBlock(_block);
             }
+        }
+
+        // With the hero in a house, what stands in front of the room (a pine, a bush) thins out too, not only when it
+        // hides him: five points of the floor and the doorway.
+        bool CoversRoom(Building b, float k, float far)
+        {
+            Vector3 c = b.transform.TransformPoint(new Vector3(b.footprintCenter.x, 0f, b.footprintCenter.y)) - transform.position;
+            c.y = 0f;
+            float reach = far + b.footprintHalf.x + b.footprintHalf.y;
+            if (c.sqrMagnitude > reach * reach || b.Contains(transform.position, 0.3f)) return false;
+            if (Covers(c, k)) return true;
+            for (int i = 0; i < 4; i++)
+            {
+                var l = new Vector3(b.footprintCenter.x + b.footprintHalf.x * ((i & 1) == 0 ? -0.75f : 0.75f), 0f,
+                                    b.footprintCenter.y + b.footprintHalf.y * ((i & 2) == 0 ? -0.75f : 0.75f));
+                Vector3 q = b.transform.TransformPoint(l) - transform.position;
+                q.y = 0f;
+                if (Covers(q, k)) return true;
+            }
+            if (b.door == null) return false;
+            Vector3 g = b.door.transform.position - transform.position;
+            g.y = 0f;
+            return Covers(g, k);
         }
 
         // Does the prop hide the hero from the camera? Works on the screen of the orthographic camera: a point

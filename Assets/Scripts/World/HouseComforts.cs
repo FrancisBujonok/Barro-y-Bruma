@@ -20,12 +20,13 @@ namespace BrumaPx.World
     /// </summary>
     public static class HouseComforts
     {
-        // beds in the local space of each building prefab (already at the importer's scale of 1.4): centre x, z.
+        // beds in the local space of each building prefab (already at the importer's scale: 1.6 the houses, 1.4 the
+        // cabin): centre x, z.
         // From tools/blender/casa_build.py interior() and cabana_lenador_build.py bed().
         static readonly Dictionary<string, Vector2[]> Beds = new Dictionary<string, Vector2[]>
         {
-            { "CasaPiedra", new[] { new Vector2(-3.24f, 2.84f) } },
-            { "CasaEntramado", new[] { new Vector2(-4.57f, 3.19f), new Vector2(-5.24f, -2.51f) } },
+            { "CasaPiedra", new[] { new Vector2(-3.70f, 3.25f) } },
+            { "CasaEntramado", new[] { new Vector2(-5.22f, 3.65f), new Vector2(-5.99f, -2.87f) } },
             { "CabanaLenador", new[] { new Vector2(-3.33f, -1.44f) } },
         };
 
@@ -282,7 +283,7 @@ namespace BrumaPx.World
     /// <summary>The well of Cenizal: "[Interactuar] Lavarse las heridas" (see HouseComforts).</summary>
     public sealed class WashWell : MonoBehaviour
     {
-        public float radius = 2.6f;
+        public float radius = 3.3f;          // the trough stands to one side of the ring
         float _cooldown;
 
         void Update()

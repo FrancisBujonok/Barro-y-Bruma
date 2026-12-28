@@ -235,6 +235,7 @@ namespace BrumaPx.World
                 _clear.Add(new Vector3(lair.opening.x, lair.opening.y, 3.6f));
             }
             MarkWaterDecks();
+            MapGrid.Paved = CityWall.Paved;
             _tex = MapGrid.BuildTexture();
             Shader.SetGlobalTexture("_PP_MapTex", _tex);
             Shader.SetGlobalVector("_PP_MapInfo", new Vector4(MapGrid.XMin, MapGrid.ZMin, MapGrid.Cols, MapGrid.Rows));
@@ -250,9 +251,13 @@ namespace BrumaPx.World
             _chunkMinZ = Mathf.FloorToInt((MapGrid.ZMin + 8f) / ChunkSize);
             _chunkMaxZ = Mathf.FloorToInt((MapGrid.ZMax - 8f) / ChunkSize);
 
+            CityWall.Plan(this);          // the wall of the city along the 'u' cells (claude/edificios.md, "Muralla")
+            foreach (var c in CityWall.Clearings) _clear.Add(c);
+
             int prenda = 0;
             var markers = new List<MapMarker>(MapGrid.File.markers);
             markers.AddRange(VillageHouses(MapGrid.File.markers));
+            markers.AddRange(VillageThings());
             foreach (var m in markers)
             {
                 var key = ChunkOf(m.x, m.z);
@@ -279,16 +284,52 @@ namespace BrumaPx.World
         // markers of type "casa" with label "Prefab|yaw|locked" so they stream with the chunks like the rest.
         static readonly string[] CenizalHouses =
         {
-            // 2026-11-26: re-spaced for the bigger houses (stone ~10 x 7.6 m, half-timbered ~12.3 x 8.1 m)
-            "CasaEntramado|0|",          "1,12.5",
+            // 2026-12-28: homes at 1.6 (stone 11.7 x 9.2 m, half-timbered 14.4 x 9.6 m), spaced again around the square
+            "CasaEntramado|0|",          "0,12.5",
             "CasaPiedra|0|",             "-13,-1",
-            "CasaPiedra|90|",            "16,6",
-            "CasaEntramado|90|",         "16,-8",
-            "CasaPiedra|0|locked",       "-19,-12",
+            "CasaPiedra|90|",            "17.4,6.5",
+            "CasaEntramado|90|",         "17.4,-8.8",
+            "CasaPiedra|0|locked",       "-17.8,-12",
             "CasaEntramado|0|",          "-29,-1",
-            "CasaPiedra|0|locked",       "-28.8,12.5",
-            "CasaEntramado|0|locked",    "-14.5,12.5",
+            "CasaPiedra|0|locked",       "-31,12.5",
+            "CasaEntramado|0|locked",    "-15.7,12.5",
         };
+
+        // What stands about Cenizal (Blender props, tools/blender/cenizal_build.py): prefab, x, z, yaw. The square with
+        // what is left of a market, the yards, and the strip along the wall where people wait for the gate to open.
+        // Markers of type "cosa", so they stream with the chunks like the rest.
+        static readonly string[] CenizalThings =
+        {
+            // the square
+            "Farol,233.6,136.4,200", "Farol,248.7,130.5,180", "Farol,230.6,123.2,20",
+            "Puesto,247.0,126.2,80", "Carro,231.9,127.4,95", "Bultos,234.2,134.6,20",
+            "Avisos,245.9,122.6,40",
+            // the yards
+            "Tendedero,231.0,137.0,8", "Lenera,216.4,137.4,0", "Abrevadero,227.2,120.6,95",
+            "Valla,206.5,122.6,0", "Valla,202.3,122.4,0", "VallaRota,198.2,125.0,80",
+            "Valla,199.0,137.4,90", "Valla,214.2,150.4,0", "VallaRota,218.5,150.6,4", "Valla,232.0,150.4,0", "Valla,236.3,150.5,0",
+            "Lenera,203.6,137.0,0", "CarroVacio,229.4,137.8,300",
+            // along the road to the gate
+            "Farol,243.0,150.6,330", "Farol,251.6,153.6,150", "Bultos,253.4,149.6,30", "Farol,257.2,164.6,320",
+            // the lane under the wall
+            "Carpa,262.6,146.2,30", "Bultos,260.4,148.6,70", "Brasero,260.6,143.4,0", "Carpa,263.2,139.6,60",
+            "CarroVacio,261.6,133.6,75", "Bultos,263.6,131.4,10", "Tendedero,262.8,125.4,90", "Carpa,262.8,118.4,40",
+            "Brasero,260.3,121.0,0", "Lenera,262.8,111.6,90", "VallaRota,259.6,108.6,10",
+            // before the gate
+            "Avisos,260.0,155.6,45", "Carro,257.4,168.6,130", "Bultos,260.8,169.8,20", "Brasero,262.9,157.0,0", "Brasero,262.9,169.0,0",
+        };
+
+        static List<MapMarker> VillageThings()
+        {
+            var list = new List<MapMarker>();
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            for (int i = 0; i < CenizalThings.Length; i++)
+            {
+                var b = CenizalThings[i].Split(',');
+                list.Add(new MapMarker { id = "cosa" + i, type = "cosa", x = float.Parse(b[1], inv), z = float.Parse(b[2], inv), label = b[0] + "|" + b[3], note = string.Empty });
+            }
+            return list;
+        }
 
         static List<MapMarker> VillageHouses(IEnumerable<MapMarker> markers)
         {
@@ -336,11 +377,12 @@ namespace BrumaPx.World
         {
             switch (m.type)
             {
-                case "casa": return 8f;
+                case "casa": return 9f;
+                case "cosa": return 2.4f;
                 case "start": return 4f;
                 case "carruaje": return 3f;
                 case "aldea": return 7f;
-                case "salida": return 4.5f;
+                case "salida": return IsChapterLimit(m) ? 7f : 5.5f;
                 case "jefe": return 4f;
                 case "refugio":
                 {
@@ -443,6 +485,7 @@ namespace BrumaPx.World
                 if (on) active++;
             }
 
+            CityWall.Stream(f, FreeView);
             TrackPlaces(f);
 
             // F1 (test key) shows it on the pixel HUD
@@ -452,7 +495,7 @@ namespace BrumaPx.World
 
         static string TerrainName(byte id)
         {
-            string[] n = { "llanura", "bosque", "bosque muerto", "pantano", "agua", "camino", "campo", "escarpado", "montana", "ruinas", "aldea", "cueva", "sobre el agua" };
+            string[] n = { "llanura", "bosque", "bosque muerto", "pantano", "agua", "camino", "campo", "escarpado", "montana", "ruinas", "aldea", "cueva", "sobre el agua", "muralla" };
             return id < n.Length ? n[id] : "?";
         }
 
@@ -570,7 +613,7 @@ namespace BrumaPx.World
                     if (id == 7 || id == 8) { Barrier(parent, rng, c, r, x, zTop); continue; }
                     if (id == 4) { if (!CaveLair.InAnyLair(x, zTop)) WaterDecor(parent, rng, c, r, x, zTop); continue; }
                     if (id == 5) { RoadMarks(parent, c, r); continue; }
-                    if (id == MapGrid.WaterDeckId) continue;
+                    if (id == MapGrid.WaterDeckId || id == MapGrid.WallId) continue;
 
                     switch (id)
                     {
@@ -639,7 +682,7 @@ namespace BrumaPx.World
                         case 10:
                             // the houses of a village are placed by hand (Cenizal); here only odds and ends
                             Roll(parent, rng, "Fence", 0.02f, x, zTop, 2.0f, 1f, 1f, true);
-                            Roll(parent, rng, "Lantern", 0.01f, x, zTop, 0.8f, 1f, 1f, false);
+                            R(rng);         // (the odd lantern of before: the lamps of Cenizal are placed by hand now)
                             Roll(parent, rng, "Arbusto", 0.02f, x, zTop, 0.6f, 0.8f, 1.1f, true);
                             Roll(parent, rng, "StoneA", 0.02f, x, zTop, 0.8f, 0.8f, 1f, false);
                             Roll(parent, rng, "Pastizal", 0.03f, x, zTop, 0.3f, 0.7f, 1.1f, true);
@@ -831,7 +874,9 @@ namespace BrumaPx.World
                                       "TroncoCaido", "TroncoPodrido", "Mojon", "Cartel",
                                       "BocaCueva", "Empalados", "Estalagmitas", "Columna", "NidoSapo", "Botin",
                                       "HuesosMonton", "Restos", "HongosBruma", "Huevos",
-                                      "RuinaMuros", "RuinaChimenea", "RuinaChoza" })
+                                      "RuinaMuros", "RuinaChimenea", "RuinaChoza",
+                                      "Pozo", "PozoSeco", "Carro", "CarroVacio", "Farol", "Valla", "VallaRota", "Tendedero", "Lenera",
+                                      "Puesto", "Carpa", "Brasero", "EntradaCenizal", "Bultos", "Avisos", "Abrevadero" })
             {
                 var g = Resources.Load<GameObject>("Props/" + n);
                 if (g != null) _prefabs[n] = g;
@@ -1016,6 +1061,14 @@ namespace BrumaPx.World
                 _big.Add(new Vector3(px, pz, rr));
             }
             float yaw = key == "Fence" ? Mathf.Round(R(rng) * 4f) * 45f : R(rng) * 360f;
+            // a stretch of fence is 4 m long: it may not reach over a road, a wall or the water
+            if (key == "Fence")
+                for (float a = -2f; a <= 2f; a += 1f)
+                {
+                    Vector3 q = new Vector3(px, 0f, pz) + Quaternion.Euler(0f, yaw, 0f) * new Vector3(a, 0f, 0f);
+                    byte on = MapGrid.IdAtWorld(q.x, q.z);
+                    if (on == 5 || on == MapGrid.WaterDeckId || MapGrid.IsBlockedId(on) || InClear(q.x, q.z, 0.3f)) return;
+                }
             Spawn(key, new Vector3(px, 0f, pz), yaw, s, parent);
         }
 
@@ -1066,6 +1119,15 @@ namespace BrumaPx.World
                 key = h < 0.4f ? "RuinaMuros" : (h < 0.7f ? "RuinaChimenea" : "RuinaChoza");
                 scale = 1f;
             }
+            // the old box-and-cylinder well, cart, lantern and fence are Blender props now (2026-12-28)
+            string kind = key;
+            if (key == "Well" && _prefabs.ContainsKey("Pozo")) key = "Pozo";
+            else if (key == "Cart" && _prefabs.ContainsKey("Carro")) key = Hash01(pos.x, pos.z, 23f) < 0.55f ? "CarroVacio" : "Carro";
+            else if (key == "Lantern" && _prefabs.ContainsKey("Farol")) key = "Farol";
+            else if (key == "Fence" && _prefabs.ContainsKey("Valla")) key = Hash01(pos.x, pos.z, 29f) < 0.4f ? "VallaRota" : "Valla";
+            if (key == "Farol" || key == "Pozo" || key == "PozoSeco") kind = key == "Farol" ? "Lantern" : "Well";
+            else if (key == "Carro" || key == "CarroVacio") kind = "Cart";
+            else if (key == "Valla" || key == "VallaRota") kind = "Fence";
             GameObject prefab;
             if (!_prefabs.TryGetValue(key, out prefab)) return null;
 
@@ -1073,7 +1135,7 @@ namespace BrumaPx.World
             go.name = key;
             go.transform.localScale = Vector3.one * scale;
             WindSway.Apply(go, key);     // plants and trees bend with the wind (claude/ambiente-vivo.md)
-            CrowPerch.AddTo(go, key);    // and crows sit on posts, signs, lanterns, wells, carts and bare trees
+            CrowPerch.AddTo(go, kind);   // and crows sit on posts, signs, lanterns, wells, carts and bare trees
             if (Mathf.Approximately(scale, 1f)) return go;
 
             bool quarter = Mathf.Abs(Mathf.DeltaAngle(yaw, Mathf.Round(yaw / 90f) * 90f)) < 0.5f;
@@ -1126,20 +1188,28 @@ namespace BrumaPx.World
                     var well = Spawn("Well", p + new Vector3(3f, 0f, -3f), 0f, 1f, parent);
                     if (well != null) well.AddComponent<WashWell>();
                 }
-                    Spawn("Lantern", p + new Vector3(-2f, 0f, 2f), 0f, 1f, parent);
-                    Spawn("Lantern", p + new Vector3(6f, 0f, 3f), 0f, 1f, parent);
-                    Spawn("Cart", p + new Vector3(-4f, 0f, -3f), 25f, 1f, parent);
+                    // the rest of the square is in CenizalThings
                     break;
+                case "cosa":
+                {
+                    var bits = m.label.Split('|');
+                    Spawn(bits[0], p, float.Parse(bits[1], System.Globalization.CultureInfo.InvariantCulture), 1f, parent);
+                    break;
+                }
                 case "casa":
                     SpawnHouse(parent, m, p);
                     break;
                 case "salida":
-                    Spawn("Lantern", p + new Vector3(-2.4f, 0f, 0f), 0f, 1f, parent);
-                    Spawn("Lantern", p + new Vector3(2.4f, 0f, 0f), 0f, 1f, parent);
-                    if (IsChapterLimit(m))
+                    if (!IsChapterLimit(m))
                     {
-                        // the end of the chapter: a sign pointing on, and the way out
-                        if (HasProp("Cartel")) Spawn("Cartel", p + new Vector3(0f, 0f, 1.2f), 45f, 1.15f, parent);
+                        // the south entrance of Cenizal: a timber gateway over the road, with its lamps
+                        if (HasProp("EntradaCenizal")) { Spawn("EntradaCenizal", p, 0f, 1f, parent); break; }
+                        Spawn("Lantern", p + new Vector3(-2.4f, 0f, 0f), 0f, 1f, parent);
+                        Spawn("Lantern", p + new Vector3(2.4f, 0f, 0f), 0f, 1f, parent);
+                    }
+                    else
+                    {
+                        // the end of the chapter, at the foot of the great gate (CityWall puts the gate by this marker)
                         var exit = new GameObject("Fin del capitulo " + m.id);
                         exit.transform.SetParent(parent, false);
                         exit.transform.position = p;
@@ -1758,7 +1828,7 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             else if (l.Contains("pozo"))
             {
                 // the dry well: somebody is down there (Chapter1Missables)
-                var well = Spawn("Well", p, 0f, 1f, parent);
+                var well = Spawn(HasProp("PozoSeco") ? "PozoSeco" : "Well", p, 0f, 1f, parent);
                 if (well != null) well.AddComponent<DryWell>();
             }
             else if (l.Contains("embarcadero"))

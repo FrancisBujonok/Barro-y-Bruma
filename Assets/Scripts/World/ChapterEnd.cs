@@ -117,7 +117,7 @@ namespace BrumaPx.World
 
             // the end text comes up line by line
             string l1 = "Fin del capítulo " + Roman(_chapter);
-            string l2 = "El camino sigue hacia el noreste.";
+            string l2 = "El camino termina al pie de la muralla.";
             string l3 = "Lo que dejaste atrás, atrás se queda.";
             float shown = 0f;
             while (true)

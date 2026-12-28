@@ -28,7 +28,7 @@ namespace BrumaPx.World
             LenadorDosis = "lenador_dosis_1", LenadorRecayo = "lenador_recayo", LenadorSeFue = "lenador_se_fue",
             MedicoHuyo = "medico_huyo", LenadorVivo = "lenador_vivo", LenadorMuerto = "lenador_muerto";
 
-        static readonly Vector3 Gate = new Vector3(227.3f, 0f, 120.6f);           // marker k4, Puerta de Cenizal
+        static readonly Vector3 Gate = new Vector3(240f, 0f, 119.5f);             // marker k4, Puerta de Cenizal
         static readonly Vector3 Plaza = new Vector3(236.7f, 0f, 131.1f);          // marker k3, the well square
         static readonly Vector3 Cabin = new Vector3(-7f, 0f, 130f);               // marker k74, Cabaña del leñador
         public static readonly Vector3 LenadorInCenizal = new Vector3(235.3f, 0f, 128.4f);    // west of the well

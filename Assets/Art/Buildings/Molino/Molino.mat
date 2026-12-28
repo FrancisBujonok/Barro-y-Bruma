@@ -34,6 +34,7 @@ Material:
     - _Cut: 0
     - _Dither: 0.85
     - _Emissive: 0
+    - _Far: 0
     - _Levels: 4
     - _OutlineTexels: 1
     - _Sway: 0

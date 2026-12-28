@@ -90,7 +90,7 @@ namespace BrumaPx.World
         const float UntilDawn = 23f;
 
         // in the local space of CasaEntramado: the father on the clear floor by the loom, she by the hearth, across the table
-        static readonly Vector3 FatherSpot = new Vector3(-3f, 0f, -1.1f), SisterSpot = new Vector3(3.5f, 0f, 1.9f);
+        static readonly Vector3 FatherSpot = new Vector3(-3.4f, 0f, -1.25f), SisterSpot = new Vector3(4.0f, 0f, 2.2f);
 
         static MapWorld _world;
         static bool _whole;                      // the door was seen whole after the second jump

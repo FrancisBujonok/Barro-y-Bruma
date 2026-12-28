@@ -29,8 +29,8 @@ namespace BrumaPx.World
         /// square (casa 2; its family went into the city before the gates shut). By day he stands at its door, looking
         /// south; at night he is inside, by the hearth (claude/edificios.md, Francis 2026-12-25).
         /// </summary>
-        public static readonly Vector3 CocheroInCenizal = new Vector3(227.6f, 0f, 124.6f);
-        public static readonly Vector3 CocheroAtNight = new Vector3(226.9f, 0f, 128.5f);
+        public static readonly Vector3 CocheroInCenizal = new Vector3(227.4f, 0f, 124.2f);
+        public static readonly Vector3 CocheroAtNight = new Vector3(227.3f, 0f, 128.2f);
 
         static GameObject _cocheroThere;
         static bool _cocheroNight;

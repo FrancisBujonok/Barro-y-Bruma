@@ -59,6 +59,8 @@ namespace BrumaPx.World
             if (Copies.TryGetValue(key, out m) && m != null) return m;
             m = new Material(src) { name = src.name + " (viento)" };
             m.SetFloat(SwayId, s);
+            // tall grass is all thin blades: a dark line around each one turned the tuft into a black blot
+            if (s >= 0.13f) m.SetFloat("_OutlineTexels", 0f);
             Copies[key] = m;
             return m;
         }

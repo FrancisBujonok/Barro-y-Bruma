@@ -43,8 +43,9 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 return o;
             }
 
-            // Four tones per terrain id: l b d p a c k e m r v, and 11 cave (carved by CaveLair)
-            static const uint PAL[48] =
+            // Four tones per terrain id: l b d p a c k e m r v, 11 cave (carved by CaveLair), 12 deck (never drawn: water),
+            // 13 the wall of the city (never drawn either: the texture says village there) and 14 paved road (CityWall)
+            static const uint PAL[60] =
             {
                 0x3A3A2Au, 0x4E4B34u, 0x666043u, 0x7E7752u,   // 0 llanura
                 0x1F2A1Fu, 0x2B3A2Au, 0x3B4A33u, 0x4F5C40u,   // 1 bosque
@@ -57,7 +58,10 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 0x2B2A29u, 0x3D3B38u, 0x524F4Bu, 0x6A665Fu,   // 8 montana
                 0x3B3733u, 0x544F48u, 0x6E6A60u, 0x8A8578u,   // 9 ruinas
                 0x4A3B2Cu, 0x5E4A36u, 0x735C42u, 0x85694Au,   // 10 aldea
-                0x141210u, 0x1F1C1Au, 0x2A2724u, 0x3A3631u    // 11 cueva
+                0x141210u, 0x1F1C1Au, 0x2A2724u, 0x3A3631u,   // 11 cueva
+                0x3B3733u, 0x544F48u, 0x6E6A60u, 0x8A8578u,   // 12
+                0x3B3733u, 0x544F48u, 0x6E6A60u, 0x8A8578u,   // 13
+                0x4A3F33u, 0x5F5449u, 0x77695Au, 0x8E7B60u    // 14 calzada: the mud between the stones
             };
 
             int CellId(float2 p)
@@ -65,6 +69,48 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 int ix = clamp((int)floor((p.x - _PP_MapInfo.x) * 0.5), 0, (int)_PP_MapInfo.z - 1);
                 int iy = clamp((int)floor((p.y - _PP_MapInfo.y) * 0.5), 0, (int)_PP_MapInfo.w - 1);
                 return (int)round(LOAD_TEXTURE2D(_PP_MapTex, int2(ix, iy)).r * 255.0);
+            }
+
+            // The terrain with its stairs of 2 m cells rounded off: each of the four nearest cells weighs by its distance and
+            // the heaviest type wins, so a road that runs at an angle has a clean edge. share is how much of the ground
+            // around is of the winner (0.5 on the border, 1 well inside) and other the runner-up. Water keeps its own
+            // border (the banks and the collision are measured on it).
+            int SmoothId(float2 p, out float share, out int other)
+            {
+                share = 1.0;
+                int near = CellId(p);
+                other = near;
+                if (near == 4 || near == 12) return near;
+                float2 g = (p - _PP_MapInfo.xy) * 0.5 - 0.5;
+                float2 b = floor(g), f = g - b;
+                int id[4];
+                float w[4];
+                [unroll] for (int k = 0; k < 4; k++)
+                {
+                    float2 o = float2(k & 1, k >> 1);
+                    id[k] = CellId(_PP_MapInfo.xy + (b + o + 0.5) * 2.0);
+                    w[k] = (o.x > 0.5 ? f.x : 1.0 - f.x) * (o.y > 0.5 ? f.y : 1.0 - f.y);
+                    if (id[k] == 4 || id[k] == 12) id[k] = near;
+                }
+                float best = 0.0, second = 0.0;
+                int win = near;
+                [unroll] for (int a = 0; a < 4; a++)
+                {
+                    float s = 0.0;
+                    bool seen = false;
+                    [unroll] for (int c = 0; c < 4; c++)
+                    {
+                        if (id[c] != id[a]) continue;
+                        if (c < a) seen = true;
+                        s += w[c];
+                    }
+                    if (seen) continue;
+                    if (s > best) { second = best; other = win; best = s; win = id[a]; }
+                    else if (s > second) { second = s; other = id[a]; }
+                }
+                share = best;
+                if (second <= 0.0) other = win;
+                return win;
             }
 
             // ---------------------------------------------------------------- water below the ground
@@ -173,7 +219,7 @@ Shader "BrumaPx/Diorama/PPMapGround"
             // ---------------------------------------------------------------- ground detail
             // Drawn on the world-anchored screen-pixel lattice (lat), so every mark is whole pixels and stays put.
 
-            float3 Tone(int id, int k) { return PP_Hex(PAL[min(id, 11) * 4 + clamp(k, 0, 3)]); }
+            float3 Tone(int id, int k) { return PP_Hex(PAL[min(id, 14) * 4 + clamp(k, 0, 3)]); }
 
             // Tufts of grass: tiny hand-made sprites (5x4 px, 2 bits a pixel: 0 none, 1 dark root, 2 mid, 3 light tip)
             // dropped on a 7x6 px grid of the world-anchored pixel lattice, one at most per grid cell.
@@ -215,22 +261,68 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 return v == 0u ? 0 : (v == 1u ? 3 : (v == 2u ? 1 : 2));
             }
 
-            bool IsRoadAt(float2 p) { return CellId(p) == 5; }
+            float bayEdge(float2 lat) { return PP_Bayer(lat); }
 
-            // Cart ruts on straight stretches of road: 1 in a rut, 2 on the grassy strip between them.
+            bool IsRoadAt(float2 p) { int r = CellId(p); return r == 5 || r == 14; }
+
+            // Worn paving: stones of uneven shape (the two nearest of a jittered grid), dark seams, and stones missing
+            // here and there and towards the edges of the road, where the mud shows. 0 mud, 1 seam, 2..4 the stone.
+            int Paving(float2 p, float share, float2 lat)
+            {
+                float2 q = p * 1.45;
+                float2 c = floor(q);
+                float d1 = 9.0, d2 = 9.0;
+                float2 at = c;
+                float2 off = float2(0.0, 0.0);
+                [unroll] for (int y = -1; y <= 1; y++)
+                    [unroll] for (int x = -1; x <= 1; x++)
+                    {
+                        float2 n = c + float2(x, y);
+                        float2 s = n + 0.5 + (float2(PP_Hash(n + 7.3), PP_Hash(n + 19.7)) - 0.5) * 0.62;
+                        float2 v = q - s;
+                        float d = dot(v, v);
+                        if (d < d1) { d2 = d1; d1 = d; at = n; off = v; }
+                        else if (d < d2) d2 = d;
+                    }
+                float h = PP_Hash(at + 3.1);
+                float worn = PP_Fbm(p * 0.35 + 61.0);
+                // the middle keeps its stones, the borders lose them
+                float gone = saturate((0.86 - share) * 2.6) + saturate((worn - 0.52) * 3.2);
+                if (h < gone) return 0;
+                if (sqrt(d2) - sqrt(d1) < 0.13) return 1;
+                int tone = h < 0.35 ? 2 : (h < 0.8 ? 3 : 4);
+                // a lit edge on the side of the light, up and to the left of the screen
+                if (off.x * -0.75 + off.y * 0.35 > 0.27) tone++;
+                return min(tone, 4);
+            }
+
+            // Does the road run on along this direction, both ways?
+            bool RunsAlong(float2 p, float2 d)
+            {
+                return IsRoadAt(p + d * 3.0) && IsRoadAt(p - d * 3.0) && IsRoadAt(p + d * 5.6) && IsRoadAt(p - d * 5.6);
+            }
+
+            // Cart ruts on straight stretches of road (also the ones that run at an angle): 1 in a rut, 2 on the grassy
+            // strip between them.
             int Rut(float2 p, out float wet)
             {
                 wet = 0.0;
-                bool rx = IsRoadAt(p + float2(3.0, 0.0)) && IsRoadAt(p - float2(3.0, 0.0)) && IsRoadAt(p + float2(6.0, 0.0)) && IsRoadAt(p - float2(6.0, 0.0));
-                bool rz = IsRoadAt(p + float2(0.0, 3.0)) && IsRoadAt(p - float2(0.0, 3.0)) && IsRoadAt(p + float2(0.0, 6.0)) && IsRoadAt(p - float2(0.0, 6.0));
-                if (rx == rz) return 0;                            // a crossing, a bend, or a lone cell
-                float2 across = rx ? float2(0.0, 1.0) : float2(1.0, 0.0);
+                bool rx = RunsAlong(p, float2(1.0, 0.0)), rz = RunsAlong(p, float2(0.0, 1.0));
+                if (rx && rz) return 0;                            // a crossing or a wide stretch
+                float2 dir = rx ? float2(1.0, 0.0) : float2(0.0, 1.0);
+                if (!rx && !rz)
+                {
+                    bool ra = RunsAlong(p, float2(0.7071, 0.7071)), rb = RunsAlong(p, float2(0.7071, -0.7071));
+                    if (ra == rb) return 0;                        // a bend, or a lone cell
+                    dir = ra ? float2(0.7071, 0.7071) : float2(0.7071, -0.7071);
+                }
+                float2 across = float2(-dir.y, dir.x);
                 float lo = 0.0, hi = 0.0;
                 [loop] for (int k = 1; k <= 12; k++) { if (!IsRoadAt(p - across * (k * 0.5))) break; lo = k * 0.5; }
                 [loop] for (int j = 1; j <= 12; j++) { if (!IsRoadAt(p + across * (j * 0.5))) break; hi = j * 0.5; }
                 if (lo + hi < 2.4 || lo + hi > 5.6) return 0;
                 float centre = (hi - lo) * 0.5;                    // offset of the road centre from p, across
-                float along = dot(p, rx ? float2(1.0, 0.0) : float2(0.0, 1.0));
+                float along = dot(p, dir);
                 float wob = (PP_Noise(float2(along * 0.15, 3.0)) - 0.5) * 0.5;
                 float d = abs(-centre + wob);
                 if (abs(d - 0.75) < 0.17)
@@ -242,7 +334,7 @@ Shader "BrumaPx/Diorama/PPMapGround"
                 return 0;
             }
 
-            float3 GroundDetail(int id, float2 p, float2 lat, float3 col, int q)
+            float3 GroundDetail(int id, float2 p, float2 lat, float3 col, int q, float share)
             {
                 float clump = PP_Noise(p * 0.55 + 13.0);
                 float hr2 = PP_Hash(lat + 71.0);
@@ -291,10 +383,39 @@ Shader "BrumaPx/Diorama/PPMapGround"
                     // duckweed specks
                     if (hr2 > 0.96 && PP_Noise(p * 0.8) > 0.55) col = hr2 > 0.985 ? PP_Hex(0x666043u) : PP_Hex(0x4F5C40u);
                 }
+                if (id == 10)
+                {
+                    // the ground of a village: straw trodden into the mud, chips of wood, ash
+                    float straw = PP_Noise(p * 0.5 + 37.0);
+                    float st = PP_Hash(floor((lat + float2(lat.y, 0.0)) / float2(3.0, 1.0)) + 5.0);
+                    if (straw > 0.55 && st > 0.955) col = st > 0.98 ? PP_Hex(0x9C8A70u) : PP_Hex(0x7A6650u);
+                    else if (hr2 > 0.991) col = PP_Hex(0x9A968Cu);
+                }
+                else if (id == 14)
+                {
+                    int s = Paving(p, share, lat);
+                    if (s == 1) col = PP_Hex(0x3D332Bu);
+                    else if (s >= 2)
+                    {
+                        col = s == 2 ? PP_Hex(0x5F5B54u) : (s == 3 ? PP_Hex(0x6E6C66u) : PP_Hex(0x8A8578u));
+                        float w = PP_Noise(p * 3.1 + 7.0);
+                        if (w > 0.72) col = lerp(col, PP_Hex(0x594A3Cu), 0.55);                 // mud brought by the wheels
+                        if (hr2 > 0.985) col = PP_Hex(0x4E4B34u);                               // moss
+                    }
+                    else if (PP_Hash(lat + 33.0) > 0.975) col = PP_Hex(0x9A968Cu);
+                }
                 else if (id == 5)
                 {
                     float wet;
                     int rut = Rut(p, wet);
+                    // the shoulders: darker, with tufts that creep in from the sides
+                    if (share < 0.8 && rut == 0)
+                    {
+                        if (bayEdge(lat) > share * 1.25) col = Tone(5, 0);
+                        int e = Blade(lat, lerp(0.55, 0.05, saturate((share - 0.5) * 3.4)), 4.0, 9.0, 0.8);
+                        if (e == 3) col = PP_Hex(0x4E4B34u);
+                        else if (e != 0) col = e == 2 ? PP_Hex(0x7E7752u) : PP_Hex(0x666043u);
+                    }
                     if (rut == 1) col = wet > 0.5 ? (PP_Hash(lat + 2.0) > 0.85 ? PP_Hex(0x6A7C80u) : PP_Hex(0x3A4C54u)) : Tone(5, 0);
                     else if (rut == 2)
                     {
@@ -332,7 +453,7 @@ Shader "BrumaPx/Diorama/PPMapGround"
             int Puddle(int id, float2 p)
             {
                 float fill = _PP_Ground.z;
-                if (fill <= 0.02 || !(id == 3 || id == 5 || id == 6 || id == 10)) return 0;
+                if (fill <= 0.02 || !(id == 3 || id == 5 || id == 6 || id == 10 || id == 14)) return 0;
                 float n = PP_Fbm(p * 0.42 + 91.0);
                 float thr = lerp(0.84, id == 3 ? 0.55 : 0.64, fill);   // 0.64: GroundMarks.PuddleFull
                 return n > thr + 0.02 ? 2 : (n > thr ? 1 : 0);
@@ -425,11 +546,19 @@ Shader "BrumaPx/Diorama/PPMapGround"
                     return float4(Finish(col, hit, lat, rough), 1.0);
                 }
 
+                // land: clean edges, a finer wobble on them, and a dithered hand's breadth where two grounds meet
+                float2 fineWarp = float2(PP_Noise(p * 2.6 + 23.0), PP_Noise(p * 2.6 + 71.0)) - 0.5;
+                float share;
+                int other;
+                id = SmoothId(p + warp * 0.8 + fineWarp * 0.34, share, other);
+                if (other != id && (share - 0.5) < bay * 0.13) { id = other; share = 0.5; }
+
                 float large = PP_Fbm(p * 0.45);
                 float fine = PP_Noise(p * 2.4);
                 float v = large * 0.95 + (fine - 0.5) * 0.30 + (hr - 0.5) * 0.10 - 0.10;
 
-                if (id == 5) v = v * 0.6 + 0.30;
+                if (id == 5) v = v * 0.6 + 0.30 - saturate((0.75 - share) * 1.2) * 0.35 + saturate(share - 0.9) * 0.6;
+                if (id == 14) v = v * 0.7 + 0.12;
                 if (id == 4) v = v * 0.5 + 0.28 + step(0.78, PP_Noise(float2(p.x * 1.6, p.y * 5.0 + _Time.y * 0.15))) * 0.3;
                 if (id == 6)
                 {
@@ -457,8 +586,8 @@ Shader "BrumaPx/Diorama/PPMapGround"
                     v = v * 0.7 + 0.12 + seam;
                 }
                 float q = clamp(floor(v * 4.0 + (bay - 0.5) * 0.6 + 0.5), 0.0, 3.0);
-                float3 col = PP_Hex(PAL[min(id, 11) * 4 + (int)q]);
-                col = GroundDetail(id, p, lat, col, (int)q);
+                float3 col = PP_Hex(PAL[min(id, 14) * 4 + (int)q]);
+                col = GroundDetail(id, p, lat, col, (int)q, share);
                 int pz = Puddle(id, p);
                 if (pz == 1) col = id == 3 ? PP_Hex(0x2F3436u) : (id == 6 ? PP_Hex(0x3D332Bu) : PP_Hex(0x594A3Cu));   // wet rim
                 else if (pz == 2) col = PuddleColour(p, lat);
@@ -480,10 +609,10 @@ Shader "BrumaPx/Diorama/PPMapGround"
                         if (pud > pthr + 0.025 && RainRing(lat)) col = PP_Hex(0x9A968Cu);
                     }
                 }
-                if (id != 4)
+                if (id != 4 && id != 14)
                 {
                     if (hr > 0.988) col = PP_Hex(0x6E6C66u);
-                    else if (PP_Hash(lat - 1.0) > 0.988) col = PP_Hex(PAL[min(id, 11) * 4]);
+                    else if (PP_Hash(lat - 1.0) > 0.988) col = PP_Hex(PAL[min(id, 14) * 4]);
                 }
 
                 return float4(Finish(col, wp, lat, rough), 1.0);

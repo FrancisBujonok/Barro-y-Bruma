@@ -27,6 +27,11 @@ namespace BrumaPx.World
         public float openYaw = 100f;
         [Tooltip("Where the hero stands to use it, in local space.")]
         public Vector3 promptPoint;
+        [Tooltip("The same from inside the room.")]
+        public Vector3 insidePoint;
+        public bool hasInside;
+        [Tooltip("Half sizes of the doorway (local x, z).")]
+        public Vector2 gap;
         public float reach = 1.5f;
         public string lockedText = "Cerrada con candado: se puede romper a golpes";
         public string pickText = "[Interactuar] Abrir el candado con las ganzúas";
@@ -80,8 +85,36 @@ namespace BrumaPx.World
 
         string Key { get { return WorldState.PlaceKey("puerta", transform.position); } }
 
+        Building _house;
+        WorldObstacle _leafBox;
+
+        bool HeroInside { get { return _house != null && _house.HeroInside; } }
+
+        // The open leaf is as solid as the closed one: a thin box where it rests, on while it is open.
+        void MakeLeafBox()
+        {
+            if (leaf == null || gap.x <= 0f) return;
+            bool alongX = gap.x >= gap.y;
+            float w = (alongX ? gap.x : gap.y) * 2f;
+            // the middle of the closed leaf from the hinge, turned with it
+            Vector3 mid = new Vector3(blocker != null ? blocker.transform.localPosition.x : 0f, 0f, blocker != null ? blocker.transform.localPosition.z : 0f);
+            Vector3 open = Quaternion.Euler(0f, openYaw, 0f) * mid;
+            var go = new GameObject("Leaf open");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = open;
+            _leafBox = go.AddComponent<WorldObstacle>();
+            _leafBox.kind = WorldObstacle.Kind.Box;
+            // square to the map: the leaf rests a little past the right angle, across the wall
+            Vector3 dir = transform.TransformDirection(open);
+            _leafBox.halfSize = Mathf.Abs(dir.x) > Mathf.Abs(dir.z) ? new Vector2(w * 0.42f, 0.06f) : new Vector2(0.06f, w * 0.42f);
+            _leafBox.enabled = false;
+        }
+
         void Start()
         {
+            _house = GetComponentInParent<Building>();
+            MakeLeafBox();
+            if (_house != null && hasInside) gameObject.AddComponent<DoorGlimmer>().Setup(this, _house);
             // broken in an earlier session: it stays broken, without the message
             if (WorldState.DoorsBroken.Contains(Key)) Break(false);
             else if (locked && bars == null && WorldState.DoorsUnlocked.Contains(Key)) SetLocked(false);
@@ -133,14 +166,18 @@ namespace BrumaPx.World
                 }
                 leaf.localRotation = _rest * Quaternion.Euler(0f, yaw, 0f);
                 if (blocker != null) blocker.enabled = _t < 0.5f;
+                if (_leafBox != null) _leafBox.enabled = _t > 0.95f;
             }
+            else if (_leafBox != null) _leafBox.enabled = false;
             if (_broken || HeroTask.Busy) return;
 
             var hero = DioramaHeroCache.Hero;
             if (hero == null) return;
-            Vector3 d = transform.TransformPoint(promptPoint) - hero.position;
+            bool inside = HeroInside;
+            Vector3 d = transform.TransformPoint(inside && hasInside ? insidePoint : promptPoint) - hero.position;
             d.y = 0f;
-            if (d.sqrMagnitude > reach * reach) return;
+            float r = inside && hasInside ? reach + 0.25f : reach;
+            if (d.sqrMagnitude > r * r) return;
 
             if (locked)
             {
@@ -155,7 +192,7 @@ namespace BrumaPx.World
                 MapLoot.SetPrompt(bars != null ? barredText : lockedText);
                 return;
             }
-            MapLoot.SetPrompt(_open ? "[Interactuar] Cerrar la puerta" : "[Interactuar] Abrir la puerta");
+            MapLoot.SetPrompt(_open ? "[Interactuar] Cerrar la puerta" : (inside ? "[Interactuar] Abrir la puerta para salir" : "[Interactuar] Abrir la puerta"));
             if (Time.unscaledTime < _cooldown || !DioramaInput.InteractPressed()) return;
             _cooldown = Time.unscaledTime + 0.4f;
             if (!_open && Refusal != null)

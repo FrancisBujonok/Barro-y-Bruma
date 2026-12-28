@@ -28,12 +28,14 @@ namespace BrumaPx.EditorTools
         [MenuItem("BrumaPx/Buildings/Import Blender Buildings")]
         public static void ImportAll() { Debug.Log(ImportAndReport()); }
 
-        public static string ImportAndReport()
+        /// <summary>All of them, or only the folders named (each import writes its meshes and prefab again).</summary>
+        public static string ImportAndReport(params string[] only)
         {
             var log = new StringBuilder();
             if (!Directory.Exists(Root)) return "No hay " + Root;
             foreach (var dir in Directory.GetDirectories(Root))
             {
+                if (only != null && only.Length > 0 && System.Array.IndexOf(only, Path.GetFileName(dir)) < 0) continue;
                 string json = Path.Combine(dir, "building.json").Replace('\\', '/');
                 if (!File.Exists(json)) continue;
                 log.AppendLine(Import(dir.Replace('\\', '/')));
@@ -72,6 +74,8 @@ namespace BrumaPx.EditorTools
             // how much the lit side turns to the warm light (leaves keep their green with less)
             mat.SetFloat("_WarmMix", data.ContainsKey("warm") ? (float)(double)data["warm"] : 0.3f);
             mat.SetFloat("_CoolMix", data.ContainsKey("cool") ? (float)(double)data["cool"] : 0.4f);
+            // the wall of the city: a dark shape in the fog past the edge of the visible island (PPToonTex)
+            mat.SetFloat("_Far", data.ContainsKey("far") ? (float)(double)data["far"] : 0f);
             var glow = Mat(dir + "/" + name + "_glow.mat", shader, tex, true);
             var shadow = AssetDatabase.LoadAssetAtPath<Material>(ShadowMat);
 
@@ -81,6 +85,8 @@ namespace BrumaPx.EditorTools
             var parts = (Dictionary<string, object>)data["parts"];
             var meshes = new Dictionary<string, Mesh>();
             bool first = true;
+            var notes = new StringBuilder();
+            var extraBoxes = props ? null : Repair(data, parts, notes);
             foreach (var kv in parts)
             {
                 var m = BuildMesh(kv.Key, (Dictionary<string, object>)kv.Value);
@@ -89,7 +95,7 @@ namespace BrumaPx.EditorTools
                 meshes[kv.Key] = m;
             }
 
-            if (props) return ImportProps(name, data, parts, meshes, mat, shadow, tex);
+            if (props) return ImportProps(name, data, parts, meshes, mat, glow, shadow, tex);
 
             // the prefab
             var root = new GameObject(name);
@@ -165,7 +171,7 @@ namespace BrumaPx.EditorTools
                 if (role == "hatch") hatchLid = go;
                 if (role == "secret_cut" || role == "wardrobe")
                     pieces.Add(new Building.Piece { renderer = mr, role = role, normal = Vector3.zero });
-                if (role == "roof" || role == "cut" || role == "door" || role == "door_bar" || role == "chimney")
+                if (role == "roof" || role == "cut" || role == "door" || role == "door_bar" || role == "chimney" || role == "frame")
                     pieces.Add(new Building.Piece { renderer = mr, role = role == "door_bar" ? "door" : role, normal = p.ContainsKey("normal") ? V3(p["normal"]) : Vector3.zero });
             }
             building.pieces = pieces.ToArray();
@@ -189,7 +195,9 @@ namespace BrumaPx.EditorTools
                 building.wardrobe = wardrobe;
             }
 
-            // obstacles
+            // obstacles (and the furniture that had none: BuildingCleaner.MissingBoxes)
+            if (extraBoxes != null)
+                for (int k = 0; k < extraBoxes.Count; k++) Box(Group("cabin").transform, extraBoxes[k], "Obstacle extra " + k);
             if (data.ContainsKey("obstacles"))
                 foreach (var kv in (Dictionary<string, object>)data["obstacles"])
                 {
@@ -208,6 +216,12 @@ namespace BrumaPx.EditorTools
                 door.locked = d.ContainsKey("locked") && (bool)d["locked"];
                 door.openYaw = Num(d, "openYaw", 100f);
                 door.promptPoint = V3(d["prompt"]) * S - piv;
+                if (d.ContainsKey("inside"))
+                {
+                    door.insidePoint = V3(d["inside"]) * S - piv;
+                    door.hasInside = true;
+                }
+                door.gap = new Vector2(c[2], c[3]) * S;
                 door.broken = doorBroken;
                 // boards nailed across the door: they ride on the leaf and show only while it is locked
                 foreach (var b in bars)
@@ -346,7 +360,116 @@ namespace BrumaPx.EditorTools
 
             int tris = 0;
             foreach (var m in meshes.Values) tris += m.triangles.Length / 3;
-            return name + ": " + meshes.Count + " partes, " + tris + " triangulos, escala " + S + ", atlas " + tex.width + "x" + tex.height + " -> " + prefabPath;
+            return name + ": " + meshes.Count + " partes, " + tris + " triangulos, escala " + S + ", atlas " + tex.width + "x" + tex.height + " -> " + prefabPath + notes;
+        }
+
+        /// <summary>
+        /// Runs BuildingCleaner over the ground floor of a building with walls: changes the parts in place, adds the new
+        /// ones (door_frame, hang_*) and returns the boxes of the furniture that had no hitbox (model units).
+        /// </summary>
+        static List<float[]> Repair(Dictionary<string, object> data, Dictionary<string, object> parts, StringBuilder log)
+        {
+            var geo = new Dictionary<string, BuildingCleaner.Part>();
+            bool walls = false;
+            foreach (var kv in parts)
+            {
+                var p = (Dictionary<string, object>)kv.Value;
+                if (Str(p, "group", "cabin") != "cabin") continue;
+                if (kv.Key.StartsWith("wall_")) walls = true;
+                geo[kv.Key] = ToPart(kv.Key, p);
+            }
+            if (!walls || !data.ContainsKey("footprint")) return null;
+            var fp = Floats(data["footprint"]);
+            Vector2 centre = new Vector2(fp[0], fp[1]), half = new Vector2(fp[2], fp[3]);
+            float[] doorAt = data.ContainsKey("door") ? Floats(((Dictionary<string, object>)data["door"])["closed"]) : null;
+            var made = BuildingCleaner.Clean(geo, centre, half, doorAt, log);
+            foreach (var kv in geo) if (kv.Value.changed) FromPart(kv.Value, (Dictionary<string, object>)parts[kv.Key]);
+            foreach (var m in made)
+            {
+                var d = new Dictionary<string, object> { { "group", "cabin" }, { "role", m.role }, { "pivot", ToList(Vector3.zero) }, { "shadow", false } };
+                if (m.hasNormal) d["normal"] = ToList(m.normal);
+                FromPart(m, d);
+                parts[m.name] = d;
+            }
+            // furniture the hero walked through
+            var boxes = new List<float[]>();
+            if (data.ContainsKey("obstacles"))
+            {
+                var ob = (Dictionary<string, object>)data["obstacles"];
+                if (ob.ContainsKey("cabin")) foreach (var b in (List<object>)ob["cabin"]) boxes.Add(Floats(b));
+            }
+            var extra = new List<float[]>();
+            BuildingCleaner.Part room;
+            if (geo.TryGetValue("interior", out room) && room.tris.Count > 0) extra = BuildingCleaner.MissingBoxes(room, boxes, centre, half);
+            if (extra.Count > 0) log.Append(" +" + extra.Count + " cajas de muebles");
+            return extra;
+        }
+
+        static List<object> ToList(Vector3 v) { return new List<object> { (double)v.x, (double)v.y, (double)v.z }; }
+
+        static BuildingCleaner.Part ToPart(string name, Dictionary<string, object> p)
+        {
+            var r = new BuildingCleaner.Part { name = name, role = Str(p, "role", "static"), pivot = V3(p["pivot"]) };
+            if (p.ContainsKey("normal")) { r.hasNormal = true; r.normal = V3(p["normal"]); }
+            var v = Floats(p["v"]);
+            var n = Floats(p["n"]);
+            var uv = Floats(p["uv"]);
+            var t = (List<object>)p["t"];
+            System.Func<int, Vector3> P = i => new Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]) + r.pivot;
+            System.Func<int, Vector2> U = i => new Vector2(uv[i * 2], uv[i * 2 + 1]);
+            for (int k = 0; k + 2 < t.Count; k += 3)
+            {
+                int a = (int)(double)t[k], b = (int)(double)t[k + 1], c = (int)(double)t[k + 2];
+                r.tris.Add(new BuildingCleaner.Tri
+                {
+                    a = P(a), b = P(b), c = P(c), ua = U(a), ub = U(b), uc = U(c),
+                    n = new Vector3(n[a * 3], n[a * 3 + 1], n[a * 3 + 2])
+                });
+            }
+            return r;
+        }
+
+        // back to the lists of the JSON, with the outline normals (smoothed by position) worked out again
+        static void FromPart(BuildingCleaner.Part g, Dictionary<string, object> p)
+        {
+            System.Func<Vector3, Vector3Int> key = q => new Vector3Int(Mathf.RoundToInt(q.x * 1000f), Mathf.RoundToInt(q.y * 1000f), Mathf.RoundToInt(q.z * 1000f));
+            var acc = new Dictionary<Vector3Int, Vector3>();
+            foreach (var t in g.tris)
+            {
+                float area = Mathf.Max(Vector3.Cross(t.b - t.a, t.c - t.a).magnitude * 0.5f, 1e-5f);
+                foreach (var q in new[] { t.a, t.b, t.c })
+                {
+                    Vector3 s;
+                    acc.TryGetValue(key(q), out s);
+                    acc[key(q)] = s + t.n * area;
+                }
+            }
+            var v = new List<object>();
+            var n = new List<object>();
+            var uv = new List<object>();
+            var c = new List<object>();
+            var ids = new List<object>();
+            var seen = new Dictionary<string, int>();
+            System.Action<Vector3, Vector2, Vector3> add = (q, u, nn) =>
+            {
+                string k = key(q) + "|" + key(nn) + "|" + Mathf.RoundToInt(u.x * 100000f) + "," + Mathf.RoundToInt(u.y * 100000f);
+                int i;
+                if (!seen.TryGetValue(k, out i))
+                {
+                    i = seen.Count;
+                    seen[k] = i;
+                    Vector3 l = q - g.pivot;
+                    v.Add((double)l.x); v.Add((double)l.y); v.Add((double)l.z);
+                    n.Add((double)nn.x); n.Add((double)nn.y); n.Add((double)nn.z);
+                    uv.Add((double)u.x); uv.Add((double)u.y);
+                    Vector3 s = acc[key(q)];
+                    s = s.sqrMagnitude > 1e-10f ? s.normalized : nn;
+                    c.Add((double)(s.x * 0.5f + 0.5f)); c.Add((double)(s.y * 0.5f + 0.5f)); c.Add((double)(s.z * 0.5f + 0.5f));
+                }
+                ids.Add((double)i);
+            };
+            foreach (var t in g.tris) { add(t.a, t.ua, t.n); add(t.b, t.ub, t.n); add(t.c, t.uc, t.n); }
+            p["v"] = v; p["n"] = n; p["uv"] = uv; p["c"] = c; p["t"] = ids;
         }
 
         // ------------------------------------------------------------------------------------------ props
@@ -356,7 +479,7 @@ namespace BrumaPx.EditorTools
         /// the centre of its foot and a hitbox of one to three circles fitted to that foot (from the JSON).
         /// </summary>
         static string ImportProps(string set, Dictionary<string, object> data, Dictionary<string, object> parts,
-                                  Dictionary<string, Mesh> meshes, Material mat, Material shadow, Texture2D tex)
+                                  Dictionary<string, Mesh> meshes, Material mat, Material glow, Material shadow, Texture2D tex)
         {
             const string dir = "Assets/Resources/Props";
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
@@ -364,6 +487,7 @@ namespace BrumaPx.EditorTools
             var log = new StringBuilder(set + ":");
             foreach (var kv in parts)
             {
+                if (kv.Key.EndsWith("_glow")) continue;                 // hangs from its prop, below
                 var root = new GameObject(kv.Key);
                 var body = new GameObject("Mesh");
                 body.transform.SetParent(root.transform, false);
@@ -372,11 +496,40 @@ namespace BrumaPx.EditorTools
                 mr.sharedMaterials = shadow != null ? new[] { mat, shadow } : new[] { mat };
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;
+                // what burns or shines, unlit (a lantern, a fire)
+                if (meshes.ContainsKey(kv.Key + "_glow"))
+                {
+                    var g = new GameObject("Glow");
+                    g.transform.SetParent(root.transform, false);
+                    g.AddComponent<MeshFilter>().sharedMesh = meshes[kv.Key + "_glow"];
+                    var gr = g.AddComponent<MeshRenderer>();
+                    gr.sharedMaterials = new[] { glow };
+                    gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    gr.receiveShadows = false;
+                }
                 var prop = root.AddComponent<WorldProp>();
                 int circles = 0;
                 if (info.ContainsKey(kv.Key))
                 {
                     var p = (Dictionary<string, object>)info[kv.Key];
+                    // boxes only for what always stands square to the map (the wall of the city)
+                    if (p.ContainsKey("boxes"))
+                        foreach (var o in (List<object>)p["boxes"]) Box(root.transform, Floats(o), "Box");
+                    if (p.ContainsKey("lights"))
+                        foreach (var o in (List<object>)p["lights"])
+                        {
+                            var d = (Dictionary<string, object>)o;
+                            var go = new GameObject("Light");
+                            go.transform.SetParent(root.transform, false);
+                            go.transform.localPosition = V3(d["pos"]) * S;
+                            var l = go.AddComponent<PixelLight>();
+                            l.offset = Vector3.zero;
+                            l.radius = Num(d, "radius", 4f) * S;
+                            var col = Floats(d["color"]);
+                            l.color = new Color(col[0], col[1], col[2], 1f);
+                            l.intensity = Num(d, "intensity", 1f);
+                            l.flicker = Num(d, "flicker", 0.2f);
+                        }
                     var half = Floats(p["half"]);
                     prop.halfLength = half[0] * S;
                     prop.halfWidth = half[1] * S;
@@ -400,6 +553,8 @@ namespace BrumaPx.EditorTools
                         ob.radius = c[2] * S;
                     }
                 }
+                // the hero is never behind the wall of the city: nothing to see through
+                if (info.ContainsKey(kv.Key) && ((Dictionary<string, object>)info[kv.Key]).ContainsKey("wall")) Object.DestroyImmediate(prop);
                 string path = dir + "/" + kv.Key + ".prefab";
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 Object.DestroyImmediate(root);

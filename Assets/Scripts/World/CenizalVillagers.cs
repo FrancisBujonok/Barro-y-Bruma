@@ -49,7 +49,7 @@ namespace BrumaPx.World
                                    at = new Vector3(241.9f, 0f, 130.2f), yaw = 45f, talk = Aldeana },
                     // the old smith, by the door of the house across the square
                     new Villager { id = "herrero", name = "Viejo herrero", sprite = "Herrero", portrait = "herrero",
-                                   at = new Vector3(246.9f, 0f, 133.9f), yaw = 30f, talk = Herrero },
+                                   at = new Vector3(248.2f, 0f, 141.4f), yaw = 30f, talk = Herrero },
                     // a farmhand from the burnt fields, where the road leaves the square for the gate
                     new Villager { id = "campesino", name = "Campesino", sprite = "Campesino", portrait = "campesino",
                                    at = new Vector3(245.7f, 0f, 145.8f), yaw = 60f, talk = Campesino,

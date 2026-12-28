@@ -19,6 +19,7 @@ Shader "BrumaPx/Diorama/PPToonTex"
         _WarmMix ("How much the lit side turns to the warm light colour", Range(0, 1)) = 0.3
         _CoolMix ("How much the shaded side turns to the cool shadow colour", Range(0, 1)) = 0.4
         _Sway ("Wind sway (metres per metre of height at full gust)", Range(0, 0.3)) = 0
+        _Far ("Shows as a dark shape in the fog past the visible island (the wall of the city)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -44,6 +45,7 @@ Shader "BrumaPx/Diorama/PPToonTex"
             float _WarmMix;
             float _CoolMix;
             float _Sway;
+            float _Far;
         CBUFFER_END
 
         struct Attributes
@@ -67,6 +69,29 @@ Shader "BrumaPx/Diorama/PPToonTex"
         bool CutAway(float2 lat)
         {
             return _Cut > 0.001 && PP_Bayer(lat) < _Cut * 1.0001;
+        }
+
+        // Past the edge of the island everything is gone, except what is big enough to loom (_Far): a flat shape a little
+        // darker than the fog, in three steps, thinner with the distance and at its foot.
+        // x: 1 gone, y: how much of the shape shows instead of the lit colour (0 or 1), z: its step (1 close, 0 far).
+        float3 Island(float3 wpos, float2 lat)
+        {
+            float r = PP_IslandRough(wpos);
+            float past = max(step(1.04, r), step(0.86, r) * step(PP_Hash(lat), (r - 0.86) / 0.18));
+            float bay = PP_Bayer(lat);
+            float away = saturate((r - 0.9) / 1.25);
+            float foot = saturate(1.0 - wpos.y / 3.2);
+            float thin = step(bay, away * away * 0.9 + foot * foot * 0.75 * (0.35 + away));
+            float far = step(0.5, _Far);
+            float near = saturate(floor((1.0 - away) * 3.0 + (bay - 0.5) * 0.7 + 0.5) / 3.0);
+            return float3(past * max(1.0 - far, thin), past * far, near);
+        }
+
+        float3 LoomColour(float3 lit, float near)
+        {
+            float grey = dot(lit, float3(0.3, 0.59, 0.11));
+            float3 shape = lerp(_PP_Fog.rgb * 0.62, grey * 0.75 + _PP_Fog.rgb * 0.12, 0.35);
+            return lerp(_PP_Fog.rgb * 0.88, shape, saturate(near * 0.9 + 0.08));
         }
 
         // Leans the vertex to the right of the screen, like the grass of the ground, by its height above the root of the
@@ -115,8 +140,10 @@ Shader "BrumaPx/Diorama/PPToonTex"
         float4 FragOutline(Varyings i) : SV_Target
         {
             float2 lat = PP_Lattice(i.restWS);
-            if (PP_IslandClip(i.positionWS, lat) || CutAway(lat)) discard;
-            return float4(_OutlineColor.rgb * _PP_Tone.rgb, 1.0);
+            float3 isl = Island(i.positionWS, lat);
+            if (isl.x > 0.5 || CutAway(lat)) discard;
+            float3 line_ = _OutlineColor.rgb * _PP_Tone.rgb;
+            return float4(lerp(line_, LoomColour(line_, isl.z), isl.y), 1.0);
         }
 
         // PP_Ramp with the warm and cool amounts per material: dark greens washed 30 % towards the warm light
@@ -131,7 +158,8 @@ Shader "BrumaPx/Diorama/PPToonTex"
         float4 FragToon(Varyings i) : SV_Target
         {
             float2 lat = PP_Lattice(i.restWS);
-            if (PP_IslandClip(i.positionWS, lat) || CutAway(lat)) discard;
+            float3 isl = Island(i.positionWS, lat);
+            if (isl.x > 0.5 || CutAway(lat)) discard;
 
             float3 baseCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb * _Tint.rgb;
             if (_Emissive > 0.5) return float4(baseCol, 1.0);
@@ -144,7 +172,8 @@ Shader "BrumaPx/Diorama/PPToonTex"
             float steps = max(_Levels - 1.0, 1.0);
             float bay = PP_Bayer(lat);
             float q = clamp(floor(v * steps + (bay - 0.5) * _Dither + 0.5), 0.0, steps);
-            return float4(PP_Atmos(RampMix(baseCol, q / steps), i.positionWS, lat), 1.0);
+            float3 lit = PP_Atmos(RampMix(baseCol, q / steps), i.positionWS, lat);
+            return float4(lerp(lit, LoomColour(lit, isl.z), isl.y), 1.0);
         }
         ENDHLSL
 

@@ -36,14 +36,14 @@ namespace BrumaPx.World
             if (health != null && health.IsDead) return;
 
             bool asked = Time.unscaledTime < _askedUntil;
-            MapLoot.SetPrompt(asked ? "[Interactuar] Seguir: termina el capítulo " + ChapterEnd.Roman(chapter)
-                                    : "[Interactuar] Seguir el camino hacia el noreste");
+            MapLoot.SetPrompt(asked ? "[Interactuar] Llamar: termina el capítulo " + ChapterEnd.Roman(chapter)
+                                    : "[Interactuar] Llamar a la puerta grande");
             if (Time.unscaledTime < _cooldown || !DioramaInput.InteractPressed()) return;
             _cooldown = Time.unscaledTime + 0.4f;
             if (!asked)
             {
                 _askedUntil = Time.unscaledTime + confirmSeconds;
-                MapWorld.Banner("Si sigues, el capítulo " + ChapterEnd.Roman(chapter) + " termina: lo que quedó sin hacer se queda así. Interactúa otra vez para seguir.", confirmSeconds);
+                MapWorld.Banner("Si sigues, el capítulo " + ChapterEnd.Roman(chapter) + " termina: lo que quedó sin hacer se queda así. Interactúa otra vez para llamar.", confirmSeconds);
                 return;
             }
             _askedUntil = -1f;
