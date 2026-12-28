@@ -4,8 +4,9 @@ using UnityEditor;
 namespace BrumaPx.Save.EditorTools
 {
     /// <summary>
-    /// BrumaPx > Trasfondo: which background a new game started in the editor gets, until "Nueva partida" has its
-    /// page to choose it. It is remembered per computer and changes nothing in a build or in a saved game.
+    /// BrumaPx > Trasfondo: which background is marked when the page of "Nueva partida" opens in the editor, and the
+    /// one the hero gets when Play starts straight in the chapter scene, without that page. It is remembered per
+    /// computer and changes nothing in a build or in a saved game.
     /// </summary>
     public static class OriginMenu
     {

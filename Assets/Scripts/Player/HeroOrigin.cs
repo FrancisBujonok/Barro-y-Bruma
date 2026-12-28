@@ -12,8 +12,8 @@ namespace BrumaPx.Player
     /// The background of the hero in the game being played (claude/trasfondos.md), and the one place that says what
     /// it changes: every system asks here for its own number. With no background every number is 1 and no skill is
     /// there, so the game is the plain hero with the test gear of the scene.
-    /// A new game takes the one given to Choose (the future page of "Nueva partida"); in the editor, when nothing
-    /// was chosen, the one picked in BrumaPx > Trasfondo. A saved game keeps its id.
+    /// A new game takes the one given to Choose (the page of "Nueva partida", OriginWindow); in the editor, when the
+    /// chapter starts without going through that page, the one picked in BrumaPx > Trasfondo. A saved game keeps its id.
     /// </summary>
     public static class HeroOrigin
     {
@@ -69,6 +69,9 @@ namespace BrumaPx.Player
         public static void ReadFrom(SaveData d) { Current = Find(d != null ? d.background : null); }
 
         // ------------------------------------------------------------------------------------------ what it changes
+
+        /// <summary>The hero has this background (by id). For the answers only he has (DialogueNode.Own).</summary>
+        public static bool Is(string id) { return Current != null && Current.Id == id; }
 
         public static bool Has(BackgroundSkill skill) { return Current != null && Current.Skill == skill; }
 

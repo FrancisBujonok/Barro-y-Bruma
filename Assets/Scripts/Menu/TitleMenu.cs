@@ -12,7 +12,8 @@ namespace BrumaPx.Menu
     /// The start menu. Shows the chapter the player is in (ChapterMenuDef from Resources/Menu/Capitulo{N}, or
     /// chapter 1): its scene, rain, a lightning flash now and then, the title and the options on the left, all drawn
     /// at 480 x 270 in the palette. Keyboard (arrows, Enter or Space, Esc) and mouse.
-    /// New game: the hurdy-gurdy's wheel stops, the picture goes dark and the chapter's scene loads.
+    /// New game: the page to choose who the hero was (OriginWindow, 2026-12-28); then the hurdy-gurdy's wheel stops,
+    /// the picture goes dark and the chapter's scene loads. The old saved game is only deleted at that point.
     /// </summary>
     public sealed class TitleMenu : MonoBehaviour
     {
@@ -251,10 +252,37 @@ namespace BrumaPx.Menu
         {
             float dt = Time.unscaledDeltaTime;
             _fade = Mathf.MoveTowards(_fade, _fadeTarget, dt / (_screen == Screen.Leaving ? 2.6f : 1.2f));
-            // the keys page (Opciones > Controles) has the keys while it is up, and the key that closed it does nothing here
-            if (_screen != Screen.Leaving && !BrumaPx.UI.Hud.ControlsWindow.IsOpen && BrumaPx.UI.Hud.ControlsWindow.ClosedFrame != Time.frameCount) HandleInput();
+            // the keys page (Opciones > Controles) and the page of the backgrounds (Nueva partida) have the keys while
+            // they are up, and the key that closed them does nothing here
+            if (_screen != Screen.Leaving && !PageOpen) HandleInput();
             Weather(dt);
             Draw(dt);
+        }
+
+        static bool PageOpen
+        {
+            get
+            {
+                return BrumaPx.UI.Hud.ControlsWindow.IsOpen || BrumaPx.UI.Hud.ControlsWindow.ClosedFrame == Time.frameCount
+                    || BrumaPx.UI.Hud.OriginWindow.IsOpen || BrumaPx.UI.Hud.OriginWindow.ClosedFrame == Time.frameCount;
+            }
+        }
+
+        /// <summary>Who the hero was, before a new game starts. Closing the page comes back to the menu as it was.</summary>
+        void AskOrigin()
+        {
+            BuildMain();
+            _sel = _items.IndexOf("Nueva partida");
+            string first = null;
+#if UNITY_EDITOR
+            first = UnityEditor.EditorPrefs.GetString(BrumaPx.Player.HeroOrigin.EditorKey, string.Empty);
+#endif
+            bool shown = BrumaPx.UI.Hud.OriginWindow.Show(first, id =>
+            {
+                BrumaPx.Player.HeroOrigin.Choose(id);
+                StartCoroutine(Leave(true));
+            });
+            if (!shown) StartCoroutine(Leave(true));       // no backgrounds in the catalog: the plain hero
         }
 
         void HandleInput()
@@ -334,7 +362,7 @@ namespace BrumaPx.Menu
                     else if (it == "Nueva partida")
                     {
                         Ui("ui_confirmar", 0.7f);
-                        if (GameProgress.HasSave) BuildConfirm(); else StartCoroutine(Leave(true));
+                        if (GameProgress.HasSave) BuildConfirm(); else AskOrigin();
                     }
                     else if (it == "Opciones") { Ui("ui_libro_abrir", 0.6f); BuildOptions(); }
                     else if (it == "Salir") { Ui("ui_confirmar", 0.6f); Quit(); }
@@ -345,7 +373,7 @@ namespace BrumaPx.Menu
                     else if (it == "Controles") { Ui("ui_libro_abrir", 0.6f); BrumaPx.UI.Hud.ControlsWindow.ShowKeys(); }
                     break;
                 case Screen.Confirm:
-                    if (_sel == 1) { Ui("ui_confirmar", 0.7f); StartCoroutine(Leave(true)); }
+                    if (_sel == 1) { Ui("ui_confirmar", 0.7f); AskOrigin(); }
                     else Back();
                     break;
             }

@@ -558,7 +558,8 @@ namespace BrumaPx.UI.Hud
             return l < 60f ? HudCanvas.g6 : l < 100f ? HudCanvas.g7 : l < 150f ? HudCanvas.g8 : HudCanvas.g9;
         }
 
-        static string IconName(string id)
+        /// <summary>Name of the picture of an item, a weapon or a piece of clothing (icon_&lt;name&gt;_16).</summary>
+        internal static string IconName(string id)
         {
             switch (id)
             {
@@ -675,7 +676,7 @@ namespace BrumaPx.UI.Hud
         readonly List<RectInt> _trCoin = new List<RectInt>();
         readonly List<RectInt> _trHerb = new List<RectInt>();
 
-        static int Hash2(int x, int y)
+        internal static int Hash2(int x, int y)
         {
             uint h = (uint)(x * 374761393 + y * 668265263);
             h = (h ^ (h >> 13)) * 1274126177u;
@@ -1121,10 +1122,19 @@ namespace BrumaPx.UI.Hud
             if (d.Choosing)
             {
                 var ch = d.Choices;
+                const int MarkW = HudSymbols.Size + 3;
                 int pw = 0;
-                for (int i = 0; i < ch.Count; i++) pw = Mathf.Max(pw, _f.Measure(ch[i].Label));
+                for (int i = 0; i < ch.Count; i++) pw = Mathf.Max(pw, _f.Measure(ch[i].Label) + (ch[i].mark != null ? MarkW : 0));
                 pw = Mathf.Min(pw + 24, 300);
                 int ph = ch.Count * 12 + 8, cx = x + w - pw, cy = y - 18 - ph;
+                // the chosen answer comes from who he is: a tab over the panel says from what ("Ratero", "Labia 4")
+                string from = d.ChoiceIndex < ch.Count ? ch[d.ChoiceIndex].MarkLabel : string.Empty;
+                if (from.Length > 0)
+                {
+                    int fw = _f.Measure(from) + 14;
+                    _c.Panel(cx + 6, cy - 12, fw, 15, HudCanvas.k1, Leather);
+                    Text(from, cx + 13, cy - 8, HudCanvas.p1, HudCanvas.None);
+                }
                 _c.Panel(cx, cy, pw, ph, HudCanvas.k2, Leather);
                 IronCorners(cx, cy, pw, ph, 4);
                 for (int i = 0; i < ch.Count; i++)
@@ -1137,7 +1147,14 @@ namespace BrumaPx.UI.Hud
                         // a small arrowhead before the chosen answer
                         _c.VL(cx + 6, ry + 3, 5, HudCanvas.bo); _c.VL(cx + 7, ry + 4, 3, HudCanvas.bo); _c.Put(cx + 8, ry + 5, HudCanvas.bo);
                     }
-                    Text(_f.Fit(ch[i].Label, pw - 20), cx + 12, ry + 2, en ? (sel ? HudCanvas.bo : HudCanvas.g9) : HudCanvas.k5, HudCanvas.None);
+                    int tx = cx + 12;
+                    bool own = ch[i].mark != null && ch[i].need == 0;
+                    if (ch[i].mark != null)
+                    {
+                        HudSymbols.Draw(_c, ch[i].mark, tx, ry, en ? HudSymbols.Ink.Kind : HudSymbols.Ink.Dim);
+                        tx += MarkW;
+                    }
+                    Text(_f.Fit(ch[i].Label, cx + pw - 8 - tx), tx, ry + 2, !en ? HudCanvas.k5 : sel ? HudCanvas.bo : own ? HudCanvas.p1 : HudCanvas.g9, HudCanvas.None);
                     _choiceRows.Add(new RectInt(cx + 2, ry, pw - 4, 12));
                 }
                 return;

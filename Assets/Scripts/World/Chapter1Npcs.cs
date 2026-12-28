@@ -292,6 +292,7 @@ namespace BrumaPx.World
         {
             n.Choice("Vendarle la herida", CocheroThanks, CocheroBandage, NpcFate.HasBandage, NoBandage);
             if (ask) n.Choice("¿Qué pasó en el camino?", CocheroRoad);
+            OwnLines.Cochero(n, r => CocheroChoices(r, ask));
             n.Choice("Ahora no puedo ayudarlo", () => new DialogueNode("[tenso] Entiendo... Vaya, vaya. Yo espero aquí, junto al poste."));
         }
 
@@ -345,6 +346,7 @@ namespace BrumaPx.World
         {
             n.Choice("Vendarle el brazo", SupervivienteThanks, SupervivienteBandage, NpcFate.HasBandage, NoBandage);
             if (ask) n.Choice("¿Qué te atacó?", SupervivienteWhat);
+            OwnLines.Superviviente(n, r => SupervivienteChoices(r, ask));
             n.Choice("Ahora no puedo ayudarte", () => new DialogueNode("[tenso] Entonces date prisa... no sé cuánto aguanto."));
         }
 
@@ -395,6 +397,7 @@ namespace BrumaPx.World
             Stage5.CuranderaChoices(n);
             if (ask) n.Choice("¿Aceptas algo que no sean monedas?", CuranderaBarter);
             if (ask) n.Choice("¿Qué sabes de la Bruma?", CuranderaBruma);
+            OwnLines.Curandera(n, r => CuranderaChoices(r, ask));
             n.Choice("Nada por ahora", () => new DialogueNode("[neutral] Que la niebla te deje volver."));
         }
 
@@ -492,6 +495,7 @@ namespace BrumaPx.World
             Stage6.MedicoChoices(n);
             if (ask && ChapterState.Has(NpcFate.FlagLenadorEncontrado) && !ChapterState.Has(FlagSospecha))
                 n.Choice("Encontré a alguien enfermo", MedicoAlguien);
+            OwnLines.Medico(n, r => MedicoChoices(r, ask));
             n.Choice("Nada, gracias", () => new DialogueNode("[neutral] Cúbrase la boca en la niebla."));
         }
 
@@ -592,8 +596,9 @@ namespace BrumaPx.World
         static void LenadorChoices(DialogueNode n, bool ask)
         {
             if (ask) n.Choice("¿Quién te hizo esto?", LenadorQuien);
-            if (!ChapterState.Has(FlagFrascoDado) && HasItem("frasco_medico"))
-                n.Choice("Darle el frasco del médico", LenadorBebe, LenadorFrasco);
+            bool flask = !ChapterState.Has(FlagFrascoDado) && HasItem("frasco_medico");
+            if (flask) n.Choice("Darle el frasco del médico", LenadorBebe, LenadorFrasco);
+            OwnLines.Lenador(n, r => LenadorChoices(r, ask), flask);
             Stage4.LenadorChoices(n);
             if (ask && !HasItem(NpcFate.KeyItem) && !HeroOrigin.Has(BackgroundSkill.Ganzua)) n.Choice("Voy a sacarte de aquí", () => new DialogueNode(
                 "[tenso] Los grilletes tienen candado. El que viene se lleva la llave.",

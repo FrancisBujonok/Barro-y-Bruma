@@ -130,9 +130,14 @@ namespace BrumaPx.World
             if (Marked) return new DialogueNode("[tenso] ¡Esa cruz en la capa! Aléjate, por favor... tengo hijos.");
             if (ChapterState.Jump >= 2) return AldeanaBoarded();
             if (ChapterState.Jump >= 1)
-                return new DialogueNode(
+            {
+                var a = new DialogueNode(
                     "[tenso] Anoche se llevaron a uno más. Tosía... y a la mañana su casa estaba vacía.",
                     "[neutral] Si toses, no lo digas en voz alta. Aquí ya nadie pregunta.");
+                OwnLines.AldeanaPadre(a);
+                a.Choice("Cuídate", () => new DialogueNode("[neutral] Tú también. Y cierra bien donde duermas."));
+                return a;
+            }
             var n = new DialogueNode(
                 "[tenso] ¿Vienes por el camino del oeste? ¿Viste a alguien más?",
                 "[tenso] La ciudad cerró las puertas hace tres días. Dicen que es por unos días, pero del otro lado nadie contesta.");
@@ -179,6 +184,7 @@ namespace BrumaPx.World
                 AldeanaChoices(r);
                 return r;
             });
+            OwnLines.Aldeana(n, AldeanaChoices);
             n.Choice("Tengo que seguir", () => new DialogueNode("[neutral] Cuídate. Y no tomes agua del pantano."));
         }
 
@@ -249,6 +255,7 @@ namespace BrumaPx.World
                 HerreroChoices(r);
                 return r;
             });
+            OwnLines.Herrero(n, HerreroChoices);
             n.Choice("Nada, gracias", () => new DialogueNode("[neutral] Ve con cuidado."));
         }
 
@@ -307,6 +314,7 @@ namespace BrumaPx.World
                 CampesinoChoices(r);
                 return r;
             });
+            OwnLines.Campesino(n, CampesinoChoices);
             n.Choice("Cuídate", () => new DialogueNode("[neutral] Sí, sí. Tú también."));
             return n;
         }

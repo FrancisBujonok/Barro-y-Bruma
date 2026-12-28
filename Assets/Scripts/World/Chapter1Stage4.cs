@@ -371,7 +371,14 @@ namespace BrumaPx.World
             var n = new DialogueNode(
                 "[tenso] ¡Alto! Nadie entra a Cenizal sin mostrar los brazos.",
                 "[neutral] Desde que llegó la Bruma revisamos a todos. Las manchas empiezan por ahí.");
+            GuardiaChoices(n);
+            return n;
+        }
+
+        static void GuardiaChoices(DialogueNode n)
+        {
             n.Choice("Mostrar los brazos", Inspect);
+            OwnLines.Guardia(n, GuardiaChoices);
             n.Choice("No voy a mostrar nada", () =>
             {
                 var r = new DialogueNode(
@@ -380,7 +387,6 @@ namespace BrumaPx.World
                 r.onEnter = () => Mark("Me negué a mostrarle los brazos al guardia de Cenizal. Me dejó pasar, pero me marcó la capa con una cruz de ceniza: nadie me va a abrir la puerta, y el médico ya lo sabe.");
                 return r;
             });
-            return n;
         }
 
         static DialogueNode Inspect()
@@ -441,8 +447,8 @@ namespace BrumaPx.World
                 n.Choice("Darle tintura amarga", LenadorTintura, Dose);
             if (HasItem(NpcFate.KeyItem))
                 n.Choice("Abrir los grilletes con la llave", LenadorLibreNode, Free);
-            else if (HeroOrigin.Has(BrumaPx.Data.BackgroundSkill.Ganzua))
-                n.Choice("Abrir los grilletes con las ganzúas", LenadorLibreNode, () => Loose("Con las ganzúas le abrí"));
+            else
+                n.Own("ratero", "Abrir los grilletes con las ganzúas", LenadorLibreNode, () => Loose("Con las ganzúas le abrí"));
         }
 
         static void Dose()

@@ -56,22 +56,6 @@ namespace BrumaPx.UI.Hud
             }
         }
 
-        // a sheet of the notebook: paper with grain, a little darker towards the binding
-        void Paper(int x, int y, int w, int h, bool bindingOnRight)
-        {
-            _c.Rect(x, y, w, h, HudCanvas.p1);
-            for (int j = 0; j < h; j++)
-                for (int i = 0; i < w; i++)
-                {
-                    int hv = Hash2(x + i, y + j) % 97;
-                    if (hv == 0) _c.Put(x + i, y + j, HudCanvas.p0);
-                    else if (hv == 1) _c.Put(x + i, y + j, HudCanvas.k5);
-                }
-            int gx = bindingOnRight ? x + w - 6 : x;
-            _c.Dith(gx, y, 6, h, HudCanvas.p0, 7);
-            _c.Dith(bindingOnRight ? x + w - 2 : x, y, 2, h, HudCanvas.k4, 9);
-        }
-
         int Para(string text, int x, int y, int w, int maxLines, Color32 c)
         {
             if (string.IsNullOrEmpty(text)) return y;
@@ -94,29 +78,14 @@ namespace BrumaPx.UI.Hud
 
         // ------------------------------------------------------------------------------------------ the notebook
 
-        const int BkX = 18, BkY = 10, BkW = 444, BkH = 240;
+        const int BkX = HudBook.X, BkY = HudBook.Y, BkW = HudBook.W;
 
         void DrawNotebook(float t)
         {
             var nb = _notebook;
             _c.Dith(0, 0, HudCanvas.W, HudCanvas.H, HudCanvas.k0, 11);
-            // the cover: dark leather with iron corners, a strap down the right side
-            _c.Panel(BkX, BkY + 12, BkW, BkH - 12, HudCanvas.k1, Leather);
-            IronCorners(BkX, BkY + 12, BkW, BkH - 12, 6);
-            _c.Rect(BkX + BkW - 14, BkY + 12, 6, BkH - 12, HudCanvas.k2);
-            _c.VL(BkX + BkW - 14, BkY + 12, BkH - 12, HudCanvas.k0);
-            _c.VL(BkX + BkW - 9, BkY + 12, BkH - 12, HudCanvas.k0);
-
-            // the two pages
-            int py = BkY + 20, ph = BkH - 28, pw = (BkW - 34) / 2;
-            int lx = BkX + 8, rx = lx + pw + 2;
-            Paper(lx, py, pw, ph, true);
-            Paper(rx, py, pw, ph, false);
-            _c.VL(lx + pw, py, ph, HudCanvas.k3);
-            _c.VL(lx + pw + 1, py, ph, HudCanvas.k4);
-            // page edges peeking under the paper, at the bottom
-            _c.HL(lx + 2, py + ph, pw * 2 - 2, HudCanvas.p0);
-            _c.HL(lx + 4, py + ph + 1, pw * 2 - 6, HudCanvas.k4);
+            HudBook.Draw(_c);        // the cover and the two sheets, shared with the page of "Nueva partida"
+            int py = HudBook.PageY, ph = HudBook.PageH, pw = HudBook.PageW, lx = HudBook.LeftX, rx = HudBook.RightX;
 
             // bookmarks: one per page, along the top; the open one joins its page
             int tx = BkX + 14;
@@ -263,8 +232,10 @@ namespace BrumaPx.UI.Hud
             var nb = _notebook;
             var bg = HeroOrigin.Current;
             int y = py + 8;
-            int tw = Text(bg != null ? bg.DisplayName : "Un viajero", x0, y, HudCanvas.k1, HudCanvas.None);
-            for (int i = 0; i < tw + 4; i++) _c.Put(x0 - 2 + i, y + 12 + ((i / 4) % 3 == 1 ? 1 : 0), HudCanvas.k2);
+            int mark = bg != null ? HudSymbols.Size + 4 : 0;       // the mark of his trade before the name
+            if (bg != null) HudSymbols.Draw(_c, bg.Id, x0, y - 2, HudSymbols.Ink.Paper);
+            int tw = Text(bg != null ? bg.DisplayName : "Un viajero", x0 + mark, y, HudCanvas.k1, HudCanvas.None);
+            HudBook.Underline(_c, x0 - 2, y + 12, mark + tw + 4);
             y += 20;
             var notes = bg != null ? bg.Notes : null;
             if (notes == null || notes.Length == 0) Para("Viajaba en el carruaje a Cenizal. Del resto no anoté nada.", x0, y, w, 4, HudCanvas.k3);
@@ -322,7 +293,8 @@ namespace BrumaPx.UI.Hud
                     _c.Rect(x1 - 4, y - 2, w + 6, 12, HudCanvas.p0);
                     _c.Put(x1 - 8, y + 2, HudCanvas.k1); _c.VL(x1 - 8, y + 1, 5, HudCanvas.k1); _c.VL(x1 - 7, y + 2, 3, HudCanvas.k1); _c.Put(x1 - 6, y + 3, HudCanvas.k1);
                 }
-                Text(HeroStatInfo.Label(s), x1, y, sel ? HudCanvas.k0 : HudCanvas.k2, HudCanvas.None);
+                HudSymbols.Draw(_c, HudSymbols.Of(s), x1, y - 2, HudSymbols.Ink.Paper);
+                Text(HeroStatInfo.Label(s), x1 + HudSymbols.Size + 3, y, sel ? HudCanvas.k0 : HudCanvas.k2, HudCanvas.None);
                 for (int k = 1; k <= HeroGrowth.StatMax; k++)
                 {
                     int px = x1 + w - 12 - (HeroGrowth.StatMax - k + 1) * 11;
