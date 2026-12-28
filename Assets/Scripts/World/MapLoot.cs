@@ -98,6 +98,9 @@ public static string Prompt()
         static string _extra = string.Empty;
         static int _extraFrame = -1;
 
+        /// <summary>The hero stands next to loot he can pick up: the interact key is for that.</summary>
+        public static bool HasTarget { get { return _near != null && _nearFrame >= Time.frameCount - 1 && !_near._taken; } }
+
         /// <summary>Another world object (a refuge) asks for its prompt line this frame.</summary>
         public static void SetPrompt(string text)
         {

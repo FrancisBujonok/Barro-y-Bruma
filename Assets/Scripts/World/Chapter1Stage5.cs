@@ -177,7 +177,7 @@ namespace BrumaPx.World
                 if (m == null || m.phase <= 0 || MapWorld.EnemyKey(m.type) == null) continue;
                 GameObject root;
                 _groups.TryGetValue(m.id, out root);
-                bool due = ChapterState.Jump >= m.phase;
+                bool due = ChapterState.Jump >= m.phase && !Missables.Spared(m.id);
                 float d = Flat(hero, new Vector3(m.x, 0f, m.z));
                 if (due && root == null && d < 70f)
                 {
@@ -366,6 +366,8 @@ namespace BrumaPx.World
             else if (Has(Stage4.LenadorLibre)) lines.Add("El leñador quedó libre.");
             else if (Has(NpcFate.FlagLenadorEncontrado)) lines.Add("El leñador sigue encadenado en el sótano.");
             else lines.Add("Alguien sigue encadenado bajo una cabaña del bosque.");
+
+            Missables.SummaryLines(lines);
 
             // the doctor
             if (Has(Stage4.MedicoHuyo)) lines.Add("El médico de la peste huyó.");

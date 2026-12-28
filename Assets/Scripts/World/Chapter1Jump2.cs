@@ -108,7 +108,13 @@ namespace BrumaPx.World
 
         static void Board(Building b, MapWorld w)
         {
-            if (b.transform.Find(Cross) != null) return;
+            var painted = b.transform.Find(Cross);
+            if (painted != null)
+            {
+                // the door gave way: the cross went with its boards
+                if (b.door != null && b.door.IsBroken && painted.gameObject.activeSelf) painted.gameObject.SetActive(false);
+                return;
+            }
             foreach (var pe in b.GetComponentsInChildren<PuffEmitter>(true)) pe.gameObject.SetActive(false);
             HouseComforts.PutOutHearth(b.gameObject);      // nobody keeps the fire in a house with the plague cross
             var door = b.door;

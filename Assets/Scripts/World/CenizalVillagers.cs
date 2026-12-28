@@ -13,6 +13,8 @@ namespace BrumaPx.World
     /// after the second. With the guard's ash cross on the cloak nobody talks to the hero.
     /// Like the coachman in Cenizal, they hang from the map, not from a chunk: spawned when the hero comes within
     /// 60 m of the square and taken away past 90 m. Night and day only change while the hero is not watching.
+    /// (2026-12-28, Missables) The farmhand coughs after the first jump and is gone after the second unless he was
+    /// cured; the weaver joins her sister in the square the day after she was got out of her house.
     /// </summary>
     public static class CenizalVillagers
     {
@@ -22,6 +24,7 @@ namespace BrumaPx.World
             public Vector3 at;
             public float yaw;
             public System.Func<DialogueNode> talk;
+            public System.Func<bool> here;      // null: always
             public GameObject go;
             public bool seen;          // spawned at least once since the map loaded
         }
@@ -49,7 +52,12 @@ namespace BrumaPx.World
                                    at = new Vector3(246.9f, 0f, 133.9f), yaw = 30f, talk = Herrero },
                     // a farmhand from the burnt fields, where the road leaves the square for the gate
                     new Villager { id = "campesino", name = "Campesino", sprite = "Campesino", portrait = "campesino",
-                                   at = new Vector3(245.7f, 0f, 145.8f), yaw = 60f, talk = Campesino },
+                                   at = new Vector3(245.7f, 0f, 145.8f), yaw = 60f, talk = Campesino,
+                                   here = () => !Missables.CampesinoLost },
+                    // the sister of the aldeana, once she is out of the boarded house and it is day (Missables)
+                    new Villager { id = "tejedora", name = "Tejedora", sprite = "Tejedora", portrait = "tejedora",
+                                   at = new Vector3(243.3f, 0f, 128.7f), yaw = 315f, talk = Missables.WeaverOutside,
+                                   here = () => ChapterState.Has(Missables.TejedoraViva) && !Missables.TejedoraInside },
                 };
                 return _people;
             }
@@ -67,30 +75,42 @@ namespace BrumaPx.World
             foreach (var v in People)
             {
                 float d = Flat(v.at - hero);
-                if (v.go != null && (dPlaza > 90f || (night && d > 24f)))
+                bool here = v.here == null || v.here();
+                if (v.id == "campesino") Missables.Cough(v.go, d);
+                if (v.go != null && (dPlaza > 90f || !here || (night && d > 24f)))
                 {
                     Object.Destroy(v.go);
                     v.go = null;
                     continue;
                 }
                 // a new day: they come out again, but only where the hero is not looking
-                if (v.go == null && dPlaza < 60f && !night && (d > 24f || !v.seen)) Spawn(world, v);
+                if (v.go == null && here && dPlaza < 60f && !night && (d > 24f || !v.seen)) Spawn(world, v);
             }
         }
 
         static void Spawn(MapWorld world, Villager v)
         {
-            var m = new MapMarker { id = "aldeano_" + v.id, type = "npc", label = v.name, note = "...", x = v.at.x, z = v.at.z };
-            v.go = world.SpawnNpcAt(m, v.at, v.yaw);
-            if (v.go == null) return;
-            v.seen = true;
-            v.go.name = "NPC " + v.name + " (Cenizal)";
-            ActorSpriteDriver.Attach(v.go, v.sprite, ActorSpriteDriver.Mode.Npc);
-            var t = v.go.GetComponent<TalkableNpc>();
-            if (t == null) return;
-            t.displayName = v.name;
-            t.portraitId = v.portrait;
-            t.script = v.talk;
+            v.go = Put(world, v.id, v.name, v.sprite, v.portrait, v.at, v.yaw, v.talk);
+            if (v.go != null) v.seen = true;
+        }
+
+        /// <summary>Somebody of Cenizal standing somewhere: sprite, portrait and talk. Whoever puts them there takes them away.</summary>
+        internal static GameObject Put(MapWorld world, string id, string name, string sprite, string portrait, Vector3 at, float yaw,
+            System.Func<DialogueNode> talk)
+        {
+            var m = new MapMarker { id = "aldeano_" + id, type = "npc", label = name, note = "...", x = at.x, z = at.z };
+            var go = world.SpawnNpcAt(m, at, yaw);
+            if (go == null) return null;
+            go.name = "NPC " + name + " (Cenizal)";
+            ActorSpriteDriver.Attach(go, sprite, ActorSpriteDriver.Mode.Npc);
+            var t = go.GetComponent<TalkableNpc>();
+            if (t != null)
+            {
+                t.displayName = name;
+                t.portraitId = portrait;
+                t.script = talk;
+            }
+            return go;
         }
 
         static float Flat(Vector3 d) { d.y = 0f; return d.magnitude; }
@@ -101,11 +121,14 @@ namespace BrumaPx.World
 
         static DialogueNode Aldeana()
         {
-            if (Marked) return new DialogueNode("[tenso] ¡Esa cruz en la capa! Aléjate, por favor... tengo hijos.");
-            if (ChapterState.Jump >= 2)
+            // she got her sister back: not even the ash cross keeps her away from him
+            if (ChapterState.Has(Missables.TejedoraViva))
                 return new DialogueNode(
-                    "[tenso] Tapiaron tres casas. Adentro había gente, ¿sabes? Gente que conocíamos.",
-                    "[tenso] Si la ciudad no abre pronto, no va a quedar nadie a quien abrirle.");
+                    "[amable] Está viva. Flaca y callada, pero viva.",
+                    Marked ? "[amable] Esa cruz de la capa no me importa. Me devolviste a mi hermana."
+                           : "[amable] No sé cómo se agradece algo así. Que la Bruma no te encuentre.");
+            if (Marked) return new DialogueNode("[tenso] ¡Esa cruz en la capa! Aléjate, por favor... tengo hijos.");
+            if (ChapterState.Jump >= 2) return AldeanaBoarded();
             if (ChapterState.Jump >= 1)
                 return new DialogueNode(
                     "[tenso] Anoche se llevaron a uno más. Tosía... y a la mañana su casa estaba vacía.",
@@ -114,6 +137,31 @@ namespace BrumaPx.World
                 "[tenso] ¿Vienes por el camino del oeste? ¿Viste a alguien más?",
                 "[tenso] La ciudad cerró las puertas hace tres días. Dicen que es por unos días, pero del otro lado nadie contesta.");
             AldeanaChoices(n);
+            return n;
+        }
+
+        // after the second jump: her sister was nailed up with their father in the house of the loom (Missables)
+        static DialogueNode AldeanaBoarded()
+        {
+            if (ChapterState.Has(Missables.TapiadaTarde))
+                return new DialogueNode(
+                    "[tenso] Te vi entrar en la casa del telar. No me cuentes.",
+                    "[tenso] Ya lo sé. Desde la otra noche que lo sé.");
+            if (Missables.TapiadaLost)
+                return new DialogueNode(
+                    "[tenso] Anoche mi hermana golpeó hasta tarde. Hoy ya no golpea nadie.",
+                    "[tenso] Si la ciudad no abre pronto, no va a quedar nadie a quien abrirle.");
+            if (!Missables.TapiadaInTime || ChapterState.Has(Missables.TapiadaAbierta))
+                return new DialogueNode(
+                    "[tenso] Tapiaron tres casas. Adentro había gente, ¿sabes? Gente que conocíamos.",
+                    "[tenso] Si la ciudad no abre pronto, no va a quedar nadie a quien abrirle.");
+            var n = new DialogueNode(
+                "[tenso] Tapiaron tres casas. En la del telar, al este de la plaza, quedó mi hermana con nuestro padre. El enfermo era él.",
+                "[tenso] De noche golpea. Todos la oímos, y a la mañana nadie dice nada.");
+            n.Choice("¿Quieres que abra la puerta?", () => new DialogueNode(
+                "[tenso] Si te digo que sí y ella también está enferma, es culpa mía. Si te digo que no...",
+                "[tenso] Anoche ya golpeaba más despacio. No creo que aguante otra."));
+            n.Choice("No puedo hacer nada", () => new DialogueNode("[tenso] Nadie puede. Eso decimos todos."));
             return n;
         }
 
@@ -207,13 +255,12 @@ namespace BrumaPx.World
         static DialogueNode Campesino()
         {
             if (Marked) return new DialogueNode("[tenso] No, no, no. No te acerques con esa cruz.");
-            if (ChapterState.Jump >= 2)
+            if (ChapterState.Jump >= 2)          // only if he was cured: otherwise he is gone (Missables)
                 return new DialogueNode(
+                    "[amable] Sigo aquí, ¿ves? Y con las dos manos.",
                     "[tenso] Ayer intenté trepar la muralla por el lado del río. Me tiraron piedras desde arriba.",
                     "[tenso] Son de los nuestros, ¿sabes? Primos, vecinos. Y nos tiran piedras.");
-            if (ChapterState.Jump >= 1)
-                return new DialogueNode(
-                    "[tenso] Hoy vi gente en la muralla. Miraban para acá, nada más. Ni una palabra.");
+            if (ChapterState.Jump >= 1) return CampesinoSick();
             var n = new DialogueNode(
                 "[tenso] Vengo de los campos del sur. La Bruma se tragó el trigo en una noche.",
                 "[tenso] Todos los días vengo a mirar la puerta de la ciudad. Por si abren.");
@@ -222,6 +269,55 @@ namespace BrumaPx.World
                 "[neutral] No te van a abrir. Pero si te abren... acuérdate de nosotros."));
             n.Choice("Nada", () => new DialogueNode("[neutral] Si encuentras comida, no la dejes por ahí. Hay gente con hambre."));
             return n;
+        }
+
+        // after the first jump he is ill and hides it (Missables): cured now, or lost at the second jump
+        static DialogueNode CampesinoSick()
+        {
+            if (Missables.CuredToday)
+                return new DialogueNode("[neutral] Todavía me arde la garganta. Pero la mano está tibia. Mira, tibia.");
+            if (ChapterState.Has(Missables.CampesinoCurado))
+                return new DialogueNode(
+                    "[amable] Dormí toda la noche. ¡Toda! Ya no me acordaba de cómo era.",
+                    "[neutral] Si algún día abren esa puerta, te invito a mi campo. A lo que quede.");
+            DialogueNode n;
+            if (ChapterState.Has(Missables.CampesinoSecreto))
+            {
+                n = new DialogueNode("[tenso] No me hables tan cerca. Van a pensar algo.");
+                n.Choice("¿Cómo sigue la mano?", () =>
+                {
+                    var r = new DialogueNode(
+                        "[tenso] Más fría. Anoche soñé que caminaba por mi campo y el trigo estaba en pie.",
+                        "[tenso] Me desperté con los zapatos puestos.");
+                    CampesinoChoices(r);
+                    return r;
+                });
+                CampesinoChoices(n);
+                return n;
+            }
+            n = new DialogueNode(
+                "[tenso] Hoy vi gente en la muralla. Miraban para acá, nada más. Ni una palabra.",
+                "[tenso] Perdona. Es el polvo del camino. Nada más que el polvo.");
+            n.Choice("¿Desde cuándo toses?", () =>
+            {
+                var r = new DialogueNode(
+                    "[tenso] Baja la voz. Desde ayer. Si se enteran, me clavan la puerta conmigo adentro.",
+                    "[tenso] Mira. Es chica todavía. No se lo digas a nadie, por favor.");
+                r.onEnter = Missables.TellSecret;
+                CampesinoChoices(r);
+                return r;
+            });
+            n.Choice("Cuídate", () => new DialogueNode("[neutral] Sí, sí. Tú también."));
+            return n;
+        }
+
+        static void CampesinoChoices(DialogueNode n)
+        {
+            n.Choice("Darle tintura amarga", () => new DialogueNode(
+                "[tenso] ¿Esto se toma? Huele a corteza podrida...",
+                "[amable] Quema. Pero quema bien. Toma, son hierbas de mi campo. Las últimas."),
+                Missables.Cure, Missables.HasTintura, "no tienes tintura amarga");
+            n.Choice("No voy a decir nada", () => new DialogueNode("[neutral] Gracias. Se va a ir sola. Seguro que se va sola."));
         }
     }
 

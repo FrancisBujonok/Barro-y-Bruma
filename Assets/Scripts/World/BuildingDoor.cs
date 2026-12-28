@@ -75,6 +75,9 @@ namespace BrumaPx.World
 
         void OnDamaged(float amount, Vector2 dir) { _shake = 0.25f; }
 
+        /// <summary>Somebody beats on it from inside: the leaf jolts against its boards.</summary>
+        public void Rattle() { if (!_broken) _shake = 0.25f; }
+
         string Key { get { return WorldState.PlaceKey("puerta", transform.position); } }
 
         void Start()

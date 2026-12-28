@@ -95,6 +95,7 @@ namespace BrumaPx.World
             Stage5.OnJumped(jump);
             Stage6.OnJumped(jump);
             Jump2Scenery.OnJumped(jump);
+            Missables.OnJumped(jump);
             if (jump != 1) { Expect(); return; }
             PlagueLedger.Set(Cochero, ChapterState.Has(FlagCocheroVendado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
             PlagueLedger.Set(Superviviente, ChapterState.Has(FlagSupervivienteAyudado) ? NpcPlagueState.Cured : NpcPlagueState.Dead);
@@ -130,6 +131,7 @@ namespace BrumaPx.World
             Stage4.Expect();
             Stage5.Expect();
             Jump2Scenery.Expect();
+            Missables.Expect();
             if (ChapterState.Jump < 1) return;
             var cm = Marker(Cochero);
             if (ChapterState.Has(FlagCocheroVendado))
@@ -176,6 +178,7 @@ namespace BrumaPx.World
             Stage5.Tick(hero);
             Stage6.Tick(hero);
             Jump2Scenery.Tick(hero);
+            Missables.Tick(hero);
             CenizalVillagers.Tick(hero);
             bool there = ChapterState.Jump >= 1 && ChapterState.Has(FlagCocheroVendado);
             Vector3 d = CocheroInCenizal - hero;
@@ -296,7 +299,8 @@ namespace BrumaPx.World
         {
             var n = new DialogueNode(
                 "[neutral] Se vino la ladera entera. Los caballos se espantaron con la niebla y volcamos.",
-                "[neutral] Cenizal queda al noreste, siguiendo el camino. Dicen que ahí todavía queda gente.");
+                "[neutral] Cenizal queda al noreste, siguiendo el camino. Dicen que ahí todavía queda gente.",
+                "[tenso] Y si se hace de noche, no se acerque al pozo viejo, al norte del poste. Los de la ruta dicen que algo golpea ahí abajo.");
             CocheroChoices(n, false);
             return n;
         }

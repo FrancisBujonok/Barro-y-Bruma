@@ -1558,8 +1558,26 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
                 g.name = name;
                 // Blender sprite of the enemy; the infected come in three villagers, picked at random.
                 string sprite = key == "Infectado" ? "Infectado" + (1 + (int)(pick * 2.999f)) : key;
-                ActorSpriteDriver.Attach(g, sprite, ActorSpriteDriver.Mode.Enemy);
+                // one who was somebody of Cenizal keeps his looks (the farmhand, Missables)
+                string own = Missables.SpriteFor(m.id);
+                if (own == null || ActorSpriteDriver.Attach(g, own, ActorSpriteDriver.Mode.Enemy) == null)
+                    ActorSpriteDriver.Attach(g, sprite, ActorSpriteDriver.Mode.Enemy);
             }
+        }
+
+        /// <summary>
+        /// One infected of the story, with the look asked for (1 bald man, 2 woman with a red scarf, 3 farmhand). It
+        /// hangs from the map: whoever puts it there takes it away. Saved as killed under its name.
+        /// </summary>
+        public GameObject SpawnInfected(string name, Vector3 at, float yaw, int look)
+        {
+            if (BrumaPx.Save.WorldState.Killed.Contains(name)) return null;
+            at.y = 0f;
+            var g = Spawn("Infectado", at, yaw, 1f, transform);
+            if (g == null) return null;
+            g.name = name;
+            ActorSpriteDriver.Attach(g, "Infectado" + Mathf.Clamp(look, 1, 3), ActorSpriteDriver.Mode.Enemy);
+            return g;
         }
 
         // ------------------------------------------------------------------------------------------ loot
@@ -1739,7 +1757,9 @@ void SpawnRefuge(Transform parent, MapMarker m, Vector3 p)
             }
             else if (l.Contains("pozo"))
             {
-                Spawn("Well", p, 0f, 1f, parent);
+                // the dry well: somebody is down there (Chapter1Missables)
+                var well = Spawn("Well", p, 0f, 1f, parent);
+                if (well != null) well.AddComponent<DryWell>();
             }
             else if (l.Contains("embarcadero"))
             {

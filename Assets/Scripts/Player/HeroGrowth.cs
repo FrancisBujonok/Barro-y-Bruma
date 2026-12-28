@@ -85,12 +85,13 @@ namespace BrumaPx.Player
             }
         }
 
-        public static void Gain(int amount)
+        /// <summary>quiet: no line about the level (what he dreams settles the same night).</summary>
+        public static void Gain(int amount, bool quiet = false)
         {
             if (amount <= 0) return;
             int before = Level;
             Experience += amount;
-            if (Level > before) Say("Subes al nivel " + Level + ". Se asienta cuando duermas en un refugio.");
+            if (Level > before && !quiet) Say("Subes al nivel " + Level + ". Se asienta cuando duermas en un refugio.");
         }
 
         /// <summary>He sleeps: the levels that were waiting become points. Returns how many.</summary>

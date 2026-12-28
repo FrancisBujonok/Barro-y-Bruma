@@ -16,6 +16,8 @@ namespace BrumaPx.World
     /// Most nights just go by until the morning. The night a jump is due (ChapterState.EventTonight) he sleeps until
     /// the morning of the day after next and the world changes (ChapterState.Jumped). What changed is not told here:
     /// the hero finds it out walking about, and the notebook writes it down (Journal).
+    /// The first night in each refuge brings its dream before the day comes up (RefugeDreams, 2026-12-28): three lines
+    /// over a slow violet mist, so it does not look like waking.
     /// </summary>
     public sealed class TimeJump : MonoBehaviour
     {
@@ -29,6 +31,9 @@ namespace BrumaPx.World
         static readonly Color32 TextOff = PixelCanvas.Hex("9a968c");
         static readonly Color32 TextDim = PixelCanvas.Hex("6e6c66");
         static readonly Color32 Mark = PixelCanvas.Hex("8f4a36");
+        static readonly Color32 Mist = PixelCanvas.Hex("2c2738"), MistLit = PixelCanvas.Hex("5b5170");
+        // the morning after a dream (a night with no jump)
+        static readonly string[] AfterDream = { "Despiertas con la boca seca.", "Tardas en saber dónde estás." };
 
         // what each jump says on the black screen (the day goes first)
         static readonly string[][] Lines =
@@ -123,6 +128,8 @@ namespace BrumaPx.World
             var sky = FindFirstObjectByType<DayNightWeather>();
             bool jump = ChapterState.EventTonight(sky != null ? sky.timeOfDay : 20f);
             if (_rest != null) _rest();
+            var dream = RefugeDreams.For(_refuge);         // the first night he sleeps here
+            RefugeDreams.Remember(dream);
             string[] l;
             if (jump)
             {
@@ -138,10 +145,12 @@ namespace BrumaPx.World
                 if (extra > 0)
                     Journal.Write("noches_de_mas", "Una noche más",
                         "Dormí otra noche aquí. A la mañana la Bruma ocupaba más suelo que ayer. Cada noche que me quedo, gana un poco.", false);
-                l = extra > 0 ? Late[(extra - 1) % Late.Length] : Quiet[(ChapterState.Nights - 1) % Quiet.Length];
+                l = extra > 0 ? Late[(extra - 1) % Late.Length] : dream != null ? AfterDream : Quiet[(ChapterState.Nights - 1) % Quiet.Length];
             }
             int points = HeroGrowth.Sleep();               // what he learned settles: only sleeping does it
             bool saved = BrumaPx.Save.SaveGame.Save(_refuge);
+
+            if (dream != null) yield return Dreaming(dream);
 
             // the day and two lines
             string day = "Día " + ChapterState.Day;
@@ -166,10 +175,64 @@ namespace BrumaPx.World
             yield return Fade(1.2f, false);
             Lock(hero, combat, health, false);
             MapWorld.Banner("Despiertas en " + _refuge + (saved ? ". Partida guardada." : "."), 4f);
+            if (dream != null) HeroGrowth.Say("Anotado en el cuaderno: " + dream.title + ".");
             if (points > 0)
                 HeroGrowth.Say("Lo aprendido se asienta: " + (points == 1 ? "un punto" : points + " puntos") + " (" + InputBindings.Label(GameAction.Notebook) + ").");
             Running = false;
             Destroy(gameObject);
+        }
+
+        // The dream: its lines come up one by one over a mist that crawls in steps. A key goes on once it can be read.
+        IEnumerator Dreaming(RefugeDreams.Dream d)
+        {
+            const float each = 1.7f, first = 1.1f;
+            float allIn = first + each * d.lines.Length, shown = 0f;
+            int step = -1;
+            while (true)
+            {
+                shown += Time.unscaledDeltaTime;
+                int now = Mathf.FloorToInt(shown * 8f);
+                if (now != step)                         // eight pictures a second: it crawls, it does not glide
+                {
+                    step = now;
+                    DrawMist(step, Mathf.Clamp01(shown / 1.5f));
+                    for (int i = 0; i < d.lines.Length; i++)
+                    {
+                        float at = first + each * i;
+                        if (shown < at) break;
+                        DrawCentered(d.lines[i], PixelCanvas.W / 2, 108 + i * 18, shown - at < 0.4f ? TextDim : i == d.lines.Length - 1 ? TextOn : TextOff);
+                    }
+                    _canvas.Apply();
+                }
+                if (shown > allIn + 3.5f || (shown > first + each && AnyKey())) break;
+                yield return null;
+            }
+            yield return null;                           // the key that ended the dream does not also skip the day
+        }
+
+        // Two banks of dithered mist, above and below the words, thinning out towards the middle of the picture.
+        void DrawMist(int step, float strength)
+        {
+            const int cell = 6;
+            for (int cy = 0; cy * cell < PixelCanvas.H; cy++)
+            {
+                float v = cy * cell / (float)PixelCanvas.H;
+                float edge = Mathf.Clamp01((Mathf.Abs(v - 0.47f) - 0.13f) / 0.37f);
+                for (int cx = 0; cx * cell < PixelCanvas.W; cx++)
+                {
+                    float n = 0f;
+                    if (edge > 0f)
+                    {
+                        float a = Mathf.PerlinNoise(cx * 0.055f + step * 0.012f, cy * 0.12f + 3f);
+                        float b = Mathf.PerlinNoise(cx * 0.13f - step * 0.02f + 40f, cy * 0.24f + 11f);
+                        n = Mathf.Clamp01((a * 0.65f + b * 0.35f - 0.26f) * 2.9f) * Mathf.Clamp01(edge * 1.5f) * strength;
+                    }
+                    for (int y = cy * cell; y < Mathf.Min(PixelCanvas.H, (cy + 1) * cell); y++)
+                        for (int x = cx * cell; x < Mathf.Min(PixelCanvas.W, (cx + 1) * cell); x++)
+                            _canvas.Buf[_canvas.Index(x, y)] = PixelCanvas.BayerAbove(x + 2, y + 1, (n - 0.72f) * 0.9f) ? MistLit
+                                : PixelCanvas.BayerAbove(x, y, n) ? Mist : Black;
+                }
+            }
         }
 
         static void Lock(DioramaHero hero, HeroCombat combat, Health health, bool on)

@@ -350,6 +350,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: d36fc7499b7f1c94bb2d7b37afecffe0, type: 3}
   - key: sfx_armario
     clip: {fileID: 8300000, guid: e440b24815ee58445a2bbbaa253206a1, type: 3}
+  - key: sfx_balde_1
+    clip: {fileID: 8300000, guid: 697edc54845a84e4095ed174f51eddc8, type: 3}
+  - key: sfx_balde_2
+    clip: {fileID: 8300000, guid: 5772310a8cbaabd438fc7ffd28ec8f52, type: 3}
+  - key: sfx_balde_3
+    clip: {fileID: 8300000, guid: be2fea5d0b504984d8804ba01063e388, type: 3}
   - key: sfx_bloqueo_1
     clip: {fileID: 8300000, guid: 64112862278760146b3666f6e99152d2, type: 3}
   - key: sfx_bloqueo_2
@@ -420,6 +426,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 19306a71a9704e3448833e56160ddb2c, type: 3}
   - key: sfx_golpe_fuerte_2
     clip: {fileID: 8300000, guid: bc8d5d69c7611284086063398cceeb2c, type: 3}
+  - key: sfx_golpes_1
+    clip: {fileID: 8300000, guid: 3c0857c53ebfa7b42b1dd9894ac5e693, type: 3}
+  - key: sfx_golpes_2
+    clip: {fileID: 8300000, guid: 794fc5e670de44441b3cfc7bbf4f8664, type: 3}
+  - key: sfx_golpes_3
+    clip: {fileID: 8300000, guid: ed4ce24003fbe504fa049a19cf01bb5b, type: 3}
   - key: sfx_gota_1
     clip: {fileID: 8300000, guid: 2d2210b5ab58e084f9cc9a9df7a717c4, type: 3}
   - key: sfx_gota_2
@@ -504,6 +516,14 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: ed3fa1b68bc32c34eb318d4e21e65165, type: 3}
   - key: sfx_salpicadura_3
     clip: {fileID: 8300000, guid: 2ca72e962a00fb0498b2def0d21b7bba, type: 3}
+  - key: sfx_soga
+    clip: {fileID: 8300000, guid: c299e232ffe414946a783b37cc89227b, type: 3}
+  - key: sfx_tos_1
+    clip: {fileID: 8300000, guid: e43dac6cdb5784f4e808ab9f5f4bb588, type: 3}
+  - key: sfx_tos_2
+    clip: {fileID: 8300000, guid: 0bb5d1dffec44ff48bbca9ebc880cc74, type: 3}
+  - key: sfx_tos_3
+    clip: {fileID: 8300000, guid: 0fdf8ec2ceeceff49b90feefa783f5a4, type: 3}
   - key: sfx_trampilla
     clip: {fileID: 8300000, guid: 42cc09519c6ba394aba1028cd3229a98, type: 3}
   - key: sfx_trueno_1

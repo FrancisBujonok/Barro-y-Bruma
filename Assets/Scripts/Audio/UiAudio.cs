@@ -131,6 +131,9 @@ namespace BrumaPx.Audio
             if (n.Contains("guardia")) return new Voice { key = "ui_voz_grave", pitch = 1.06f, volume = 0.36f };
             if (n.Contains("leñador") || n.Contains("lenador")) return new Voice { key = "ui_voz_grave", pitch = 0.88f, volume = 0.38f };
             if (n.Contains("médico") || n.Contains("medico") || n.Contains("peste")) return new Voice { key = "ui_voz_sorda", pitch = 1f, volume = 0.5f };
+            if (n.Contains("pozo")) return new Voice { key = "ui_voz_sorda", pitch = 0.86f, volume = 0.5f };       // from the bottom
+            if (n.Contains("tras la puerta")) return new Voice { key = "ui_voz_sorda", pitch = 1.3f, volume = 0.45f };   // through the boards
+            if (n.Contains("tejedora")) return new Voice { key = "ui_voz_aguda", pitch = 0.88f, volume = 0.3f };
             if (n.Contains("aldeana") || n.Contains("vieja") || n.Contains("lavandera")) return new Voice { key = "ui_voz_aguda", pitch = 0.94f, volume = 0.32f };
             if (n.Contains("viejo")) return new Voice { key = "ui_voz_grave", pitch = 0.94f, volume = 0.36f };
             return new Voice { key = "ui_voz_media", pitch = 1f, volume = 0.34f };

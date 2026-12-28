@@ -154,7 +154,7 @@ namespace BrumaPx.EditorTools
             }
             // The worried villagers of Cenizal (tools/blender/aldeanos_build.py, 2026-12-25): hands clasped, and now
             // and then a look back over the shoulder at the city that shut its gates. Facing it when nobody is near.
-            foreach (var id in new[] { "Herrero", "Aldeana", "Campesino" })
+            foreach (var id in new[] { "Herrero", "Aldeana", "Campesino", "Tejedora" })
             {
                 var vs = ClipSheetSet("Assets/Characters/" + id, DataFolder + "/" + id + ".asset", log);
                 if (vs == null) continue;
@@ -165,13 +165,13 @@ namespace BrumaPx.EditorTools
                 a.ambientRange = 16f;
             }
             // Enemies made in Blender: idle, walk, attack (8 frames on the EnemyProfile timer) and death.
-            foreach (var id in new[] { "Infectado1", "Infectado2", "Infectado3", "Hinchado", "Saqueador", "Ballestero", "Emboscador", "Tomado", "CocheroTomado", "Sabueso" })
+            foreach (var id in new[] { "Infectado1", "Infectado2", "Infectado3", "Hinchado", "Saqueador", "Ballestero", "Emboscador", "Tomado", "CocheroTomado", "CampesinoTomado", "Sabueso" })
             {
                 var es = ClipSheetSet("Assets/Characters/" + id, DataFolder + "/" + id + ".asset", log);
                 if (es == null) continue;
                 var a = Actor(id, es, mat, shadow);
                 a.walkSpeedRef = id == "Sabueso" ? 3.6f : (id == "Hinchado" ? 1.4f : (id == "Emboscador" ? 2.6f : 2.2f));
-                bool taken = id == "Tomado" || id == "CocheroTomado";     // the coachman taken keeps his top hat
+                bool taken = id == "Tomado" || id == "CocheroTomado" || id == "CampesinoTomado";     // the coachman taken keeps his top hat
                 a.lamp = id == "Hinchado" || taken;
                 if (id == "Hinchado")
                 {
