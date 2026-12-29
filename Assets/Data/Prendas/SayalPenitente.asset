@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a24af5f489a62ac4fa86eb5c13f359c7, type: 3}
+  m_Name: SayalPenitente
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.ArmorDef
+  _id: sayal_penitente
+  _displayName: Sayal de penitente
+  _description: "Lana \xE1spera sin te\xF1ir, ce\xF1ida con soga. La cruz es de ceniza
+    y hay que volver a hacerla."
+  _slot: 4
+  _brumaCover: 0.1
+  _blowReduction: 0
+  _mods:
+  - stat: 2
+    change: 0.04
+  _equipSeconds: 2
+  _tint: {r: 0.47843137, g: 0.4, b: 0.3137255, a: 1}

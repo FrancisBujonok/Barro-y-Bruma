@@ -36,7 +36,8 @@ MonoBehaviour:
     un ung\xFCento."
   _weapon: {fileID: 11400000, guid: c2360de862b71664dbdf3e212e4583f7, type: 2}
   _shield: {fileID: 0}
-  _clothes: []
+  _clothes:
+  - {fileID: 11400000, guid: 31c1735651f2a694ea5d4b3656027076, type: 2}
   _items:
   - item: {fileID: 11400000, guid: 0c94520f7ed805f4caa14a3fdd1d7d12, type: 2}
     count: 6

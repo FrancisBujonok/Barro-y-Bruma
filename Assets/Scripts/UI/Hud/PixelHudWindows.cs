@@ -391,7 +391,7 @@ namespace BrumaPx.UI.Hud
 
         // ------------------------------------------------------------------------------------------ clothing
 
-        const int EqRowH = 24;
+        const int EqRowH = 22;
 
         // a number of a weapon against the plain one: "Daño 75 %", green when it is for the better
         int WeaponLine(string label, float value, bool lowIsGood, int x, int xr, int y)
@@ -402,13 +402,19 @@ namespace BrumaPx.UI.Hud
             return y + 11;
         }
 
+        // green when the change is for the better: a cheaper dodge is a minus, and a good one
+        static Color32 StatInk(BodyStat stat, int pct)
+        {
+            return pct < 0 == BodyStatInfo.HigherIsWorse(stat) ? HudCanvas.m1 : HudCanvas.alr;
+        }
+
         void DrawEquipWindow(float t)
         {
             var ep = _equipPanel;
             var eq = ep.Equip;
             if (eq == null) return;
             var arms = eq.Arms;
-            int x = 40, y = 24, w = 400, h = 222;
+            int x = 40, y = 18, w = 400, h = 230;
             _c.Dith(0, 0, HudCanvas.W, HudCanvas.H, HudCanvas.k0, 9);
             _c.Panel(x, y, w, h, HudCanvas.k2, Leather);
             IronCorners(x, y, w, h, 6);
@@ -416,7 +422,7 @@ namespace BrumaPx.UI.Hud
             Text("Prendas y armas", x + 10, y + 7, HudCanvas.bo, HudCanvas.None);
             TextR("El mundo no se detiene", x + w - 10, y + 7, HudCanvas.k5, HudCanvas.None);
 
-            // the rows: weapon, shield and the four slots of clothes, with the icon of what he has on
+            // the rows: weapon, shield and the five slots of clothes, with the icon of what he has on
             int rowY = y + 22;
             WeaponDef weapon = arms != null ? arms.Weapon : null, shield = arms != null ? arms.OwnedShield : null;
             bool shieldIdle = shield != null && arms.Shield == null;      // a two-handed weapon leaves it on his back
@@ -445,10 +451,10 @@ namespace BrumaPx.UI.Hud
                     }
                 }
                 _c.Panel(x + 8, ry, 168, EqRowH - 1, sel ? HudCanvas.k3 : HudCanvas.k1, sel ? new[] { HudCanvas.k0, HudCanvas.p0, HudCanvas.k2 } : Cell);
-                Slot(x + 10, ry + 2, 19, id, 0, Iron, HudCanvas.k1, false, name != null ? Initial(name) : null);
+                Slot(x + 10, ry + 1, 19, id, 0, Iron, HudCanvas.k1, false, name != null ? Initial(name) : null);
                 Text(label, x + 34, ry + 2, sel ? HudCanvas.p1 : HudCanvas.k5, HudCanvas.None);
-                Text(name != null ? _f.Fit(name, 138) : "Nada", x + 34, ry + 12, name != null ? HudCanvas.bo : HudCanvas.g7, HudCanvas.None);
-                if (nums != null) _c.Tiny(nums, x + 172 - HudCanvas.TinyW(nums), ry + 4, HudCanvas.g8, HudCanvas.k0);
+                Text(name != null ? _f.Fit(name, 138) : "Nada", x + 34, ry + 11, name != null ? HudCanvas.bo : HudCanvas.g7, HudCanvas.None);
+                if (nums != null) _c.Tiny(nums, x + 172 - HudCanvas.TinyW(nums), ry + 3, HudCanvas.g8, HudCanvas.k0);
                 if (sel) { _c.Put(x + 4, ry + 10, HudCanvas.bo); _c.HL(x + 3, ry + 11, 3, HudCanvas.bo); _c.Put(x + 4, ry + 12, HudCanvas.bo); }
             }
 
@@ -515,7 +521,7 @@ namespace BrumaPx.UI.Hud
                     if (mods[m] == null || Mathf.Abs(mods[m].change) < 0.0001f) continue;
                     int pct = Mathf.RoundToInt(mods[m].change * 100f);
                     Text(BodyStatInfo.Label(mods[m].stat), px + 6, ly, HudCanvas.g8, HudCanvas.None);
-                    TextR((pct > 0 ? "+" : "") + pct + "%", xr, ly, pct < 0 ? HudCanvas.alr : HudCanvas.m1, HudCanvas.None);
+                    TextR((pct > 0 ? "+" : "") + pct + "%", xr, ly, StatInk(mods[m].stat, pct), HudCanvas.None);
                     ly += 11;
                 }
             }
@@ -551,7 +557,7 @@ namespace BrumaPx.UI.Hud
                 if (pct == 0) continue;
                 ty += 11;
                 Text(BodyStatInfo.Label((BodyStat)s), x + 10, ty, HudCanvas.g8, HudCanvas.None);
-                TextR((pct > 0 ? "+" : "") + pct + "%", x + 174, ty, pct < 0 ? HudCanvas.alr : HudCanvas.m1, HudCanvas.None);
+                TextR((pct > 0 ? "+" : "") + pct + "%", x + 174, ty, StatInk((BodyStat)s, pct), HudCanvas.None);
                 lines++;
             }
             Footer("Arriba y abajo: ranura   Izq y der: elegir   " + InputBindings.AcceptLabel + ": ponerse o quitarse   " + CloseKeys(GameAction.Equip), null);

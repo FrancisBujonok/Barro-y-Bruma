@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a24af5f489a62ac4fa86eb5c13f359c7, type: 3}
+  m_Name: DelantalCirujano
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.ArmorDef
+  _id: delantal_cirujano
+  _displayName: Delantal de cirujano
+  _description: Cuero duro y tela hervida. Las manchas viejas no salieron, y las
+    vendas quedan a mano.
+  _slot: 4
+  _brumaCover: 0.08
+  _blowReduction: 0.02
+  _mods:
+  - stat: 8
+    change: -0.08
+  _equipSeconds: 2
+  _tint: {r: 0.6117647, g: 0.5411765, b: 0.4392157, a: 1}

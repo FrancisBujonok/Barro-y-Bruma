@@ -34,7 +34,8 @@ MonoBehaviour:
   _skillText: "Vendas heridas sin lavarlas antes, y tus vendas curan m\xE1s."
   _weapon: {fileID: 11400000, guid: a7040878d9d769d498e922d523ea172a, type: 2}
   _shield: {fileID: 0}
-  _clothes: []
+  _clothes:
+  - {fileID: 11400000, guid: e758e321a449cba44bba60bfd9007a69, type: 2}
   _items:
   - item: {fileID: 11400000, guid: ffe93002c92b3db4aae0ef238c3a6cb3, type: 2}
     count: 5

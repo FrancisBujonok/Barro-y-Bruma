@@ -34,7 +34,8 @@ MonoBehaviour:
     ella en un brazo.
   _weapon: {fileID: 11400000, guid: 4210fcdcf77c3a346ac3bc09cfc0b517, type: 2}
   _shield: {fileID: 0}
-  _clothes: []
+  _clothes:
+  - {fileID: 11400000, guid: 436ffaad7e8764e4c8d3849bd2f1c841, type: 2}
   _items:
   - item: {fileID: 11400000, guid: 253ac31b21b1a1e43bbf766fb149e4e8, type: 2}
     count: 1

@@ -35,6 +35,7 @@ MonoBehaviour:
   _weapon: {fileID: 11400000, guid: 868fd8d67ae07ce4cb4ff9ba6f83a2fb, type: 2}
   _shield: {fileID: 0}
   _clothes:
+  - {fileID: 11400000, guid: 360d0b2999ed16b4286cca3441d50242, type: 2}
   - {fileID: 11400000, guid: 3cdc6e47556074345a54b0745132fe08, type: 2}
   _items:
   - item: {fileID: 11400000, guid: ffe93002c92b3db4aae0ef238c3a6cb3, type: 2}

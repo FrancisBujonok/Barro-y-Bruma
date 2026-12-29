@@ -35,7 +35,8 @@ MonoBehaviour:
     es m\xE1s grande."
   _weapon: {fileID: 11400000, guid: 09a66be90cb90ab429e643b31a39b670, type: 2}
   _shield: {fileID: 0}
-  _clothes: []
+  _clothes:
+  - {fileID: 11400000, guid: 8679f0b17383cc34182c7d956e5bb55b, type: 2}
   _items:
   - item: {fileID: 11400000, guid: 3f1a18a7d716b894cac0320daff04625, type: 2}
     count: 2

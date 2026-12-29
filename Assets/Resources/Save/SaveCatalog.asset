@@ -34,14 +34,22 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e519c4ee40131fe4295e9a3c72254227, type: 2}
   - {fileID: 11400000, guid: ffe93002c92b3db4aae0ef238c3a6cb3, type: 2}
   armors:
+  - {fileID: 11400000, guid: 2e50e9c09a7ca45419d13b0f5ee88d3c, type: 2}
+  - {fileID: 11400000, guid: 9d64af2a4b0eb914c8f7d0fe6e458876, type: 2}
+  - {fileID: 11400000, guid: 360d0b2999ed16b4286cca3441d50242, type: 2}
   - {fileID: 11400000, guid: 5e6362d2ae2bef54fb33950ade9c53fd, type: 2}
   - {fileID: 11400000, guid: 0e17ca8922f869041a92e69676859c38, type: 2}
   - {fileID: 11400000, guid: 3a8cb8510ec06ac4f88821340e7da928, type: 2}
+  - {fileID: 11400000, guid: e758e321a449cba44bba60bfd9007a69, type: 2}
+  - {fileID: 11400000, guid: 8679f0b17383cc34182c7d956e5bb55b, type: 2}
   - {fileID: 11400000, guid: 9749f8b81a66c49428c01e54dac49bce, type: 2}
   - {fileID: 11400000, guid: c2cbb82748ee9104ebd2be362316add5, type: 2}
   - {fileID: 11400000, guid: 3cdc6e47556074345a54b0745132fe08, type: 2}
   - {fileID: 11400000, guid: 7987b350a921d2442ad4fee0b3a1cce7, type: 2}
+  - {fileID: 11400000, guid: 31c1735651f2a694ea5d4b3656027076, type: 2}
+  - {fileID: 11400000, guid: 54389e9e40a9050498d4c78d611d7122, type: 2}
   - {fileID: 11400000, guid: 95c158b7b0cb9224f829d104a24a8404, type: 2}
+  - {fileID: 11400000, guid: 436ffaad7e8764e4c8d3849bd2f1c841, type: 2}
   weapons:
   - {fileID: 11400000, guid: 4210fcdcf77c3a346ac3bc09cfc0b517, type: 2}
   - {fileID: 11400000, guid: c9ff55a5eac5c7941bf7df9bdd732621, type: 2}

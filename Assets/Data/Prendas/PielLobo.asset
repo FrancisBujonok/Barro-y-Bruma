@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a24af5f489a62ac4fa86eb5c13f359c7, type: 3}
+  m_Name: PielLobo
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.ArmorDef
+  _id: piel_lobo
+  _displayName: Piel de lobo
+  _description: El lobo era viejo y grande. La cabeza sirve de capucha, y el cuero
+    grueso frena un golpe.
+  _slot: 4
+  _brumaCover: 0.08
+  _blowReduction: 0.05
+  _mods: []
+  _equipSeconds: 2
+  _tint: {r: 0.43137255, g: 0.42352942, b: 0.4, a: 1}

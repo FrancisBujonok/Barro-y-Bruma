@@ -1178,7 +1178,7 @@ namespace BrumaPx.UI.Hud
             if (_inv == null) return;
             int cols = BoticaWindow.Columns, rows = _botica.Rows, cap = _inv.BagCapacity;
             int gw = cols * 24 - 2, gh = rows * 24 - 2;
-            int w = 8 + gw + 12 + 70 + 8, dy = 18 + Mathf.Max(gh, 46) + 6, h = dy + 11 * 3 + 16;
+            int w = 8 + gw + 12 + 94 + 8, dy = 18 + Mathf.Max(gh, 46) + 6, h = dy + 11 * 3 + 16;
             int x = 8, y = rows > 3 ? 46 : 68;          // the pedlar's bag has one more row: it opens higher up
             // the lid stands open above the box, hinged with iron; it lifts over the first moments
             int lift = Mathf.Clamp(Mathf.RoundToInt(_botica.OpenAge / 0.12f * 10f), 2, 10);
@@ -1218,18 +1218,19 @@ namespace BrumaPx.UI.Hud
                 _c.Rect(ox + 1, oy + 1, 3, 3, HudCanvas.g8); _c.Put(ox + 1, oy + 1, HudCanvas.g9);
                 _c.Put(ox + 5, oy + 4, HudCanvas.k1); _c.Put(ox + 4, oy + 5, HudCanvas.k1);
             }
-            string[] letters = { "C", "T", "B", "P", "A", "E" };
-            for (int i = 0; i < 6; i++)
+            // clothes on top; under them the coat, the weapon and the shield
+            string[] letters = { "C", "T", "B", "P", "A", "-", "E" };
+            for (int i = 0; i < 7; i++)
             {
                 string id = null, nameForInitial = null;
-                if (i < 4 && _equip != null) { var a = _equip.Worn((ArmorSlot)i); if (a != null) { id = a.Id; nameForInitial = a.DisplayName; } }
-                if (i == 4 && _arms != null && _arms.Weapon != null) { id = WeaponIcon(_arms.Weapon); nameForInitial = _arms.Weapon.DisplayName; }
-                if (i == 5 && _arms != null && _arms.Shield != null) { id = WeaponIcon(_arms.Shield); nameForInitial = _arms.Shield.DisplayName; }
-                int sx = ex + (i % 3) * 24, sy = y + 18 + (i / 3) * 24;
+                if (i < ArmorSlotInfo.Count && _equip != null) { var a = _equip.Worn((ArmorSlot)i); if (a != null) { id = a.Id; nameForInitial = a.DisplayName; } }
+                if (i == 5 && _arms != null && _arms.Weapon != null) { id = WeaponIcon(_arms.Weapon); nameForInitial = _arms.Weapon.DisplayName; }
+                if (i == 6 && _arms != null && _arms.Shield != null) { id = WeaponIcon(_arms.Shield); nameForInitial = _arms.Shield.DisplayName; }
+                int sx = ex + (i % 4) * 24, sy = y + 18 + (i / 4) * 24;
                 Slot(sx, sy, 22, id, 1, Cell, HudCanvas.k0, false, id != null ? Initial(nameForInitial) : null);
                 if (id == null) _c.Tiny(letters[i], sx + 9, sy + 8, HudCanvas.k3, HudCanvas.None);
             }
-            if (_equip != null && _equip.Busy) Text(_f.Fit(_equip.BusyText, 70), ex, y + 18 + 48 + 4, HudCanvas.p1, HudCanvas.None);
+            if (_equip != null && _equip.Busy) Text(_f.Fit(_equip.BusyText, 94), ex, y + 18 + 48 + 4, HudCanvas.p1, HudCanvas.None);
 
             int ty = y + dy, tw = w - 16;
             var sel = _botica.Cursor < _inv.Bag.Count ? _inv.Bag[_botica.Cursor] : null;
