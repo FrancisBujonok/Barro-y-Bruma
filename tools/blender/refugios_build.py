@@ -1237,10 +1237,10 @@ def style_molino():
     box('flour_dust', (mx - 1.3, my - 1.2, FLOOR), (mx + 1.2, my + 1.1, FLOOR + 0.008), 'flour', 'interior')
     OBS.append((mx - 0.9, my - 0.9, mx + 0.9, my + 0.9))
     OBS.append((gx - 0.25, -1.1, X - t / 2, 1.1))
-    for k, (x, y) in enumerate(((-0.6, -Y + 0.45), (-1.05, -Y + 0.4), (-0.8, -Y + 0.85))):
+    for k, (x, y) in enumerate(((-1.55, -Y + 0.45), (-2.0, -Y + 0.4), (-1.75, -Y + 0.85))):    # 2026-12-28: in the corner, they shut the way in
         sack('flour_sack_%d' % k, x, y, mat='flour')
-    OBS.append((-1.35, -Y + 0.15, -0.35, -Y + 1.1))
-    SEARCH.append(('Sacos de harina', 'los sacos', 'despensa', -0.8, -Y + 0.6))
+    OBS.append((-2.3, -Y + 0.15, -1.3, -Y + 1.1))
+    SEARCH.append(('Sacos de harina', 'los sacos', 'despensa', -1.75, -Y + 0.6))
     crates('crates', -X + 0.4, Y - 0.6)
     fire_pit(-1.15, 0.45, r=0.38)
     # ladder to the loft

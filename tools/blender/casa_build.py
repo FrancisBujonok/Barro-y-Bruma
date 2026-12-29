@@ -72,7 +72,12 @@ def wall(side, openings):
         else:
             box(name, (fixed - t / 2, u0, z0), (fixed + t / 2, u1, z1), mat, part)
     base, up = 'wall_%s_base' % side, 'wall_%s_up' % side
-    B(u_lo, u_hi, 0, 0.5, 'w%s_base' % side, base)
+    # 2026-12-28: the strip stops at the doorway (it used to cross it, so the way out looked walled up)
+    a = u_lo
+    for k, (u0, u1, z0, z1) in enumerate(sorted(o for o in openings if o[2] < 0.1)):
+        B(a, u0, 0, 0.5, 'w%s_base%d' % (side, k), base)
+        a = u1
+    B(a, u_hi, 0, 0.5, 'w%s_base' % side, base)
     # vertical strips between the openings, full height; above and below each opening, small boxes
     edges = sorted(openings)
     a = u_lo
@@ -99,9 +104,17 @@ def timber(side, openings):
             box(name, (u0, fixed - 0.04, z0), (u1, fixed + 0.04, z1), 'beam', up, rot=rot)
         else:
             box(name, (fixed - 0.04, u0, z0), (fixed + 0.04, u1, z1), 'beam', up, rot=rot)
-    B(-L - 0.1, L + 0.1, 0.5, 0.64, 't%s_sill' % side)
+    a = -L - 0.1
+    for k, (u0, u1, z0, z1) in enumerate(sorted(o for o in openings if o[2] < 0.1)):
+        B(a, u0 - 0.16, 0.5, 0.64, 't%s_sill%d' % (side, k))
+        a = u1 + 0.16
+    B(a, L + 0.1, 0.5, 0.64, 't%s_sill' % side)
     B(-L - 0.1, L + 0.1, H - 0.16, H, 't%s_plate' % side)
-    B(-L - 0.1, L + 0.1, 1.85, 1.95, 't%s_rail' % side)
+    a = -L - 0.1
+    for k, (u0, u1, z0, z1) in enumerate(sorted(o for o in openings if o[2] < 0.1)):
+        B(a, u0 - 0.16, 1.85, 1.95, 't%s_rail%d' % (side, k))      # not across the door
+        a = u1 + 0.16
+    B(a, L + 0.1, 1.85, 1.95, 't%s_rail' % side)
     posts = [-L, L] + [u for o in openings for u in (o[0] - 0.08, o[1] + 0.08)]
     for k, u in enumerate(posts):
         B(u - 0.08, u + 0.08, 0.5, H, 't%s_post%d' % (side, k))
@@ -287,6 +300,24 @@ def shelf(axis, w, a0, a1, z, seed):
         cyl('jar%.1f_%d' % (a0, k), p0, p1, rnd.uniform(0.04, 0.07), m, 'interior', sides=6)
 
 
+def cupboard(x, a0, a1, seed):
+    """A low cupboard against an east wall (x = inside face), with jars on top. It stands on the floor, so it is
+    still there when that wall dissolves (a shelf was left floating in the houses turned 90 degrees)."""
+    rnd = random.Random(seed)
+    d = 0.4
+    box('cup', (x - d, a0, FLOOR), (x, a1, 0.92), 'wood', 'interior')
+    box('cup_top', (x - d - 0.04, a0 - 0.04, 0.92), (x, a1 + 0.04, 0.99), 'wood_light', 'interior')
+    m = (a0 + a1) / 2
+    for k, (b0, b1) in enumerate(((a0 + 0.05, m - 0.015), (m + 0.015, a1 - 0.05))):
+        box('cup_door%d' % k, (x - d - 0.025, b0, 0.18), (x - d, b1, 0.86), 'boards', 'interior')
+        hy = b1 - 0.1 if k == 0 else b0 + 0.06
+        box('cup_knob%d' % k, (x - d - 0.05, hy, 0.52), (x - d - 0.025, hy + 0.04, 0.62), 'iron', 'interior')
+    n = int((a1 - a0) / 0.26)
+    for k in range(n):
+        u, h = a0 + 0.14 + k * 0.26, rnd.uniform(0.12, 0.26)
+        cyl('cup_jar%d' % k, (x - 0.2, u, 0.99), (x - 0.2, u, 0.99 + h), rnd.uniform(0.05, 0.08), rnd.choice(['clay', 'clay', 'linen']), 'interior', sides=6)
+
+
 def barrel(name, x, y, h=0.75, part='interior'):
     cyl(name, (x, y, FLOOR if part == 'interior' else 0), (x, y, h), 0.26, 'boards', part, sides=10)
     cyl(name + '_hoop', (x, y, h - 0.15), (x, y, h - 0.11), 0.275, 'iron', part, sides=10)
@@ -354,7 +385,7 @@ def interior():
         bed(ix0 + 0.1, iy0 + 0.1, ix0 + 1.0, iy0 + 1.9, 'wool')
         table(-0.8, -0.1, 1.2, 0.7, 41)
         shelf('y', iy1, 0.1, 2.5, 1.45, 42)
-        shelf('x', ix1, -2.4, -1.2, 1.3, 43)
+        cupboard(ix1, -1.95, -0.75, 43)
         wardrobe(-2.15, -1.05, iy1, 2)
         chest('chest', ix1 - 1.15, iy1 - 0.62, ix1 - 0.35, iy1 - 0.1)
         barrel('barrel_a', ix1 - 0.35, iy0 + 0.35)
@@ -379,7 +410,7 @@ def searchables():
                 ('Estante', 'el estante', 'estante', (0.95, iy1 - 0.12)), ('Barriles', 'los barriles', 'barril', (ix1 - 0.65, iy0 + 0.35)),
                 ('Cajones', 'los cajones', 'cajon', (ix0 + 0.6, -0.4))]
     return [('Arcón', 'el arcón', 'cofre', (ix1 - 0.75, iy1 - 0.36)), ('Armario', 'el armario', 'armario', (-1.6, iy1 - 0.3)),
-            ('Estante', 'el estante', 'estante', (1.3, iy1 - 0.12)), ('Alacena', 'la alacena', 'estante', (ix1 - 0.12, -1.8)),
+            ('Estante', 'el estante', 'estante', (1.3, iy1 - 0.12)), ('Alacena', 'la alacena', 'estante', (ix1 - 0.2, -1.35)),
             ('Barriles', 'los barriles', 'barril', (ix1 - 0.65, iy0 + 0.35)), ('Cajones', 'los cajones', 'cajon', (-1.72, iy0 + 0.37))]
 
 
@@ -488,10 +519,12 @@ def meta():
         obs += [UB(ix1 - 0.6, 0.25, ix1, 1.35), UB(ix0, iy1 - 1.0, ix0 + 2.0, iy1), UB(ix0, iy0, ix0 + 1.05, iy0 + 1.95),
                 UB(-0.85, -0.6, 1.25, 0.75), UB(ix1 - 1.25, iy0, ix1, iy0 + 0.65), UB(-3.5, 0.55, -2.3, 0.75),
                 UB(X + 0.3, -1.5, X + 0.6, 1.5), UB(-2.2, iy1 - 0.6, -1.0, iy1), UB(0.1, iy1 - 0.25, 2.5, iy1),
-                UB(ix1 - 1.2, iy1 - 0.67, ix1 - 0.3, iy1 - 0.05), UB(ix1 - 0.25, -2.4, ix1, -1.2),
+                UB(ix1 - 1.2, iy1 - 0.67, ix1 - 0.3, iy1 - 0.05), UB(ix1 - 0.44, -1.99, ix1, -0.71),
                 UB(-2.3, iy0, -1.15, iy0 + 0.65), UB(-0.3, iy0, 0.3, iy0 + 0.55)]
     return {
         'name': S['name'],
+        # 2026-12-28: homes 1.6 (were 1.4 like every building): beside a hero of 2.7 m tables and doors looked small
+        'scale': 1.6,
         'footprint': UB(ix0, iy0, ix1, iy1),
         'obstacles': {'cabin': obs},
         'door': {'closed': UB(d0, -Y - 0.12, d1, -Y + 0.12), 'openYaw': 100, 'locked': False, 'health': 55,

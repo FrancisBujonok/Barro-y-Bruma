@@ -643,7 +643,8 @@ def capilla(kind='capilla'):
     cyl('saint_body', (ax - 1.9, 1.5, 0.22), (ax - 3.3, 1.15, 0.22), 0.22, 'robe', 'interior', sides=8, r1=0.16)
     rock('saint_head', (ax - 3.75, 0.7, 0.14), (0.12, 0.12, 0.13), 'robe', 'interior', seed=14, squash=1.0)
     box('saint_plinth', (ax - 1.0, 1.35, FLOOR), (ax - 0.4, 1.95, 0.7), 'stone_dark', 'interior')
-    K['obs'].append((ax - 3.4, 0.95, ax - 0.4, 1.95))
+    K['obs'].append((ax - 3.4, 0.98, ax - 1.85, 1.72))
+    K['obs'].append((ax - 1.0, 1.34, ax - 0.4, 1.96))
     # pews: two rows of four, some broken or overturned; a fallen beam across them
     pews = []
     for k in range(4):
@@ -665,7 +666,7 @@ def capilla(kind='capilla'):
         if state == 'over':
             box('pew_seat_%d' % i, (x - 0.2, y0, 0.0), (x + 0.2, y1, 0.08), 'wood', 'interior', rot=(0, 0, 0.12))
             box('pew_back_%d' % i, (x + 0.2, y0 + 0.1, 0.0), (x + 0.75, y1 - 0.1, 0.06), 'wood', 'interior', rot=(0, 0, 0.1))
-            K['obs'].append((x - 0.25, min(y0, y1), x + 0.8, max(y0, y1)))
+            # (2026-12-28: no hitbox. The boards lie flat on the floor and the hero walks over them; it shut the nave)
             continue
         if state == 'broken':
             ym = (y0 + y1) / 2

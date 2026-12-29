@@ -216,7 +216,17 @@ def pmat(name, kind, cols, scale=1.0, grime=0.0, moss=None, coords='world', glow
         bw, rh = kw.get('size', (1.6, 0.2))
         axes = kw.get('axes', 'xy')
         v = _vec(nt, coords, (1, 1, 1))
-        if axes != 'xy':
+        if axes == 'cyl':
+            # courses that run around a round tower: arc length about `center` (x, y) at `radius`, and height
+            cx, cy = kw.get('center', (0.0, 0.0))
+            sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+            comb = nt.nodes.new('ShaderNodeCombineXYZ')
+            nt.links.new(v, sep.inputs[0])
+            ang = _math(nt, 'ARCTAN2', _math(nt, 'SUBTRACT', sep.outputs['X'], cx), _math(nt, 'SUBTRACT', cy, sep.outputs['Y']))
+            nt.links.new(_math(nt, 'MULTIPLY', ang, kw.get('radius', 1.0)), comb.inputs['X'])
+            nt.links.new(sep.outputs['Z'], comb.inputs['Y'])
+            v = comb.outputs[0]
+        elif axes != 'xy':
             sep = nt.nodes.new('ShaderNodeSeparateXYZ')
             comb = nt.nodes.new('ShaderNodeCombineXYZ')
             nt.links.new(v, sep.inputs[0])
