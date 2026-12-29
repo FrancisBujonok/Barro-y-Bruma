@@ -85,6 +85,18 @@ namespace BrumaPx.World
         /// <summary>The world being played (for loot rolls from furniture).</summary>
         public static MapWorld Current { get; private set; }
 
+        // One of the coats of the other backgrounds (never the one he came with).
+        static ArmorDef AnyCoat(System.Random rng)
+        {
+            var cat = Save.SaveCatalog.Instance;
+            if (cat == null) return null;
+            var own = HeroOrigin.StartingCoat;
+            var coats = new List<ArmorDef>();
+            foreach (var a in cat.armors) if (a != null && a.Slot == ArmorSlot.Abrigo && a != own) coats.Add(a);
+            coats.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+            return coats.Count > 0 ? coats[rng.Next(coats.Count)] : null;
+        }
+
         /// <summary>
         /// What a piece of furniture holds, by loot table; the seed comes from where it stands, so it is always the
         /// same. Tables: cofre, armario, estante, despensa, botica, medico, tumba, and barril / cajon / canasto (the
@@ -109,6 +121,7 @@ namespace BrumaPx.World
                 case "armario":
                     if (r < 0.35 && w.armors != null && w.armors.Length > 0) armor = w.armors[rng.Next(w.armors.Length)];
                     else if (r < 0.7) add("Venda", 1);
+                    else if (r < 0.9) armor = AnyCoat(rng);
                     break;
                 case "estante":
                     if (r < 0.55) { int k = rng.Next(3); add(k == 0 ? "Tintura" : (k == 1 ? "HierbaSeca" : "Unguento"), k == 1 ? 2 : 1); }
