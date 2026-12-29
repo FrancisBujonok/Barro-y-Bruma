@@ -167,6 +167,9 @@ namespace BrumaPx.UI.Hud
             _px = t.GetPixels32();
         }
 
+        /// <summary>From pixels already in memory, bottom row first.</summary>
+        public Sprite32(Color32[] px, int width, int height) { _px = px; w = width; h = height; }
+
         public Color32 At(int x, int y) { return _px[(h - 1 - y) * w + x]; }
     }
 

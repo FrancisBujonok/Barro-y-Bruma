@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using BrumaPx.Audio;
+using BrumaPx.Characters;
 using BrumaPx.Data;
 using BrumaPx.Player;
 using BrumaPx.Save;
@@ -12,7 +14,8 @@ namespace BrumaPx.UI.Hud
     /// <summary>
     /// The page of "Nueva partida" where the player says who the hero was (claude/simbolos-y-eleccion.md, 2026-12-28):
     /// an open notebook, on the left the eight backgrounds, each in its box with its badge, and on the right the one
-    /// being looked at: why he was in the coach, his six stats, his skill and what he carries.
+    /// being looked at: himself in the clothes he starts with, turning round, why he was in the coach, his six stats,
+    /// his skill and what he carries.
     /// Arrows, gamepad or mouse to move; accept asks and accept again starts, because it cannot be changed later.
     /// It has a canvas of its own over the title menu (like ControlsWindow) and says who was picked through onPick;
     /// closing it picks nobody and touches no saved game.
@@ -43,6 +46,15 @@ namespace BrumaPx.UI.Hud
         readonly List<BackgroundDef> _list = new List<BackgroundDef>();
         readonly Dictionary<string, Sprite32> _icons = new Dictionary<string, Sprite32>();
         readonly RectInt[] _cells = new RectInt[8];
+
+        // the hero as each background starts, standing: [view, frame], made in the background while the page is open
+        sealed class Figure { public Sprite32[,] cells; public Vector2Int feet; }
+        const string FigureClip = "idle";
+        const float FigureFps = 4f, TurnSeconds = 0.45f;
+        static readonly int[] Turn = { 0, 0, 0, 1, 2, 3, 4, 4, 4, 5, 6, 7 };       // front and back stay longer
+        readonly Dictionary<string, Figure> _figures = new Dictionary<string, Figure>();
+        Coroutine _drawing;
+        float _lookedAt;
         RectInt _start;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -97,7 +109,9 @@ namespace BrumaPx.UI.Hud
             _asking = false;
             _open = true;
             _openedAt = Time.unscaledTime;
+            _lookedAt = _openedAt;
             _canvasGo.SetActive(true);
+            if (_drawing == null) _drawing = StartCoroutine(MakeFigures());
             Sound("ui_libro_abrir", 0.6f);
             Fit();
             Redraw();
@@ -147,6 +161,7 @@ namespace BrumaPx.UI.Hud
             if (i == _sel) return;
             _sel = i;
             _asking = false;
+            _lookedAt = Time.unscaledTime;
             Sound("ui_pagina", 0.45f);
         }
 
@@ -263,7 +278,7 @@ namespace BrumaPx.UI.Hud
             int y = HudBook.PageY + 7;
             int tw = Text(bg.DisplayName, x, y, HudCanvas.k1);
             HudBook.Underline(_c, x - 2, y + 11, tw + 4);
-            HudSymbols.Seal(_c, bg.Id, x + w - 33, y - 1, false);
+            DrawFigure(bg, x + w - 17, y + 57);
             Para(bg.Arrival, x, y + 18, w - 38, 4, HudCanvas.k2);
 
             // the six stats, in two columns
@@ -303,6 +318,68 @@ namespace BrumaPx.UI.Hud
                 _c.Rect(x - 4, y - 3, w + 6, 14, HudCanvas.p0);
                 Text("¿Empezar así? No se cambia después.", x, y, HudCanvas.r1);
             }
+        }
+
+        // himself, on a little shade, turning round; the badge until his picture is ready
+        void DrawFigure(BackgroundDef bg, int cx, int footY)
+        {
+            Figure f;
+            if (!_figures.TryGetValue(bg.Id, out f) || f == null) { HudSymbols.Seal(_c, bg.Id, cx - 16, footY - 58, false); return; }
+            for (int j = -2; j <= 2; j++)
+            {
+                int half = j == 0 ? 12 : Mathf.Abs(j) == 1 ? 10 : 6;
+                for (int i = -half; i <= half; i++) if (((i + j) & 1) == 0) _c.Put(cx + i, footY + j, HudCanvas.p0);
+            }
+            float t = Time.unscaledTime - _lookedAt;
+            int view = Turn[(int)(t / TurnSeconds) % Turn.Length] % f.cells.GetLength(0);
+            _c.Blit(f.cells[view, (int)(t * FigureFps) % f.cells.GetLength(1)], cx - f.feet.x, footY - f.feet.y);
+        }
+
+        // One background after another, the one being looked at first. The files are read a few at a time and the
+        // stacking runs on another thread, as when he changes clothes in the game, so the page never stalls.
+        IEnumerator MakeFigures()
+        {
+            var stack = HeroLayerStack.Load();
+            while (stack != null)
+            {
+                BackgroundDef bg = _list[_sel];
+                if (_figures.ContainsKey(bg.Id)) bg = _list.Find(b => !_figures.ContainsKey(b.Id));
+                if (bg == null) break;
+                _figures[bg.Id] = null;
+                var items = new List<string>();
+                foreach (var a in bg.Clothes) if (a != null) items.Add(a.Id);
+                var layers = new List<string>();
+                stack.LayersFor(items, layers);
+                var job = stack.Begin(FigureClip, layers);
+                if (job == null) continue;
+                var load = stack.LoadAsync(job);
+                while (load.MoveNext()) yield return load.Current;
+                if (!job.Loaded) continue;
+                var task = System.Threading.Tasks.Task.Run(() => HeroLayerStack.Vote(job));
+                while (!task.IsCompleted) yield return null;
+                if (task.IsFaulted) { Debug.LogException(task.Exception); continue; }
+                _figures[bg.Id] = Cut(HeroLayerStack.Finish(job, true), stack.Views);
+                yield return null;
+            }
+            _drawing = null;
+        }
+
+        static Figure Cut(HeroLayerStack.Result r, int views)
+        {
+            if (r == null) return null;
+            int w = r.size.x, h = r.size.y, sheetW = r.sheet.width, sheetH = r.sheet.height, frames = sheetW / w;
+            var px = r.sheet.GetPixels32();
+            var f = new Figure { cells = new Sprite32[views, frames], feet = new Vector2Int((int)r.feet.x, h - (int)r.feet.y) };
+            for (int v = 0; v < views; v++)
+                for (int k = 0; k < frames; k++)
+                {
+                    var cell = new Color32[w * h];
+                    int from = (sheetH - (v + 1) * h) * sheetW + k * w;        // both have the bottom row first
+                    for (int y = 0; y < h; y++) System.Array.Copy(px, from + y * sheetW, cell, y * w, w);
+                    f.cells[v, k] = new Sprite32(cell, w, h);
+                }
+            r.Destroy();
+            return f;
         }
 
         void Rule(int x, int y, int w) { for (int i = 0; i < w; i += 2) _c.Put(x + i, y, HudCanvas.p0); }
