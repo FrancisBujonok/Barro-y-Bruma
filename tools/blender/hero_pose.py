@@ -24,6 +24,7 @@
 #         the left hand bone after the left arm (hero_shield_build.py: the shield is held by a grip in the fist).
 #   shield 'hand' or 'back'. Default: on his back while the sword is sheathed (or with the axe), else in hand.
 import bpy, math, json, os
+import numpy as np
 from mathutils import Matrix, Vector, Euler, Quaternion
 
 RIG = bpy.data.objects['Rig']
@@ -218,6 +219,7 @@ def apply(state, d=0):
         set_cloak((-0.8 * lean, 0, 0))
     set_cloak_sim(state.get('cloaksim'))     # first: it puts the rest shape back when leaving a simulated pose
     set_cloak_wrap(state.get('cloakwrap'))
+    follow_cloak()                           # the capes of the other coats hang from the cloak
     bpy.context.view_layer.update()
     return D
 
@@ -402,6 +404,39 @@ def set_cloak_sim(key):
             me.vertices.foreach_set('co', list(o[rk]))
             me.update()
             o['simmed'] = False
+
+
+# ---- the capes of the other coats (2026-12-29, hero_coats_build.py) ----------------------------------------
+# Each vertex of such a cape is a place on the cloak's grid (u: column 0..26 from his left front edge round the back,
+# v: row 0..14 from the shoulders down) and a distance off it, kept on the object as 'capa_uv'. Whatever moved the cloak
+# (the swing, the wrap of the axe's spin, the cloth of the rolls) moves them the same way.
+CLOAK_COLS, CLOAK_ROWS = 27, 15
+
+
+def follow_cloak(only=None):
+    cl = bpy.data.objects['Cloak']
+    obs = [only] if only else [o for o in bpy.data.objects if 'capa_uv' in o]
+    if not obs:
+        return
+    co = np.empty(len(cl.data.vertices) * 3, np.float32)
+    cl.data.vertices.foreach_get('co', co)
+    G = co.reshape(CLOAK_ROWS, CLOAK_COLS, 3).astype(np.float64)
+    n = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))       # out of the body: down the cloth x along it
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+    k = abs(cl.matrix_basis.determinant()) ** (1 / 3.0) or 1.0
+    for o in obs:
+        t = np.array(o['capa_uv'].to_list() if hasattr(o['capa_uv'], 'to_list') else list(o['capa_uv'])).reshape(-1, 3)
+        u, v = t[:, 0], t[:, 1]
+        i = np.clip(np.floor(u).astype(int), 0, CLOAK_COLS - 2)
+        j = np.clip(np.floor(v).astype(int), 0, CLOAK_ROWS - 2)
+        a, b = (u - i)[:, None], (v - j)[:, None]                      # past an edge the last cell goes on straight
+
+        def at(A):
+            return ((A[j, i] * (1 - a) + A[j, i + 1] * a) * (1 - b) + (A[j + 1, i] * (1 - a) + A[j + 1, i + 1] * a) * b)
+        P = at(G) + at(n) * (t[:, 2:3] / k)
+        o.data.vertices.foreach_set('co', P.astype(np.float32).reshape(-1))
+        o.data.update()
+        o.matrix_basis = cl.matrix_basis.copy()
 
 
 def hold_rest():
