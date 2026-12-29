@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 namespace BrumaPx.Characters
 {
     /// <summary>
-    /// Makes the hero a layered sprite. It reads what already exists (Equipment for the four armour slots, HeroBody
+    /// Makes the hero a layered sprite. It reads what already exists (Equipment for the five slots of clothes, HeroBody
     /// for wounds and Bruma, DioramaHero and HeroCombat for what he is doing) plus the Armament for weapon and
     /// shield, and tells a DioramaSprite what to wear, where to look and which clip to play.
     /// It installs itself on the object called "Hero" when Resources/HeroSpriteConfig says so; no scene is edited.

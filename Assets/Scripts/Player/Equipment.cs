@@ -9,7 +9,7 @@ namespace BrumaPx.Player
 {
     /// <summary>
     /// What the hero wears. The wardrobe holds every piece he owns (apart from the bag, on purpose) and each of the
-    /// four slots can carry one piece. Putting one on or taking it off takes time, during which the hero is busy: a
+    /// slots can carry one piece. Putting one on or taking it off takes time, during which the hero is busy: a
     /// blow stops it. What is worn is read by HeroBody: cover against the Bruma, share of each blow absorbed, and
     /// stat changes (the heavy pieces slow him down). Changing the weapon or the shield (Armament) goes through here
     /// too, so it takes its moment and is stopped the same way.
@@ -72,14 +72,17 @@ namespace BrumaPx.Player
         /// <summary>Multiplier the worn pieces put on a stat (1 = unchanged).</summary>
         public float StatMult(BodyStat stat) { return _mult[(int)stat]; }
 
-        /// <summary>Share of the Bruma the worn piece stops in this zone (0 when nothing covers it).</summary>
+        /// <summary>Share of the Bruma stopped in this zone by what is worn there (0 when nothing covers it): the coat
+        /// goes over the armour, so each one stops its part of what the other lets through.</summary>
         public float CoverFor(string zoneId)
         {
-            ArmorDef p = PieceCovering(zoneId);
-            return p != null ? p.BrumaCover : 0f;
+            float through = 1f;
+            for (int s = 0; s < _worn.Length; s++)
+                if (_worn[s] != null && ArmorSlotInfo.Covers((ArmorSlot)s, zoneId)) through *= 1f - _worn[s].BrumaCover;
+            return 1f - through;
         }
 
-        /// <summary>The piece worn over a zone, or null.</summary>
+        /// <summary>The piece worn over a zone, or null. Armour before the coat, when there are both.</summary>
         public ArmorDef PieceCovering(string zoneId)
         {
             for (int s = 0; s < _worn.Length; s++)
@@ -95,6 +98,8 @@ namespace BrumaPx.Player
         void Start()
         {
             for (int i = 0; i < startingWardrobe.Length; i++) Add(startingWardrobe[i]);
+            // his own coat from the first frame; then a background or a saved game replaces all this (Restore)
+            WearCoat(HeroOrigin.StartingCoat);
         }
 
         /// <summary>Replaces the wardrobe and what is worn (a saved game). worn has one entry per slot.</summary>
@@ -112,6 +117,15 @@ namespace BrumaPx.Player
                 if (p != null && !_wardrobe.Contains(p)) _wardrobe.Add(p);
                 _worn[s] = p;
             }
+            RaiseChanged();
+        }
+
+        /// <summary>Puts a coat on at once, if he wears none (the start of a game, or one saved before coats).</summary>
+        public void WearCoat(ArmorDef coat)
+        {
+            if (coat == null || coat.Slot != ArmorSlot.Abrigo || _worn[(int)ArmorSlot.Abrigo] != null) return;
+            if (!_wardrobe.Contains(coat)) _wardrobe.Add(coat);
+            _worn[(int)ArmorSlot.Abrigo] = coat;
             RaiseChanged();
         }
 

@@ -356,6 +356,8 @@ namespace BrumaPx.Save
                 var worn = new ArmorDef[ArmorSlotInfo.Count];
                 for (int s = 0; s < worn.Length && s < d.worn.Length; s++) worn[s] = cat.Armor(d.worn[s]);
                 eq.Restore(wardrobe, worn);
+                // a game saved before coats existed: he gets the one of his background
+                if (d.worn.Length <= (int)ArmorSlot.Abrigo) eq.WearCoat(HeroOrigin.StartingCoat);
             }
 
             var arm = hero.GetComponent<Armament>();

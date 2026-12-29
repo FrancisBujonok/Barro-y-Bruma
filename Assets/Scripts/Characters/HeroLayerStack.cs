@@ -5,8 +5,8 @@ using UnityEngine;
 namespace BrumaPx.Characters
 {
     /// <summary>
-    /// The Blender hero split into layers (body, sword, scabbard, and later armour, axe and shield), stacked into
-    /// one sheet per animation for what he wears. The files come from tools/blender/hero_layers.py and live in
+    /// The Blender hero split into layers (body, coat, armour, weapons, shield), stacked into
+    /// one sheet per animation for what he wears. The files come from tools/blender/hero_stack.py and live in
     /// Resources/HeroCapas: they are read only while stacking and let go afterwards, so the layers of the pieces he
     /// does not wear never take memory.
     /// Each layer keeps, per final pixel, the vote of its 4 x 4 block of the 512 render: top colour, covered
@@ -30,7 +30,9 @@ namespace BrumaPx.Characters
         };
         static readonly Color32[] Pal = BuildPalette();
 
-        [Serializable] internal sealed class MetaLayer { public string id; public string item; }
+        // item: what has to be worn or held for the layer to show; several ids joined by '|' mean any of them (the hollow
+        // of the hood is the same for every hooded coat). zones: the layer brings its own body zones (the coats).
+        [Serializable] internal sealed class MetaLayer { public string id; public string item; public bool zones; }
         [Serializable] internal sealed class MetaClip
         {
             public string name; public int frames; public int w; public int h; public int feetX; public int feetY;
@@ -60,12 +62,20 @@ namespace BrumaPx.Characters
         readonly string _folder;
         readonly Meta _meta;
         readonly Dictionary<string, MetaClip> _clips = new Dictionary<string, MetaClip>();
+        readonly Dictionary<string, string[]> _wornBy = new Dictionary<string, string[]>();
+        readonly HashSet<string> _withZones = new HashSet<string>();
+        const string Shade = "_sombra";      // a coat's second layer: the body where the coat darkens it
 
         HeroLayerStack(string folder, Meta meta)
         {
             _folder = folder;
             _meta = meta;
             foreach (var c in meta.clips) _clips[c.name] = c;
+            foreach (var l in meta.layers)
+            {
+                if (!string.IsNullOrEmpty(l.item)) _wornBy[l.id] = l.item.Split('|');
+                if (l.zones) _withZones.Add(l.id);
+            }
         }
 
         /// <summary>Reads Resources/&lt;folder&gt;/_meta.json. Null when the files are not there.</summary>
@@ -111,8 +121,15 @@ namespace BrumaPx.Characters
             for (int i = 0; i < _meta.layers.Length; i++)
             {
                 var l = _meta.layers[i];
-                if (string.IsNullOrEmpty(l.item) || (itemIds != null && itemIds.Contains(l.item))) into.Add(l.id);
+                if (string.IsNullOrEmpty(l.item) || Worn(l.id, itemIds)) into.Add(l.id);
             }
+        }
+
+        bool Worn(string layer, IList<string> itemIds)
+        {
+            if (itemIds == null) return false;
+            foreach (var id in _wornBy[layer]) if (itemIds.Contains(id)) return true;
+            return false;
         }
 
         /// <summary>A stacking under way: the files read (main thread), the vote (any thread), the textures (main).</summary>
@@ -123,7 +140,9 @@ namespace BrumaPx.Characters
             internal int W, H, L;
             internal Color32[][] data;
             internal ushort[][] depth;
-            internal Color32[] zoneSrc, outC, outZ;
+            internal Color32[][] zones;        // per layer: the body zones to show where that layer is on top (or null)
+            internal bool[] shade;             // per layer: it is the body in the shade of a coat, with the base's zones
+            internal Color32[] outC, outZ;
             internal float t0;
             internal List<Part> parts;
             internal bool failed;
@@ -131,7 +150,7 @@ namespace BrumaPx.Characters
             public bool Voted { get; internal set; }
         }
 
-        // One file of a job: the data of a layer (kind 0), its depth (1) or the body zones (2).
+        // One file of a job: the data of a layer (kind 0), its depth (1) or its body zones (2).
         internal sealed class Part { public string path; public int layer; public int kind; }
 
         /// <summary>Stacks one animation at once. <paramref name="readable"/> keeps a CPU copy (tests that save PNGs).</summary>
@@ -193,10 +212,13 @@ namespace BrumaPx.Characters
             {
                 parts.Add(new Part { path = ids[k] + "/" + clip, layer = k, kind = 0 });
                 if (k > 0) parts.Add(new Part { path = ids[k] + "/" + clip + "_prof", layer = k, kind = 1 });
+                if (k == 0 || _withZones.Contains(ids[k])) parts.Add(new Part { path = ids[k] + "/" + clip + "_zonas", layer = k, kind = 2 });
             }
-            parts.Add(new Part { path = "base/" + clip + "_zonas", layer = 0, kind = 2 });
+            var shade = new bool[L];
+            for (int k = 1; k < L; k++)
+                shade[k] = ids[k].EndsWith(Shade, StringComparison.Ordinal) && _withZones.Contains(ids[k].Substring(0, ids[k].Length - Shade.Length));
             return new Job { clip = clip, meta = mc, W = W, H = H, L = L, data = new Color32[L][], depth = new ushort[L][],
-                             t0 = t0, parts = parts };
+                             zones = new Color32[L][], shade = shade, t0 = t0, parts = parts };
         }
 
         // Decodes one file into the job. A missing or wrong data or depth file fails the job; missing zones do not.
@@ -209,7 +231,7 @@ namespace BrumaPx.Characters
                 return;
             }
             if (part.kind == 0) job.data[part.layer] = px;
-            else if (part.kind == 2) job.zoneSrc = px;
+            else if (part.kind == 2) job.zones[part.layer] = px;
             else
             {
                 int N = job.W * job.H;
@@ -226,7 +248,8 @@ namespace BrumaPx.Characters
             int W = job.W, H = job.H, N = W * H, L = job.L;
             var data = job.data;
             var depth = job.depth;
-            var zoneSrc = job.zoneSrc;
+            var zones = job.zones;
+            for (int k = 1; k < L; k++) if (job.shade[k]) zones[k] = zones[0];
 
             // Vote, front to back.
             long Dn = 1;
@@ -280,7 +303,7 @@ namespace BrumaPx.Characters
                     if (win >= 0 && win != here) clean[p] = win;
                 }
 
-            // Colour, outline (4-neighbour ring around the figure) and zones (only where the base shows).
+            // Colour, outline (4-neighbour ring around the figure) and zones (where the body or a coat shows).
             var pal = Pal;
             var outC = new Color32[N];
             var outZ = new Color32[N];
@@ -292,7 +315,8 @@ namespace BrumaPx.Characters
                     if (c >= 0)
                     {
                         outC[p] = pal[c];
-                        outZ[p] = owner[p] == 0 && zoneSrc != null ? zoneSrc[p] : clear;
+                        var z = owner[p] >= 0 ? zones[owner[p]] : null;
+                        outZ[p] = z != null ? z[p] : clear;
                         continue;
                     }
                     bool ring = (y > 0 && clean[p - W] >= 0) || (y < H - 1 && clean[p + W] >= 0) ||
@@ -304,7 +328,7 @@ namespace BrumaPx.Characters
             job.outZ = outZ;
             job.data = null;
             job.depth = null;
-            job.zoneSrc = null;
+            job.zones = null;
             job.Voted = true;
         }
 

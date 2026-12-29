@@ -150,6 +150,23 @@ namespace BrumaPx.Player
             }
         }
 
+        /// <summary>The coat of whoever has no background: the red cape.</summary>
+        public static ArmorDef PlainCoat
+        {
+            get { var cat = SaveCatalog.Instance; return cat != null ? cat.Armor(ArmorSlotInfo.PlainCoat) : null; }
+        }
+
+        /// <summary>The coat he came with (the background's, or the plain one).</summary>
+        public static ArmorDef StartingCoat
+        {
+            get
+            {
+                if (Current != null)
+                    foreach (var a in Current.Clothes) if (a != null && a.Slot == ArmorSlot.Abrigo) return a;
+                return PlainCoat;
+            }
+        }
+
         // ------------------------------------------------------------------------------------------ the start
 
         /// <summary>Replaces the test gear of the scene with what the background brings (a new game, once).</summary>

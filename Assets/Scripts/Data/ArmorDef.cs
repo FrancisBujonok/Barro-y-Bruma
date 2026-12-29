@@ -3,22 +3,30 @@ using UnityEngine;
 
 namespace BrumaPx.Data
 {
-    /// <summary>The four places a piece of clothing or armour goes. Each one covers several body zones.</summary>
-    public enum ArmorSlot { Cabeza, Torso, Brazos, Piernas }
+    /// <summary>
+    /// The places a piece of clothing or armour goes. Each one covers several body zones. Abrigo is the outer garment
+    /// (cape, coat, apron...): it goes over whatever is on the head and the torso, and every background starts with
+    /// its own (claude/abrigos.md). It goes last: saved games keep what is worn by the position of the slot.
+    /// </summary>
+    public enum ArmorSlot { Cabeza, Torso, Brazos, Piernas, Abrigo }
 
     /// <summary>Names and zones of the armour slots. The zone ids are the ones of the BodyProfileDef.</summary>
     public static class ArmorSlotInfo
     {
-        public const int Count = 4;
+        public const int Count = 5;
 
-        static readonly string[] Names = { "Cabeza", "Torso", "Brazos", "Piernas" };
-        static readonly string[] CoverNames = { "la cabeza", "el torso y los hombros", "brazos y antebrazos", "muslos, rodillas y pantorrillas" };
+        /// <summary>The coat of whoever has no background, and of the games saved before coats existed.</summary>
+        public const string PlainCoat = "capa_roja";
+
+        static readonly string[] Names = { "Cabeza", "Torso", "Brazos", "Piernas", "Abrigo" };
+        static readonly string[] CoverNames = { "la cabeza", "el torso y los hombros", "brazos y antebrazos", "muslos, rodillas y pantorrillas", "la espalda y los hombros" };
         static readonly string[][] Zones =
         {
             new[] { "cabeza" },
             new[] { "torso", "hombro.d", "hombro.i" },
             new[] { "brazo.d", "brazo.i", "antebrazo.d", "antebrazo.i" },
-            new[] { "muslo.d", "muslo.i", "rodilla.d", "rodilla.i", "pantorrilla.d", "pantorrilla.i" }
+            new[] { "muslo.d", "muslo.i", "rodilla.d", "rodilla.i", "pantorrilla.d", "pantorrilla.i" },
+            new[] { "torso", "hombro.d", "hombro.i" }
         };
 
         public static string Label(ArmorSlot slot) { return Names[(int)slot]; }
