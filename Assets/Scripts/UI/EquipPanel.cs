@@ -8,8 +8,8 @@ using UnityEngine;
 namespace BrumaPx.UI
 {
     /// <summary>
-    /// The clothing window (P). Six rows: the weapon, the shield and the four slots of clothes (head, torso, arms,
-    /// legs). Up and down pick the row, left and right leaf through what the hero owns for it, Enter or E puts it on
+    /// The clothing window (P). Seven rows: the weapon, the shield and the five slots of clothes (head, torso, arms,
+    /// legs, coat). Up and down pick the row, left and right leaf through what the hero owns for it, Enter or E puts it on
     /// (or takes it off; he never goes without a weapon). It takes time and the world does not stop: the hero cannot
     /// defend himself meanwhile, and a blow cancels it and closes the window.
     /// This keeps the state and the keys; PixelHud draws the window in leather and iron (DrawEquipWindow).
