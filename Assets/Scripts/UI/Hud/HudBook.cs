@@ -42,9 +42,14 @@ namespace BrumaPx.UI.Hud
                     if (hv == 0) c.Put(x + i, y + j, HudCanvas.p0);
                     else if (hv == 1) c.Put(x + i, y + j, HudCanvas.k5);
                 }
-            int gx = bindingOnRight ? x + w - 6 : x;
-            c.Dith(gx, y, 6, h, HudCanvas.p0, 7);
-            c.Dith(bindingOnRight ? x + w - 2 : x, y, 2, h, HudCanvas.k4, 9);
+            Binding(c, x, y, w, h, bindingOnRight);
+        }
+
+        /// <summary>The shade of a sheet where it meets the binding. A picture that fills the sheet asks for it again.</summary>
+        public static void Binding(HudCanvas c, int x, int y, int w, int h, bool onRight)
+        {
+            c.Dith(onRight ? x + w - 6 : x, y, 6, h, HudCanvas.p0, 7);
+            c.Dith(onRight ? x + w - 2 : x, y, 2, h, HudCanvas.k4, 9);
         }
 
         public static void IronCorners(HudCanvas cv, int x, int y, int w, int h, int len)

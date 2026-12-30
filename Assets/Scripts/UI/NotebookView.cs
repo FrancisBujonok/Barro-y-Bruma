@@ -8,9 +8,10 @@ using UnityEngine;
 namespace BrumaPx.UI
 {
     /// <summary>
-    /// The hero's notebook (N). One page per skill branch; every skill is a note on the page tied to the ones it needs
-    /// with thread. It can be read anywhere, but points are only spent inside a refuge. Opening it pauses the game.
-    /// For now the example branch has blank notes ("???") and nothing earns points yet.
+    /// The hero's notebook (N). One page per skill branch, each one a plate of a bestiary whose beast is painted as its
+    /// notes are learned (2026-12-30, claude/habilidades.md): the branches are the ones of Resources/Ramas. It can be
+    /// read anywhere, but notes are only written inside a refuge, with a second press to confirm: they last the whole
+    /// game. Opening it pauses the game. Nothing earns points yet and the notes do nothing yet.
     /// Then comes the diary (Journal): what the hero found out, by day, newest first. It opens on the diary
     /// when something new was written since the last look. After it, the page about himself ("Quién soy", 2026-12-25):
     /// who he was, why he came (told little by little), his skill and his six stats; the points that come after
@@ -24,15 +25,15 @@ namespace BrumaPx.UI
     public sealed class NotebookView : MonoBehaviour
     {
         [Header("Links")]
-        public SkillBranchDef[] branches = new SkillBranchDef[0];
+        [System.NonSerialized] public SkillBranchDef[] branches = new SkillBranchDef[0];
         public HeroProgress progress;
         public HeroCombat combat;
         public Health health;
         public Transform heroTransform;
 
-        // where the notes sit on the page (in the old page's pixels, y up): only the arrows use it, to find the
-        // nearest note in a direction
-        const float PageW = 596f, PageH = 290f, Margin = 34f;
+        // where the notes sit on the page (in pixels of the sheet, y up): the arrows use it, to find the nearest note
+        // in a direction
+        const float PageW = Hud.HudBook.PageW, PageH = Hud.HudBook.PageH;
 
         sealed class NodeView
         {
@@ -53,7 +54,7 @@ namespace BrumaPx.UI
         bool OnMap { get { return _branch == MapIndex; } }
         int Pages { get { return branches.Length + (HasMap ? 3 : 2); } }
         int _stat;
-        bool _raising;
+        bool _raising, _writing;
 
         public bool IsOpen { get { return _open; } }
 
@@ -83,6 +84,13 @@ namespace BrumaPx.UI
         public int SelectedNode { get { return _selected; } }
         public int NodeCount { get { return _nodes.Count; } }
         public SkillNode NodeAt(int i) { return i >= 0 && i < _nodes.Count ? _nodes[i].node : null; }
+        /// <summary>The branch of the open page, or null on the others.</summary>
+        public SkillBranchDef Branch { get { return _branch < branches.Length ? branches[_branch] : null; } }
+        /// <summary>E was pressed once on the chosen note: once more writes it.</summary>
+        public bool Writing { get { return _writing; } }
+        /// <summary>The note just written and when (unscaled time), so the ink can spread over its drawing.</summary>
+        public string JustWritten { get; private set; }
+        public float JustWrittenAt { get; private set; }
         /// <summary>0 learned, 1 can be learned, 2 locked.</summary>
         public int NodeStateAt(int i) { return i >= 0 && i < _nodes.Count ? (int)StateOf(_nodes[i].node) : 2; }
         public int Points { get { return progress != null ? progress.Points : 0; } }
@@ -99,7 +107,12 @@ namespace BrumaPx.UI
             if (i < branches.Length) return branches[i] != null ? branches[i].DisplayName : "?";
             return i == branches.Length ? "Diario" : i == SelfIndex ? "Quién soy" : "Mapa";
         }
-        public string BranchSummary { get { var d = _branch < branches.Length ? branches[_branch] : null; return d != null ? d.Summary : string.Empty; } }
+
+        void Awake()
+        {
+            branches = Resources.LoadAll<SkillBranchDef>("Ramas");
+            System.Array.Sort(branches, delegate (SkillBranchDef a, SkillBranchDef b) { return a.Order.CompareTo(b.Order); });
+        }
 
         void OnDisable()
         {
@@ -172,7 +185,7 @@ namespace BrumaPx.UI
             int page = DioramaInput.PageStep();
             if (page != 0) ShowBranch((_branch + page + pages) % pages);
 
-            if (DioramaInput.AdvancePressed())
+            if (DioramaInput.ConfirmPressed())
             {
                 if (OnSelf) TryRaise();
                 else TryLearn();
@@ -187,14 +200,14 @@ namespace BrumaPx.UI
             // only the notes and where they sit on the page, for the arrows and for PixelHud
             _nodes.Clear();
             _selected = 0;
-            _raising = false;
+            _raising = _writing = false;
             if (OnSelf) { HeroGrowth.Fresh = false; return; }
             if (OnDiary) { Journal.Unread = 0; _diaryScroll = Mathf.Clamp(_diaryScroll, 0, Mathf.Max(0, Journal.Entries.Count - 1)); return; }
             if (OnMap) return;
             var def = branches.Length > 0 && _branch < branches.Length ? branches[_branch] : null;
             if (def == null) return;
             foreach (var node in def.Nodes)
-                _nodes.Add(new NodeView { node = node, spot = new Vector2(node.position.x * (PageW - 2f * Margin), node.position.y * (PageH - 2f * Margin)) });
+                _nodes.Add(new NodeView { node = node, spot = new Vector2(node.position.x * PageW, node.position.y * PageH) });
         }
 
         void ScrollDiary(int by)
@@ -209,7 +222,7 @@ namespace BrumaPx.UI
         NodeState StateOf(SkillNode node)
         {
             if (progress != null && progress.IsLearned(node.id)) return NodeState.Learned;
-            if (progress == null || progress.PrerequisitesMet(node)) return NodeState.Available;
+            if (progress == null || progress.WithinReach(node)) return NodeState.Available;
             return NodeState.Locked;
         }
 
@@ -233,6 +246,7 @@ namespace BrumaPx.UI
             }
             if (best < 0) return;
             _selected = best;
+            _writing = false;
         }
 
         // the first press asks, the second one spends the point: there is no way back
@@ -247,11 +261,19 @@ namespace BrumaPx.UI
             if (am != null) am.Play("ui_pluma", null, 0.8f, BrumaPx.Audio.AudioChannel.Interfaz, 0.03f, 0.05f);
         }
 
+        // the same with a note: it is written in ink
         void TryLearn()
         {
             if (progress == null || _selected < 0 || _selected >= _nodes.Count) return;
-            if (heroTransform == null || Refuge.At(heroTransform.position) == null) return;
-            progress.TryLearn(_nodes[_selected].node);
+            var node = _nodes[_selected].node;
+            if (heroTransform == null || Refuge.At(heroTransform.position) == null || !progress.CanLearn(node)) { _writing = false; return; }
+            if (!_writing) { _writing = true; return; }
+            _writing = false;
+            if (!progress.TryLearn(node)) return;
+            JustWritten = node.id;
+            JustWrittenAt = Time.unscaledTime;
+            var am = BrumaPx.Audio.AudioManager.Instance;
+            if (am != null) am.Play("ui_pluma", null, 0.8f, BrumaPx.Audio.AudioChannel.Interfaz, 0.03f, 0.05f);
         }
     }
 }

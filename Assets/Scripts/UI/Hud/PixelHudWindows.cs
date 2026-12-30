@@ -10,8 +10,8 @@ namespace BrumaPx.UI.Hud
     /// <summary>
     /// The windows that were still on the old uGUI look, drawn in pixels like the rest of the HUD (2026-12-24,
     /// claude/hud-mockups.md "Pendiente"):
-    /// - the notebook (N): an open book in a leather cover, bookmarks for its pages (the skill branches, the diary,
-    ///   the boy's map), paper with grain and ink, like the trade page;
+    /// - the notebook (N): an open book in a leather cover, bookmarks for its pages (the skill branches, in
+    ///   PixelHudBestiary.cs, the diary, the boy's map), paper with grain and ink, like the trade page;
     /// - the clothing window (P): leather and iron, the weapon, the shield and the four slots with the icon of what is
     ///   worn and, on the right, the piece being looked at;
     /// - the pause menu (Esc): the game dimmed and a leather panel with the entries.
@@ -111,81 +111,7 @@ namespace BrumaPx.UI.Hud
             if (nb.PageIsDiary) DrawDiary(cx0, cx1, py + 8, cw, ph - 14);
             else if (nb.PageIsSelf) DrawSelfPage(cx0, cx1, py, cw, ph);
             else if (nb.PageIsMap) DrawMapPage(lx, rx, py, pw, ph, cx1, cw);
-            else DrawBranch(lx, rx, py, pw, ph, cx1, cw);
-        }
-
-        void DrawBranch(int lx, int rx, int py, int pw, int ph, int cx1, int cw)
-        {
-            var nb = _notebook;
-            string title = nb.PageTitle(nb.Page);
-            int tw0 = Text(title, lx + 12, py + 6, HudCanvas.k1, HudCanvas.None);
-            for (int i = 0; i < tw0 + 4; i++) _c.Put(lx + 10 + i, py + 18 + ((i / 4) % 3 == 1 ? 1 : 0), HudCanvas.k2);
-            // where the notes sit (positions 0..1 of the branch asset, y up)
-            int ax = lx + 18, ay = py + 28, aw = pw - 40, ah = ph - 44;
-            var spots = new Vector2Int[nb.NodeCount];
-            var index = new Dictionary<string, int>();
-            for (int i = 0; i < nb.NodeCount; i++)
-            {
-                var n = nb.NodeAt(i);
-                spots[i] = new Vector2Int(ax + Mathf.RoundToInt(n.position.x * aw), ay + Mathf.RoundToInt((1f - n.position.y) * ah));
-                index[n.id] = i;
-            }
-            // threads first, so the notes sit on them
-            for (int i = 0; i < nb.NodeCount; i++)
-            {
-                var req = nb.NodeAt(i).requires;
-                if (req == null) continue;
-                foreach (var r in req)
-                {
-                    int j;
-                    if (!index.TryGetValue(r, out j)) continue;
-                    bool learned = nb.NodeStateAt(j) == 0;
-                    Line(spots[j].x, spots[j].y, spots[i].x, spots[i].y, learned ? HudCanvas.r1 : HudCanvas.k4, learned ? 0 : 2);
-                }
-            }
-            for (int i = 0; i < nb.NodeCount; i++)
-            {
-                var n = nb.NodeAt(i);
-                int st = nb.NodeStateAt(i);
-                bool sel = i == nb.SelectedNode;
-                int x = spots[i].x - 8, y = spots[i].y - 8;
-                // a note pinned to the page: learned ones are sealed in red wax, locked ones faded
-                if (st == 2) { _c.Dith(x, y, 16, 16, HudCanvas.k4, 6); _c.Frame(x, y, 16, 16, HudCanvas.k4, HudCanvas.p0, HudCanvas.k4); }
-                else _c.Panel(x, y, 16, 16, st == 0 ? HudCanvas.r1 : HudCanvas.p0, new[] { HudCanvas.k1, st == 0 ? HudCanvas.r2 : HudCanvas.p1, HudCanvas.k3 });
-                string mark = string.IsNullOrEmpty(n.title) || n.title == "???" ? "?" : n.title.Substring(0, 1).ToUpperInvariant();
-                TextC(mark, x + 8, y + 3, st == 0 ? HudCanvas.p1 : st == 1 ? HudCanvas.k1 : HudCanvas.k4, HudCanvas.None);
-                _c.Put(x + 7, y - 1, HudCanvas.k2); _c.Put(x + 8, y - 1, HudCanvas.k2);           // the pin
-                if (sel)
-                {
-                    float blink = Mathf.Repeat(Time.unscaledTime, 1f);
-                    var c = blink < 0.6f ? HudCanvas.rv : HudCanvas.r1;
-                    _c.Frame(x - 2, y - 2, 20, 20, c, c, c);
-                }
-            }
-            if (nb.NodeCount == 0) Para("Esta rama está vacía.", lx + 14, py + 30, pw - 28, 2, HudCanvas.k4);
-
-            // the right page: the chosen note
-            int y0 = py + 6;
-            string summary = nb.BranchSummary;
-            if (!string.IsNullOrEmpty(summary)) { y0 = Para(summary, cx1, y0, cw, 3, HudCanvas.k3); y0 += 6; }
-            var selNode = nb.NodeAt(nb.SelectedNode);
-            if (selNode != null)
-            {
-                int st = nb.NodeStateAt(nb.SelectedNode);
-                Text(selNode.title, cx1, y0, HudCanvas.k1, HudCanvas.None);
-                y0 += 13;
-                string status = st == 0 ? "Aprendida" : st == 1 ? "Cuesta " + selNode.cost + (nb.Points >= selNode.cost ? "" : " (faltan puntos)") : "Bloqueada: antes hay que aprender otras notas";
-                y0 = Para(status, cx1, y0, cw, 2, st == 2 ? HudCanvas.k4 : HudCanvas.r1);
-                y0 += 4;
-                y0 = Para(string.IsNullOrEmpty(selNode.description) ? "Página en blanco por ahora." : selNode.description, cx1, y0, cw, 8, HudCanvas.k2);
-            }
-            // points and where they can be spent, at the foot of the page
-            int fy = py + ph - 30;
-            for (int i = 0; i < cw; i += 2) _c.Put(cx1 + i, fy - 3, HudCanvas.p0);
-            Text("Puntos: " + nb.Points, cx1, fy, HudCanvas.k1, HudCanvas.None);
-            string refuge = nb.RefugeName;
-            Para(refuge != null ? "En " + refuge + ": E aprende la nota" : "Se gastan descansando en un refugio", cx1, fy + 12, cw, 1, HudCanvas.k3);
-            Footer(InputBindings.NavLabel + ": elegir nota   " + PageKeys() + ": página   " + CloseKeys(GameAction.Notebook), null);
+            else DrawBranch(lx, py, pw, ph, cx1, cw);      // PixelHudBestiary.cs
         }
 
         void DrawDiary(int x0, int x1, int y0, int w, int h)
