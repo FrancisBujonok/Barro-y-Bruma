@@ -6,8 +6,9 @@ using UnityEngine;
 namespace BrumaPx.Player
 {
     /// <summary>
-    /// Skill points and which skill nodes the hero has learned. Nothing earns points yet and no node does anything yet;
-    /// this only holds the state the notebook shows. (The points that raise stats after sleeping are HeroGrowth's.)
+    /// Skill points and which notes of the bestiary the hero has learned. Nothing earns points yet and no note does
+    /// anything yet; this only holds the state the notebook shows. (The points that raise stats after sleeping are
+    /// HeroGrowth's.)
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HeroProgress : MonoBehaviour
@@ -26,15 +27,27 @@ namespace BrumaPx.Player
 
         public bool PrerequisitesMet(SkillNode node)
         {
-            if (node.requires == null) return true;
+            if (node.requires == null || node.requires.Length == 0) return true;
             for (int i = 0; i < node.requires.Length; i++)
-                if (!_learned.Contains(node.requires[i])) return false;
-            return true;
+                if (_learned.Contains(node.requires[i]) == node.anyOf) return node.anyOf;
+            return !node.anyOf;
         }
+
+        /// <summary>The stat a note asks for (either one, when it names two).</summary>
+        public static bool StatsMet(SkillNode node)
+        {
+            if (node.statNeeded <= 0 || node.stats == null || node.stats.Length == 0) return true;
+            for (int i = 0; i < node.stats.Length; i++)
+                if (HeroOrigin.Stat(node.stats[i]) >= node.statNeeded) return true;
+            return false;
+        }
+
+        /// <summary>Nothing but the points stands between the hero and the note.</summary>
+        public bool WithinReach(SkillNode node) { return PrerequisitesMet(node) && StatsMet(node); }
 
         public bool CanLearn(SkillNode node)
         {
-            return node != null && !_learned.Contains(node.id) && points >= node.cost && PrerequisitesMet(node);
+            return node != null && !_learned.Contains(node.id) && points >= node.cost && WithinReach(node);
         }
 
         public bool TryLearn(SkillNode node)
