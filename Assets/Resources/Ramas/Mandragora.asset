@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 380286f68ca0d644f86b82d02ad17aaf, type: 3}
+  m_Name: Mandragora
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.SkillBranchDef
+  _id: mandragora
+  _order: 3
+  _displayName: "Mandr\xE1gora"
+  _heading: "De la mandr\xE1gora"
+  _school: Botica
+  _stats: 0400000001000000
+  _capital: 3
+  _summary: "Tiene forma de hombre y grita cuando la arrancan; quien la oye, muere.
+    Se ata un perro a la ra\xEDz y se tapa uno los o\xEDdos. Lo dem\xE1s es cocina."
+  _nodes:
+  - id: mandragora.1
+    title: Primer hervor
+    description: En un refugio, cuatro hierbas secas hacen una tintura.
+    passive: 0
+    position: {x: 0.4976, y: 0.6415}
+    reach: 18
+    letter: {x: 121, y: 70}
+    cost: 1
+    requires: []
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: mandragora.2
+    title: Cortar con luna
+    description: Donde cortas una hierba te llevas dos.
+    passive: 1
+    position: {x: 0.3415, y: 0.5613}
+    reach: 7
+    letter: {x: 79, y: 86}
+    cost: 1
+    requires:
+    - mandragora.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: mandragora.3
+    title: Raspar el fondo
+    description: De cada cuatro remedios, uno no se gasta.
+    passive: 1
+    position: {x: 0.4976, y: 0.3774}
+    reach: 8
+    letter: {x: 111, y: 129}
+    cost: 1
+    requires:
+    - mandragora.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: mandragora.4
+    title: Nudo llano
+    description: Las vendas aguantan el doble antes de soltarse.
+    passive: 1
+    position: {x: 0.6439, y: 0.5}
+    reach: 12
+    letter: {x: 136, y: 89}
+    cost: 1
+    requires:
+    - mandragora.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: mandragora.5
+    title: Untar el filo
+    description: "Gastas una tintura en el arma: durante un minuto da\xF1a m\xE1s
+      a infectados y Tomados."
+    passive: 0
+    position: {x: 0.1415, y: 0.5755}
+    reach: 7
+    letter: {x: 38, y: 84}
+    cost: 1
+    requires:
+    - mandragora.2
+    anyOf: 0
+    stats: 04000000
+    statNeeded: 4
+  - id: mandragora.6
+    title: Cerrar con fuego
+    description: Junto a un fuego cierras una herida sin venda. Cuesta vida y limpia
+      la Bruma de esa zona.
+    passive: 0
+    position: {x: 0.8634, y: 0.5849}
+    reach: 8
+    letter: {x: 188, y: 84}
+    cost: 1
+    requires:
+    - mandragora.4
+    anyOf: 0
+    stats: 01000000
+    statNeeded: 4
+  - id: mandragora.7
+    title: Dos gotas
+    description: Cada remedio alcanza para dos zonas.
+    passive: 1
+    position: {x: 0.2683, y: 0.217}
+    reach: 6
+    letter: {x: 63, y: 164}
+    cost: 1
+    requires:
+    - mandragora.3
+    anyOf: 0
+    stats: 04000000
+    statNeeded: 5
+  - id: mandragora.8
+    title: Sudar la fiebre
+    description: Dormir baja 10 de Bruma en todo el cuerpo.
+    passive: 1
+    position: {x: 0.7122, y: 0.2783}
+    reach: 10
+    letter: {x: 157, y: 150}
+    cost: 1
+    requires:
+    - mandragora.3
+    anyOf: 0
+    stats: 01000000
+    statNeeded: 5
+  - id: mandragora.9
+    title: Vinagre en el trapo
+    description: El aire de los Hinchados y los Tomados te ensucia la mitad.
+    passive: 1
+    position: {x: 0.3463, y: 0.1274}
+    reach: 8
+    letter: {x: 82, y: 185}
+    cost: 1
+    requires:
+    - mandragora.7
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: mandragora.10
+    title: Atar al perro
+    description: Una zona que curaste no vuelve a pasar de la mitad hasta que duermas.
+    passive: 0
+    position: {x: 0.8585, y: 0.1509}
+    reach: 26
+    letter: {x: 192, y: 163}
+    cost: 2
+    requires:
+    - mandragora.8
+    - mandragora.9
+    anyOf: 1
+    stats: 0400000001000000
+    statNeeded: 6

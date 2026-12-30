@@ -1,0 +1,158 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 380286f68ca0d644f86b82d02ad17aaf, type: 3}
+  m_Name: Jabali
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.SkillBranchDef
+  _id: jabali
+  _order: 0
+  _displayName: "Jabal\xED"
+  _heading: "Del jabal\xED"
+  _school: Acero
+  _stats: 0000000001000000
+  _capital: 0
+  _summary: "Si le clavan la lanza no recula: sube por ella hasta la mano que la
+    sostiene. Por eso los monteros le ponen un travesa\xF1o."
+  _nodes:
+  - id: jabali.1
+    title: No recular
+    description: Un golpe recibido mientras preparas un ataque pesado no te lo corta.
+    passive: 0
+    position: {x: 0.439, y: 0.4292}
+    reach: 7
+    letter: {x: 98, y: 118}
+    cost: 1
+    requires: []
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: jabali.2
+    title: Carlanca
+    description: Los golpes te empujan la mitad.
+    passive: 1
+    position: {x: 0.2732, y: 0.684}
+    reach: 7
+    letter: {x: 66, y: 62}
+    cost: 1
+    requires:
+    - jabali.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: jabali.3
+    title: Derribo
+    description: El tercer pesado seguido aturde a cualquiera, hasta al Hinchado.
+    passive: 0
+    position: {x: 0.2341, y: 0.8726}
+    reach: 22
+    letter: {x: 72, y: 25}
+    cost: 1
+    requires:
+    - jabali.2
+    anyOf: 0
+    stats: 00000000
+    statNeeded: 4
+  - id: jabali.4
+    title: Brazo de plomo
+    description: Los ataques pesados gastan un cuarto menos de aguante.
+    passive: 1
+    position: {x: 0.7073, y: 0.6604}
+    reach: 6
+    letter: {x: 153, y: 70}
+    cost: 1
+    requires:
+    - jabali.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: jabali.5
+    title: Embestida
+    description: "Despu\xE9s de tumbar a uno, el siguiente pesado no gasta aguante."
+    passive: 0
+    position: {x: 0.7561, y: 0.8726}
+    reach: 20
+    letter: {x: 181, y: 24}
+    cost: 1
+    requires:
+    - jabali.4
+    anyOf: 0
+    stats: 00000000
+    statNeeded: 5
+  - id: jabali.6
+    title: Cuero de invierno
+    description: "La primera herida de cada d\xEDa no se abre."
+    passive: 1
+    position: {x: 0.1073, y: 0.1698}
+    reach: 7
+    letter: {x: 20, y: 184}
+    cost: 1
+    requires:
+    - jabali.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: jabali.7
+    title: Colmillo por colmillo
+    description: "Despu\xE9s de un desv\xEDo justo, tu pr\xF3ximo golpe pega el doble."
+    passive: 0
+    position: {x: 0.2634, y: 0.0896}
+    reach: 25
+    letter: {x: 83, y: 191}
+    cost: 1
+    requires:
+    - jabali.6
+    anyOf: 0
+    stats: 01000000
+    statNeeded: 4
+  - id: jabali.8
+    title: Largo aliento
+    description: Si te quedas sin aliento, lo recuperas en la mitad de tiempo.
+    passive: 1
+    position: {x: 0.8293, y: 0.1604}
+    reach: 9
+    letter: {x: 182, y: 176}
+    cost: 1
+    requires:
+    - jabali.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: jabali.9
+    title: Fuelle
+    description: Una vez por pelea, al quedarte sin aguante recuperas la mitad de
+      golpe.
+    passive: 0
+    position: {x: 0.7317, y: 0.0896}
+    reach: 27
+    letter: {x: 181, y: 188}
+    cost: 1
+    requires:
+    - jabali.8
+    anyOf: 0
+    stats: 01000000
+    statNeeded: 5
+  - id: jabali.10
+    title: Subir por la lanza
+    description: "El golpe que te matar\xEDa te deja con 1 de vida. Vuelve a servir
+      despu\xE9s de dormir."
+    passive: 0
+    position: {x: 0.8585, y: 0.2783}
+    reach: 10
+    letter: {x: 174, y: 136}
+    cost: 2
+    requires:
+    - jabali.3
+    - jabali.5
+    - jabali.7
+    - jabali.9
+    anyOf: 1
+    stats: 0000000001000000
+    statNeeded: 6

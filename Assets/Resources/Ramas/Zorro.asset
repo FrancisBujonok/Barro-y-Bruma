@@ -1,0 +1,166 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 380286f68ca0d644f86b82d02ad17aaf, type: 3}
+  m_Name: Zorro
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.SkillBranchDef
+  _id: zorro
+  _order: 1
+  _displayName: Zorro
+  _heading: Del zorro
+  _school: Sombra
+  _stats: 0200000003000000
+  _capital: 1
+  _summary: Cuando tiene hambre se revuelca en tierra roja y se echa como muerto,
+    con la lengua afuera. Los cuervos bajan a comer. Su casa nunca tiene una sola
+    puerta.
+  _nodes:
+  - id: zorro.1
+    title: Diente al cuello
+    description: "Golpear a quien no te vio hace el triple de da\xF1o."
+    passive: 0
+    position: {x: 0.278, y: 0.7642}
+    reach: 20
+    letter: {x: 47, y: 37}
+    cost: 1
+    requires: []
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: zorro.2
+    title: Barrer con la cola
+    description: 'Caminando no dejas huellas: los sabuesos pierden el rastro.'
+    passive: 1
+    position: {x: 0.1366, y: 0.3945}
+    reach: 9
+    letter: {x: 39, y: 126}
+    cost: 1
+    requires:
+    - zorro.1
+    anyOf: 1
+    stats: 
+    statNeeded: 0
+  - id: zorro.3
+    title: Pata de noche
+    description: Caminando no haces ruido.
+    passive: 1
+    position: {x: 0.1756, y: 0.1822}
+    reach: 8
+    letter: {x: 46, y: 171}
+    cost: 1
+    requires:
+    - zorro.2
+    - zorro.4
+    anyOf: 1
+    stats: 02000000
+    statNeeded: 4
+  - id: zorro.4
+    title: Segunda salida
+    description: "Rodar hacia lo oscuro corta la persecuci\xF3n."
+    passive: 0
+    position: {x: 0.8098, y: 0.1397}
+    reach: 10
+    letter: {x: 174, y: 173}
+    cost: 1
+    requires:
+    - zorro.3
+    - zorro.9
+    anyOf: 1
+    stats: 02000000
+    statNeeded: 5
+  - id: zorro.5
+    title: Hacerse el muerto
+    description: Quieto junto a un cuerpo, los infectados no te notan.
+    passive: 0
+    position: {x: 0.4439, y: 0.3096}
+    reach: 10
+    letter: {x: 103, y: 145}
+    cost: 1
+    requires:
+    - zorro.2
+    - zorro.6
+    - zorro.9
+    anyOf: 1
+    stats: 
+    statNeeded: 0
+  - id: zorro.6
+    title: Soplar la vela
+    description: Puedes apagar faroles y velas.
+    passive: 0
+    position: {x: 0.4049, y: 0.543}
+    reach: 8
+    letter: {x: 93, y: 97}
+    cost: 1
+    requires:
+    - zorro.1
+    - zorro.5
+    - zorro.7
+    anyOf: 1
+    stats: 03000000
+    statNeeded: 4
+  - id: zorro.7
+    title: "De qu\xE9 lado mira"
+    description: "Ves hacia d\xF3nde mira cada enemigo."
+    passive: 1
+    position: {x: 0.6244, y: 0.5537}
+    reach: 10
+    letter: {x: 139, y: 92}
+    cost: 1
+    requires:
+    - zorro.6
+    - zorro.8
+    anyOf: 1
+    stats: 03000000
+    statNeeded: 5
+  - id: zorro.8
+    title: Oreja en tierra
+    description: Quieto, ves en el suelo los pasos de los que andan cerca, aunque
+      los tape la niebla.
+    passive: 0
+    position: {x: 0.8488, y: 0.4528}
+    reach: 9
+    letter: {x: 168, y: 105}
+    cost: 1
+    requires:
+    - zorro.7
+    - zorro.9
+    anyOf: 1
+    stats: 03000000
+    statNeeded: 4
+  - id: zorro.9
+    title: Paciencia
+    description: Los que te pierden de vista dejan de buscarte en la mitad de tiempo.
+    passive: 1
+    position: {x: 0.6683, y: 0.3255}
+    reach: 10
+    letter: {x: 148, y: 141}
+    cost: 1
+    requires:
+    - zorro.5
+    - zorro.8
+    - zorro.4
+    anyOf: 1
+    stats: 
+    statNeeded: 0
+  - id: zorro.10
+    title: Gallinero en silencio
+    description: "Un infectado, un sabueso o un saqueador que no te vio cae de un
+      golpe, y los dem\xE1s no se enteran."
+    passive: 0
+    position: {x: 0.8683, y: 0.7925}
+    reach: 20
+    letter: {x: 154, y: 20}
+    cost: 2
+    requires:
+    - zorro.8
+    anyOf: 1
+    stats: 0200000003000000
+    statNeeded: 6

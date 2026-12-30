@@ -1,0 +1,158 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 380286f68ca0d644f86b82d02ad17aaf, type: 3}
+  m_Name: Ciervo
+  m_EditorClassIdentifier: Assembly-CSharp::BrumaPx.Data.SkillBranchDef
+  _id: ciervo
+  _order: 2
+  _displayName: Ciervo
+  _heading: Del ciervo
+  _school: Monte
+  _stats: 0300000001000000
+  _capital: 2
+  _summary: "Huele a la serpiente en su agujero, la saca con el aliento y se la come.
+    Despu\xE9s bebe, y muda la cuerna. Por eso vive m\xE1s que quien lo caza."
+  _nodes:
+  - id: ciervo.1
+    title: Alzar la cabeza
+    description: "La niebla se abre una franja m\xE1s a tu alrededor."
+    passive: 1
+    position: {x: 0.4976, y: 0.434}
+    reach: 31
+    letter: {x: 134, y: 118}
+    cost: 1
+    requires: []
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: ciervo.2
+    title: Contra el viento
+    description: Con lluvia o viento, tus pasos se oyen la mitad de lejos.
+    passive: 1
+    position: {x: 0.278, y: 0.533}
+    reach: 7
+    letter: {x: 66, y: 97}
+    cost: 1
+    requires:
+    - ciervo.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: ciervo.3
+    title: Escarbar
+    description: "Al registrar aparece una cosa m\xE1s."
+    passive: 1
+    position: {x: 0.1317, y: 0.5283}
+    reach: 8
+    letter: {x: 36, y: 104}
+    cost: 1
+    requires:
+    - ciervo.2
+    anyOf: 0
+    stats: 03000000
+    statNeeded: 4
+  - id: ciervo.4
+    title: Quedarse de piedra
+    description: "Tres segundos sin moverte y la niebla se abre mucho m\xE1s."
+    passive: 0
+    position: {x: 0.1317, y: 0.8868}
+    reach: 9
+    letter: {x: 38, y: 20}
+    cost: 1
+    requires:
+    - ciervo.2
+    anyOf: 0
+    stats: 03000000
+    statNeeded: 5
+  - id: ciervo.5
+    title: "Se\xF1al en la rama"
+    description: "Puedes atar un trapo en un \xE1rbol: se ve a trav\xE9s de la niebla
+      y queda en el mapa."
+    passive: 0
+    position: {x: 0.361, y: 0.8962}
+    reach: 8
+    letter: {x: 84, y: 26}
+    cost: 1
+    requires:
+    - ciervo.3
+    - ciervo.4
+    anyOf: 1
+    stats: 
+    statNeeded: 0
+  - id: ciervo.6
+    title: Vadear
+    description: El agua estancada te ensucia la mitad.
+    passive: 1
+    position: {x: 0.7171, y: 0.5283}
+    reach: 7
+    letter: {x: 155, y: 98}
+    cost: 1
+    requires:
+    - ciervo.1
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: ciervo.7
+    title: Cama de ramas
+    description: "Una vez por d\xEDa descansas a la intemperie. Cura, pero no guarda
+      la partida."
+    passive: 0
+    position: {x: 0.8488, y: 0.6274}
+    reach: 10
+    letter: {x: 176, y: 91}
+    cost: 1
+    requires:
+    - ciervo.6
+    anyOf: 0
+    stats: 01000000
+    statNeeded: 4
+  - id: ciervo.8
+    title: Lomo ancho
+    description: "El morral lleva cuatro cosas m\xE1s."
+    passive: 1
+    position: {x: 0.9317, y: 0.717}
+    reach: 7
+    letter: {x: 196, y: 46}
+    cost: 1
+    requires:
+    - ciervo.6
+    anyOf: 0
+    stats: 
+    statNeeded: 0
+  - id: ciervo.9
+    title: "Beber despu\xE9s"
+    description: Un foco de Bruma te gasta la mitad de resistencia.
+    passive: 1
+    position: {x: 0.761, y: 0.7877}
+    reach: 7
+    letter: {x: 164, y: 44}
+    cost: 1
+    requires:
+    - ciervo.7
+    - ciervo.8
+    anyOf: 1
+    stats: 01000000
+    statNeeded: 5
+  - id: ciervo.10
+    title: Oler la serpiente
+    description: Ves a los escondidos y a los dormidos antes de que salten.
+    passive: 0
+    position: {x: 0.4976, y: 0.7264}
+    reach: 11
+    letter: {x: 114, y: 62}
+    cost: 2
+    requires:
+    - ciervo.5
+    - ciervo.9
+    anyOf: 1
+    stats: 0300000001000000
+    statNeeded: 6
