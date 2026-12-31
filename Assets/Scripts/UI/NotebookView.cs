@@ -91,6 +91,21 @@ namespace BrumaPx.UI
         /// <summary>The note just written and when (unscaled time), so the ink can spread over its drawing.</summary>
         public string JustWritten { get; private set; }
         public float JustWrittenAt { get; private set; }
+        static bool _soon;
+        /// <summary>He wakes up with something to write: it opens as soon as nothing else is going on.</summary>
+        public static void OpenSoon() { _soon = true; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _soon = false; }
+
+        /// <summary>There is a note to spend and one in this page he could write with it (its bookmark gets a red dot).</summary>
+        public bool HasSomethingToWrite(int page)
+        {
+            if (page < 0 || page >= branches.Length || branches[page] == null || progress == null || progress.Points <= 0) return false;
+            foreach (var n in branches[page].Nodes) if (progress.CanLearn(n)) return true;
+            return false;
+        }
+
         /// <summary>0 learned, 1 can be learned, 2 locked.</summary>
         public int NodeStateAt(int i) { return i >= 0 && i < _nodes.Count ? (int)StateOf(_nodes[i].node) : 2; }
         public int Points { get { return progress != null ? progress.Points : 0; } }
@@ -126,6 +141,7 @@ namespace BrumaPx.UI
             if (!_open)
             {
                 bool pressed = DioramaInput.NotebookPressed();
+                if (_soon && !BrumaPx.World.TimeJump.Running && !Inventory.MenuOpen) pressed = true;
                 if (pressed && !Inventory.MenuOpen && !health.IsDead && !Talking()) Open();
                 return;
             }
@@ -148,11 +164,15 @@ namespace BrumaPx.UI
         void Open()
         {
             _open = true;
+            _soon = false;
             Inventory.MenuOpen = true;
             combat.InputLocked = true;
             Time.timeScale = 0f;
             if (_branch >= Pages) _branch = branches.Length;
-            if (HeroGrowth.Fresh && HeroGrowth.Points > 0) _branch = SelfIndex;       // the red dot keeps the diary in mind
+            bool fresh = HeroGrowth.Fresh;
+            HeroGrowth.Fresh = false;
+            if (fresh && HeroGrowth.Points > 0) _branch = SelfIndex;       // the red dots keep the rest in mind
+            else if (fresh && progress != null && progress.Points > 0) _branch = Mathf.Min(_branch, branches.Length - 1);
             else if (Journal.Unread > 0) { _branch = branches.Length; _diaryScroll = 0; }
             ShowBranch(_branch);
         }
@@ -201,7 +221,7 @@ namespace BrumaPx.UI
             _nodes.Clear();
             _selected = 0;
             _raising = _writing = false;
-            if (OnSelf) { HeroGrowth.Fresh = false; return; }
+            if (OnSelf) return;
             if (OnDiary) { Journal.Unread = 0; _diaryScroll = Mathf.Clamp(_diaryScroll, 0, Mathf.Max(0, Journal.Entries.Count - 1)); return; }
             if (OnMap) return;
             var def = branches.Length > 0 && _branch < branches.Length ? branches[_branch] : null;

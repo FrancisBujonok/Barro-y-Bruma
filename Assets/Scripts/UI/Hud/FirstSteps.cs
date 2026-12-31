@@ -173,7 +173,7 @@ namespace BrumaPx.UI.Hud
                     break;
                 case "nivel":
                     keys = new[] { InputBindings.Label(GameAction.Notebook) };
-                    words = new[] { "repartir en el cuaderno lo que aprendiste" };
+                    words = new[] { "escribir en el cuaderno lo que aprendiste" };
                     break;
                 default:
                     keys = new[] { InputBindings.Label(GameAction.Notebook) };

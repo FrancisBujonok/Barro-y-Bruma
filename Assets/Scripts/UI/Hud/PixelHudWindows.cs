@@ -98,7 +98,7 @@ namespace BrumaPx.UI.Hud
                 _c.Panel(tx, ty, tw, py - ty + 1, on ? HudCanvas.p1 : HudCanvas.k3, new[] { HudCanvas.k0, on ? HudCanvas.p0 : HudCanvas.k4, on ? HudCanvas.p0 : HudCanvas.k2 });
                 if (on) _c.HL(tx + 1, py, tw - 2, HudCanvas.p1);
                 Text(name, tx + 6, ty + 3, on ? HudCanvas.k1 : HudCanvas.p0, HudCanvas.None);
-                bool news = name == "Diario" ? Journal.Unread > 0 : name == "Quién soy" && HeroGrowth.Points > 0;
+                bool news = name == "Diario" ? Journal.Unread > 0 : name == "Quién soy" ? HeroGrowth.Points > 0 : nb.HasSomethingToWrite(i);
                 if (news && !on) _c.Rect(tx + tw - 5, ty + 2, 3, 3, HudCanvas.rv);      // something new, or points to spend
                 tx += tw + 3;
             }
@@ -204,7 +204,7 @@ namespace BrumaPx.UI.Hud
             Color32 ink = HudCanvas.r1;
             if (nb.Raising && can) say = "¿" + HeroStatInfo.Label(stat) + " a " + (HeroOrigin.Stat(stat) + 1) + "? " + InputBindings.AcceptLabel + " otra vez: sí";
             else if (pts > 0) say = pts == 1 ? "Un punto para repartir" : pts + " puntos para repartir";
-            else if (wait > 0) say = wait == 1 ? "Un nivel espera a que duermas" : wait + " niveles esperan a que duermas";
+            else if (wait > 0) say = wait == 1 ? "Un nivel espera a que duermas" : wait + " niveles esperan: uno por noche";
             else { say = "Lo vivido se asienta al dormir."; ink = HudCanvas.k4; }
             Para(say, x1, y, w, 1, ink);
             y += 15;
@@ -247,7 +247,9 @@ namespace BrumaPx.UI.Hud
                 Para(bg.SkillText, x1, y + 12, w, 4, HudCanvas.k2);
             }
             else Para("Sin un oficio del que contar nada.", x1, y, w, 2, HudCanvas.k4);
-            Footer(InputBindings.NavLabel + ": elegir   " + (can ? InputBindings.AcceptLabel + ": subir   " : "") + PageKeys() + ": página   " + CloseKeys(GameAction.Notebook), null);
+            int left = nb.Points;          // the notes for the branches come with the same night
+            Footer(InputBindings.NavLabel + ": elegir   " + (can ? InputBindings.AcceptLabel + ": subir   " : "") + PageKeys() + ": página   " + CloseKeys(GameAction.Notebook),
+                left == 0 ? null : left == 1 ? "1 nota por escribir" : left + " notas por escribir");
         }
 
         void DrawMapPage(int lx, int rx, int py, int pw, int ph, int cx1, int cw)
