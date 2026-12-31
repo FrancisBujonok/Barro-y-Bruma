@@ -26,6 +26,9 @@ namespace BrumaPx.Combat
         public float Current { get; private set; }
         public bool IsDead { get; private set; }
 
+        /// <summary>Asked when a blow would kill: true and it is left with 1 instead (HeroSkills.ClimbLance).</summary>
+        public Func<bool> LastStand;
+
         /// <summary>Damage taken and the direction the hit came from.</summary>
         public event Action<float, Vector2> Damaged;
         public event Action Died;
@@ -81,7 +84,9 @@ namespace BrumaPx.Combat
         public void TakeDamage(float amount, Vector2 hitDirection)
         {
             if (IsDead || Invulnerable || amount <= 0f) return;
-            Current = Mathf.Max(0f, Current - amount);
+            float left = Mathf.Max(0f, Current - amount);
+            if (left <= 0f && LastStand != null && LastStand()) left = 1f;
+            Current = left;
             _flashLeft = 0.09f;
             SetFlash(true);
             if (Damaged != null) Damaged(amount, hitDirection);

@@ -240,7 +240,8 @@ namespace BrumaPx.Player
             if (!Active) return;
             int zone = PickHitZone(guarded);
             if (zone < 0) return;
-            OpenWound(zone);
+            if (_wound[zone] != WoundState.Open && HeroSkills.HideHolds()) Say(HeroSkills.Title(Skill.CueroDeInvierno) + ": la herida no se abre");
+            else OpenWound(zone);
             if (brumaDose > 0f)
             {
                 Absorb(tuning.HitResistDrain);

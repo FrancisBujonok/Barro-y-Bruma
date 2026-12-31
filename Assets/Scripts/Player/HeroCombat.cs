@@ -174,6 +174,21 @@ namespace BrumaPx.Player
             return Mathf.Clamp(f, 0, frames - 1);
         }
 
+        // what the notes of the boar leave ready (HeroSkills); PixelHud shows the first two by the bars
+        bool _charge, _tusk, _bellowsUsed, _wasRolling;
+        float _fightTick, _calmTime = 99f;
+        HeroVisibility _light;
+        EnemyBrain _prey;          // the one this blow goes for, if it had not seen him when the blow started
+
+        /// <summary>He felled someone: the next heavy blow costs no stamina (Skill.Embestida).</summary>
+        public bool NextHeavyFree { get { return _charge; } }
+        /// <summary>He parried: the next blow does double damage (Skill.Colmillo).</summary>
+        public bool NextBlowDoubles { get { return _tusk; } }
+        /// <summary>Someone is after him, or was a moment ago.</summary>
+        public bool InFight { get { return _calmTime < CalmSeconds; } }
+
+        const float CalmSeconds = 6f, FightReach = 25f, SlipSeconds = 2.5f, SlipReach = 30f;
+
         /// <summary>True while a heavy blow is winding up (some enemies react to it).</summary>
         public bool IsHeavyWindup { get { return _attack.IsBusy && _isHeavy && _attack.Phase == AttackPhase.Startup; } }
 
@@ -289,6 +304,7 @@ namespace BrumaPx.Player
             if (health == null) return;
             health.Damaged += OnDamaged;
             health.Died += OnDied;
+            health.LastStand = ClimbLance;
         }
 
         void OnDisable()
@@ -297,6 +313,7 @@ namespace BrumaPx.Player
             {
                 health.Damaged -= OnDamaged;
                 health.Died -= OnDied;
+                health.LastStand = null;
             }
             Time.timeScale = 1f;
             if (hero != null)
@@ -316,6 +333,7 @@ namespace BrumaPx.Player
             _stamina = maxStamina;
             ApplyHealthFromProfile();
             _body = GetComponent<HeroBody>();
+            _light = GetComponent<HeroVisibility>();
             _spawnPos = transform.position;
             _spawnRot = transform.rotation;
         }
@@ -355,6 +373,7 @@ namespace BrumaPx.Player
             TickDodge(dt);
             TickKnock(dt);
             TickStamina(dt);
+            TickFight(dt);
 
             hero.MovementLocked = _attack.IsBusy || _dodge.IsDodging || _hurtTimer > 0f || _sheathDir != 0 || InputLocked || Held;
             hero.SpeedMultiplier = _guarding ? guardMoveSpeed : 1f;
@@ -418,8 +437,9 @@ namespace BrumaPx.Player
         bool StartAttack(bool isHeavy)
         {
             AttackData a = isHeavy ? heavy : lightAttack;
-            float cost = a.stamina * WeaponStamina;
-            if (_stamina < cost)
+            bool charge = isHeavy && _charge;
+            float cost = charge ? 0f : a.stamina * WeaponStamina * (isHeavy ? HeroSkills.HeavyCost : 1f);
+            if (_stamina < cost && !SecondWind(cost))
             {
                 if (Exhausted != null) Exhausted();
                 return false;
@@ -442,19 +462,25 @@ namespace BrumaPx.Player
             _hitSet.Clear();
             _lungeLeft = a.lunge * (combo == 2 ? 1.8f : 1f);
             _damageMul = combo == 2 ? finisherDamage : (isHeavy && combo == 1 ? 1.15f : 1f);
+            if (_tusk) _damageMul *= 2f;
+            _tusk = false;                                 // it was for this blow, whether it lands or not
+            if (charge) _charge = false;
             _stamina -= cost;
             _regenTimer = regenDelay;
             _guarding = false;
 
             hero.FaceInput();
             hero.SnapFacing();
-            AimAssist(a);
-            NoiseBus.Emit(transform.position, a.noise);
+            // someone who has not seen him yet: it counts from the start of the blow, because the sound of it turns them
+            Health aim = AimAssist(a);
+            _prey = aim != null ? aim.GetComponent<EnemyBrain>() : null;
+            if (_prey != null && !_prey.Unaware) _prey = null;
+            if (!HeroSkills.FallsQuietly(_prey)) NoiseBus.Emit(transform.position, a.noise);
             return true;
         }
 
-        // The hero faces 8 directions only, so a swing leans towards the nearest enemy in front.
-        void AimAssist(AttackData a)
+        // The hero faces 8 directions only, so a swing leans towards the nearest enemy in front (and says which).
+        Health AimAssist(AttackData a)
         {
             Vector3 pos = transform.position;
             Vector3 f = transform.forward;
@@ -471,9 +497,10 @@ namespace BrumaPx.Player
                 if (dist > a.range * WeaponRange + 1f || Vector3.Angle(f, d) > 75f) continue;
                 if (dist < best) { best = dist; target = h; }
             }
-            if (target == null) return;
+            if (target == null) return null;
             hero.FaceTowards(target.transform.position);
             hero.SnapFacing();
+            return target;
         }
 
         void TickAttack(float dt)
@@ -526,8 +553,27 @@ namespace BrumaPx.Player
                 _hitSet.Add(h);
                 Vector2 dir = target - origin;
                 dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : facing.normalized;
-                h.TakeDamage(_current.damage * _damageMul * WeaponDamage * M(BodyStat.MeleeDamage) * (_isHeavy ? M(BodyStat.HeavyDamage) : 1f), dir);
-                StartHitStop(_current.hitStop);
+                float damage = _current.damage * _damageMul * WeaponDamage * M(BodyStat.MeleeDamage) * (_isHeavy ? M(BodyStat.HeavyDamage) : 1f);
+                float stop = _current.hitStop;
+                var foe = h.GetComponent<EnemyBrain>();        // null: a door
+                bool surprise = foe != null && (foe == _prey || foe.Unaware);
+                if (surprise && HeroSkills.UnawareDamage > 1f)
+                {
+                    damage *= HeroSkills.UnawareDamage;
+                    stop = Mathf.Max(stop, 0.11f);
+                }
+                if (surprise && HeroSkills.FallsQuietly(foe))
+                {
+                    damage = Mathf.Max(damage, h.Current + 1f);
+                    foe.FallQuietly();
+                }
+                h.TakeDamage(damage, dir);
+                if (foe != null)
+                {
+                    if (h.IsDead) _charge |= HeroSkills.Has(Skill.Embestida);
+                    else if (_isHeavy && _combo == 2 && HeroSkills.Has(Skill.Derribo)) foe.Fell(HeroSkills.FellSeconds);
+                }
+                StartHitStop(stop);
             }
         }
 
@@ -536,12 +582,13 @@ namespace BrumaPx.Player
         void TryDodge()
         {
             float dodgeCost = dodgeStamina * M(BodyStat.DodgeCost);
-            if (!_dodge.IsReady || _stamina < dodgeCost || _hurtTimer > 0f)
+            if (!_dodge.IsReady || _hurtTimer > 0f) return;
+            if (_attack.IsBusy && _attack.Phase != AttackPhase.Recovery) return;
+            if (_stamina < dodgeCost && !SecondWind(dodgeCost))
             {
-                if (_stamina < dodgeCost && Exhausted != null) Exhausted();
+                if (Exhausted != null) Exhausted();
                 return;
             }
-            if (_attack.IsBusy && _attack.Phase != AttackPhase.Recovery) return;
 
             Vector3 dir = hero.InputDirection();
             bool hasInput = dir.sqrMagnitude > 0.01f;
@@ -569,6 +616,70 @@ namespace BrumaPx.Player
             if (_dodge.IsDodging) _dodgeClock += dt;
             Vector2 v = _dodge.Step(dt);
             if (v.sqrMagnitude > 0f) MoveBy(new Vector3(v.x, 0f, v.y) * dt);
+            if (_wasRolling && !_dodge.IsDodging) SlipAway();
+            _wasRolling = _dodge.IsDodging;
+        }
+
+        // The other way out of the den: a roll that ends in the dark, and the ones after him have lost him.
+        void SlipAway()
+        {
+            if (!HeroSkills.Has(Skill.SegundaSalida) || _light == null) return;
+            if (_light.LightAt(transform.position) >= BrumaPx.Atmosphere.VisibilityMath.HiddenUntil) return;
+            bool any = false;
+            for (int i = 0; i < EnemyBrain.All.Count; i++)
+            {
+                var e = EnemyBrain.All[i];
+                if (e == null || (e.transform.position - transform.position).sqrMagnitude > SlipReach * SlipReach) continue;
+                any |= e.LoseHero(SlipSeconds);
+            }
+            if (any && Announce != null) Announce(HeroSkills.Title(Skill.SegundaSalida) + ": te pierden en lo oscuro");
+        }
+
+        // The bellows: once a fight, running out of breath gives half the bar back. False when they are not there, or
+        // when half the bar would not pay for it either.
+        bool SecondWind(float need)
+        {
+            if (!HeroSkills.Has(Skill.Fuelle) || _bellowsUsed || !InFight) return false;
+            float with = Mathf.Min(maxStamina, Mathf.Max(0f, _stamina) + maxStamina * HeroSkills.BellowsShare);
+            if (with < need) return false;
+            _bellowsUsed = true;
+            _stamina = with;
+            _winded = false;
+            if (Announce != null) Announce(HeroSkills.Title(Skill.Fuelle) + ": recuperas el aliento");
+            return true;
+        }
+
+        // A fight lasts while someone is after him; the bellows fill again once it has been quiet for a while.
+        void TickFight(float dt)
+        {
+            _calmTime += dt;
+            _fightTick -= dt;
+            if (_fightTick <= 0f)
+            {
+                _fightTick = 0.25f;
+                for (int i = 0; i < EnemyBrain.All.Count; i++)
+                {
+                    var e = EnemyBrain.All[i];
+                    if (e == null || e.Dormant || !e.isActiveAndEnabled) continue;
+                    var s = e.Current;
+                    if (s != EnemyBrain.State.Chase && s != EnemyBrain.State.Attack && s != EnemyBrain.State.Special && s != EnemyBrain.State.Stagger) continue;
+                    if ((e.transform.position - transform.position).sqrMagnitude > FightReach * FightReach) continue;
+                    _calmTime = 0f;
+                    break;
+                }
+            }
+            if (!InFight) _bellowsUsed = false;
+        }
+
+        // Up the lance to the hand that holds it: the blow that would kill him leaves him with 1, once until he sleeps.
+        bool ClimbLance()
+        {
+            if (!HeroSkills.ClimbLance()) return false;
+            health.Invulnerable = true;                    // a breath, so the next blow of the same rush does not finish it
+            _graceTimer = 1.2f;
+            StartHitStop(0.25f);
+            if (Announce != null) Announce(HeroSkills.Title(Skill.SubirPorLaLanza) + ": sigues en pie");
+            return true;
         }
 
         /// <summary>Called by an enemy whose blow lands. Applies rolling, parry and guard before the damage.</summary>
@@ -588,6 +699,7 @@ namespace BrumaPx.Player
                 {
                     _stamina = Mathf.Min(maxStamina, _stamina + parryStaminaBack);
                     if (attacker != null) attacker.Parried();
+                    _tusk = HeroSkills.Has(Skill.Colmillo);
                     _parryAnim = ParryAnimTime;
                     NoiseBus.Emit(transform.position, 7f);
                     StartHitStop(0.08f);
@@ -596,7 +708,7 @@ namespace BrumaPx.Player
 
                 _stamina -= damage * guardStaminaPerDamage * GuardStaminaMul * HeroOrigin.GuardCost;
                 _regenTimer = regenDelay;
-                if (_stamina <= 0f)
+                if (_stamina <= 0f && !SecondWind(0f))
                 {
                     // Guard broken: the hero is thrown off balance and takes no damage this time.
                     _stamina = 0f;
@@ -648,7 +760,13 @@ namespace BrumaPx.Player
             {
                 _hurtTimer = 0.1f;
                 _hurtAnim = false;
-                _knock = new Vector3(dir.x, 0f, dir.y) * 1.5f;
+                _knock = new Vector3(dir.x, 0f, dir.y) * (1.5f * HeroSkills.KnockTaken);
+                return;
+            }
+            // the boar does not back off: the heavy blow he was winding up goes on
+            if (_isHeavy && _attack.IsBusy && _attack.Phase != AttackPhase.Recovery && HeroSkills.Has(Skill.NoRecular))
+            {
+                StartHitStop(0.05f);
                 return;
             }
             _hurtTimer = hurtStun;
@@ -658,7 +776,7 @@ namespace BrumaPx.Player
             _guarding = false;
             _comboTimer = 0f;
             _sheathDir = 0;
-            _knock = new Vector3(dir.x, 0f, dir.y) * Mathf.Clamp(amount / 6f, 1.5f, 4f);
+            _knock = new Vector3(dir.x, 0f, dir.y) * (Mathf.Clamp(amount / 6f, 1.5f, 4f) * HeroSkills.KnockTaken);
             StartHitStop(0.05f);
         }
 
@@ -686,6 +804,8 @@ namespace BrumaPx.Player
             _graceTimer = 2f;
             _stamina = maxStamina;
             _winded = false;
+            _charge = _tusk = _bellowsUsed = false;
+            _calmTime = 99f;
             _knock = Vector3.zero;
             _hurtTimer = 0f;
             _sheathDir = 0;
@@ -714,7 +834,7 @@ namespace BrumaPx.Player
             {
                 _stamina -= sprintStamina * dt;
                 _regenTimer = regenDelay;
-                if (_stamina <= 0f)
+                if (_stamina <= 0f && !SecondWind(0f))
                 {
                     _stamina = 0f;
                     _winded = true;
@@ -724,9 +844,10 @@ namespace BrumaPx.Player
             if (_winded && _stamina >= sprintRecover * maxStamina) _winded = false;
             // by a lit hearth the breath comes back sooner and faster (claude/edificios.md, "Muebles con función")
             bool warm = BrumaPx.World.Warmth.HeroWarm(transform.position);
-            _regenTimer -= warm ? dt * 2f : dt;
+            float breath = _winded ? HeroSkills.BreathRate : 1f;
+            _regenTimer -= (warm ? dt * 2f : dt) * breath;
             if (_regenTimer > 0f || _guarding || _attack.IsBusy) return;
-            _stamina = Mathf.Min(maxStamina, _stamina + staminaRegen * M(BodyStat.StaminaRegen) * (warm ? warmRegen : 1f) * dt);
+            _stamina = Mathf.Min(maxStamina, _stamina + staminaRegen * M(BodyStat.StaminaRegen) * (warm ? warmRegen : 1f) * breath * dt);
         }
 
         void MoveBy(Vector3 delta)
