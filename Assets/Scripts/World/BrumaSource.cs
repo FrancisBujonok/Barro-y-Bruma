@@ -35,6 +35,8 @@ namespace BrumaPx.World
 
         public string DisplayName { get { return displayName; } }
         public bool Searched { get { return _searched; } }
+        /// <summary>One of the dead the map has lying around, not a tainted pool.</summary>
+        public bool IsBody { get { return kind == Kind.Corpse; } }
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }

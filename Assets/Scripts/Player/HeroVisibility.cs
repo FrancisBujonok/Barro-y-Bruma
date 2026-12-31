@@ -22,11 +22,19 @@ namespace BrumaPx.Player
 
         void Update()
         {
+            float target = LightAt(transform.position);
+            float k = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);
+            Level = Mathf.Lerp(Level, target, k);
+            State = VisibilityMath.Classify(Level, State);
+        }
+
+        /// <summary>How lit a point of the ground is now, 0 to 1 (Level follows it with a small delay).</summary>
+        public float LightAt(Vector3 p)
+        {
             float ambient = atmosphere != null ? atmosphere.AmbientLight : 1f;
             float lampStrength = atmosphere != null ? atmosphere.LampStrength : 0f;
 
             float lamps = 0f;
-            Vector3 p = transform.position;
             var all = PixelLight.All;
             for (int i = 0; i < all.Count; i++)
             {
@@ -36,11 +44,7 @@ namespace BrumaPx.Player
                 d.y = 0f;
                 lamps += VisibilityMath.PoolContribution(d.magnitude, l.radius, l.intensity);
             }
-
-            float target = VisibilityMath.Combine(ambient, lamps * lampStrength);
-            float k = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);
-            Level = Mathf.Lerp(Level, target, k);
-            State = VisibilityMath.Classify(Level, State);
+            return VisibilityMath.Combine(ambient, lamps * lampStrength);
         }
     }
 }

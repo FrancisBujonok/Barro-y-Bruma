@@ -47,6 +47,20 @@ namespace BrumaPx.Combat
         float _staggerLeft, _sidestepLeft, _deadClock, _deadYaw, _attackClock, _searchYaw;
         bool _hasWander, _attackHit, _attackNoise, _reacted, _moving;
         float _bestDist = float.MaxValue, _stallTime, _lungePlanned, _lungeDone;
+        float _blindLeft;          // it lost the hero in the dark (LoseHero)
+        bool _quiet;               // it is falling without a sound (FallQuietly)
+
+        /// <summary>It does not know where the hero is: calm, waiting in hiding, following a noise or looking around.</summary>
+        public bool Unaware
+        {
+            get { return _state == State.Idle || _state == State.Investigate || _state == State.Search; }
+        }
+
+        /// <summary>One of the infected: the ones a hero who plays dead can fool.</summary>
+        bool Infected
+        {
+            get { string n = profile.name; return n == "Infectado" || n == "Hinchado" || n == "Tomado"; }
+        }
 
         /// <summary>The farthest its blow can land from where it stands (range, the target's body and its surge).</summary>
         float MaxReach { get { return profile.AttackRange + profile.HitReach + profile.AttackLunge; } }
@@ -117,6 +131,7 @@ namespace BrumaPx.Combat
             if (_state == State.Dead) { TickDead(dt); return; }
 
             _moving = false;
+            if (_blindLeft > 0f) _blindLeft -= dt;
             if (_hero != null)
             {
                 _stateTime += dt;
@@ -145,13 +160,15 @@ namespace BrumaPx.Combat
         bool CanSeeHero(bool aware)
         {
             if (_hero == null || (_heroHealth != null && _heroHealth.IsDead)) return false;
+            if (_blindLeft > 0f) return false;
+            if (!aware && HeroKnacks.PlayingDead && Infected) return false;      // one more body on the ground
             Vector3 to = Flat(_hero.transform.position - transform.position);
             float dist = to.magnitude;
             float light = _heroVis != null ? _heroVis.Level : 1f;
             float range = profile.SightRange * Mathf.Lerp(profile.MinLightFactor, 1f, light);
             range *= aware ? 1.25f : HeroOrigin.NoticeRange;      // the hunter is noticed from closer
             if (dist > range) return false;
-            if (aware || dist < 1.4f) return true;
+            if (aware || dist < HeroSkills.TouchRange(_hero.IsRunning)) return true;
             return Vector3.Angle(transform.forward, to) <= profile.FieldOfView * 0.5f;
         }
 
@@ -215,7 +232,7 @@ namespace BrumaPx.Combat
         {
             if (CanSeeHero(false)) { Alert(); return; }
             MoveTowards(_lastKnown, profile.WalkSpeed * 1.6f, dt);
-            if (Flat(_lastKnown - transform.position).magnitude < 0.6f || _stateTime > 8f) EnterState(State.Search);
+            if (Flat(_lastKnown - transform.position).magnitude < 0.6f || _stateTime > 8f * HeroSkills.SearchTime) EnterState(State.Search);
         }
 
         void TickSearch(float dt)
@@ -223,7 +240,7 @@ namespace BrumaPx.Combat
             if (CanSeeHero(false)) { Alert(); return; }
             int look = (int)(_stateTime / 0.7f);
             _targetYaw = _searchYaw + ((look & 1) == 0 ? 45f : -45f);
-            if (_stateTime > 3f) EnterState(State.Idle);
+            if (_stateTime > 3f * HeroSkills.SearchTime) EnterState(State.Idle);
         }
 
         void TickChase(float dt)
@@ -237,7 +254,7 @@ namespace BrumaPx.Combat
             else
             {
                 _lostTime += dt;
-                if (_lostTime > profile.LoseTrackSeconds) { EnterState(State.Search); return; }
+                if (_lostTime > profile.LoseTrackSeconds * HeroSkills.SearchTime) { EnterState(State.Search); return; }
             }
 
             Vector3 toHero = Flat(_hero.transform.position - transform.position);
@@ -339,6 +356,7 @@ namespace BrumaPx.Combat
             }
             if (!_attack.IsBusy)
             {
+                if (_blindLeft > 0f) { EnterState(State.Search); return; }      // he slipped away during the blow
                 _lostTime = 0f;
                 _lastKnown = _hero.transform.position;
                 EnterState(State.Chase);
@@ -396,6 +414,29 @@ namespace BrumaPx.Combat
             EnterStagger(profile.StaggerSeconds * 1.8f);
         }
 
+        /// <summary>The third heavy blow in a row (Skill.Derribo): anyone reels, however hard it is to move. A boss, half as long.</summary>
+        public void Fell(float seconds)
+        {
+            if (_state == State.Dead || _state == State.Special || profile == null) return;
+            EnterStagger(Moves != null ? seconds * 0.5f : seconds);
+        }
+
+        /// <summary>
+        /// The hero rolled into the dark (Skill.SegundaSalida): it loses him at once, and for a moment it cannot find him
+        /// again. True when it was after him. A boss does not lose anyone.
+        /// </summary>
+        public bool LoseHero(float seconds)
+        {
+            if (Dormant || Moves != null || _state == State.Dead || _state == State.Idle || _state == State.Stagger) return false;
+            bool after = _state == State.Chase || _state == State.Attack;
+            _blindLeft = seconds;
+            if (_state != State.Attack) EnterState(State.Search);      // one in the middle of a blow finishes it first
+            return after;
+        }
+
+        /// <summary>The next blow kills it before it can warn anybody (Skill.GallineroEnSilencio).</summary>
+        public void FallQuietly() { _quiet = true; }
+
         /// <summary>Nothing going on: not chasing, searching, attacking, reeling or dead.</summary>
         public bool IsCalm { get { return _state == State.Idle; } }
 
@@ -424,6 +465,7 @@ namespace BrumaPx.Combat
             _attack.Cancel();
             _knock = Vector3.zero;
             _sidestepLeft = 0f;
+            _blindLeft = 0f;
             transform.position = _home;
             _health.ResetFull();
             EnterState(State.Idle);
@@ -434,6 +476,8 @@ namespace BrumaPx.Combat
         void OnDamaged(float amount, Vector2 dir)
         {
             if (profile == null || _state == State.Dead) return;
+            if (_quiet && _health.Current <= 0f) return;               // it does not call the others
+            _quiet = false;
             _knock = new Vector3(dir.x, 0f, dir.y) * Mathf.Clamp(amount / 5f, 1.2f, 6f) * profile.KnockbackScale;
             if (amount >= profile.StaggerThreshold && _state != State.Special)
             {

@@ -518,6 +518,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 2ca72e962a00fb0498b2def0d21b7bba, type: 3}
   - key: sfx_soga
     clip: {fileID: 8300000, guid: c299e232ffe414946a783b37cc89227b, type: 3}
+  - key: sfx_soplo_1
+    clip: {fileID: 8300000, guid: 4657ec36122663c4cb12be7ddc4efe82, type: 3}
+  - key: sfx_soplo_2
+    clip: {fileID: 8300000, guid: 56e8816206d9bb34fbeb530de05c3d54, type: 3}
   - key: sfx_tos_1
     clip: {fileID: 8300000, guid: e43dac6cdb5784f4e808ab9f5f4bb588, type: 3}
   - key: sfx_tos_2

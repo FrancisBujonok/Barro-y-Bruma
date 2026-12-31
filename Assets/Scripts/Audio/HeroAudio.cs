@@ -89,6 +89,7 @@ namespace BrumaPx.Audio
 
             bool guarding = _combat != null && _combat.IsGuarding;
             float vol = _hero.IsRunning ? 0.62f : (guarding ? 0.3f : 0.42f);
+            if (!_hero.IsRunning && HeroSkills.WalkNoise <= 0f) vol *= 0.3f;     // the night paw: he hardly hears himself
 
             if (_sprite != null && _sprite.set != null)
             {

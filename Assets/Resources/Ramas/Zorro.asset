@@ -25,7 +25,8 @@ MonoBehaviour:
   _nodes:
   - id: zorro.1
     title: Diente al cuello
-    description: "Golpear a quien no te vio hace el triple de da\xF1o."
+    description: "Golpear a quien no te vio hace el triple de da\xF1o. Caminando,
+      tardan m\xE1s en o\xEDrte."
     passive: 0
     position: {x: 0.29268292, y: 0.6132075}
     reach: 26

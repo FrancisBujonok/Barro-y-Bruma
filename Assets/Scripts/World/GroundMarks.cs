@@ -81,6 +81,8 @@ namespace BrumaPx.World
         struct TrailPoint { public Vector3 pos; public float time; public int seq; }
         readonly List<TrailPoint> _trail = new List<TrailPoint>();
         int _trailSeq;
+        bool _sweeps;                                  // walking with Skill.BarrerConLaCola: he leaves none
+        BrumaPx.Player.DioramaHero _heroLegs;
         readonly Dictionary<int, int> _houndLast = new Dictionary<int, int>();
         float _houndTick;
 
@@ -242,7 +244,12 @@ namespace BrumaPx.World
             float now = Time.time;
             bool hunter = BrumaPx.Player.HeroOrigin.Has(BrumaPx.Data.BackgroundSkill.Rastro);
             var hero = DioramaHeroCache.Hero;
-            if (hero != null) Track(hero, false, 1f, true, now);
+            if (hero != null)
+            {
+                if (_heroLegs == null) _heroLegs = hero.GetComponent<BrumaPx.Player.DioramaHero>();
+                _sweeps = BrumaPx.Player.HeroSkills.Has(BrumaPx.Player.Skill.BarrerConLaCola) && _heroLegs != null && !_heroLegs.IsRunning;
+                Track(hero, false, 1f, true, now);
+            }
             for (int i = 0; i < EnemyBrain.All.Count; i++)
             {
                 var e = EnemyBrain.All[i];
@@ -292,6 +299,7 @@ namespace BrumaPx.World
                 Ripple(at, paw ? 0.75f * scale : scale);
                 return;
             }
+            if (hero && _sweeps) return;               // the fox sweeps its tracks: no print, and nothing for the hounds
             if (!Muddy(cell) && !prey) return;
             float yaw = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg + Random.Range(-6f, 6f) + (paw ? 0f : (w.left ? -5f : 5f));
             bool marsh = cell == 3;
