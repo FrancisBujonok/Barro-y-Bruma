@@ -252,12 +252,14 @@ namespace BrumaPx.World
             _startFrame = Time.frameCount;
             Health.AnyDamaged += OnAnyDamaged;
             ChapterState.Jumped += NpcFate.OnJumped;
+            ChapterState.FlagSet += BrumaPx.Player.HeroGrowth.OnFlag;
         }
 
         void OnDestroy()
         {
             Health.AnyDamaged -= OnAnyDamaged;
             ChapterState.Jumped -= NpcFate.OnJumped;
+            ChapterState.FlagSet -= BrumaPx.Player.HeroGrowth.OnFlag;
             if (Instance == this) Instance = null;
         }
 
@@ -305,6 +307,7 @@ namespace BrumaPx.World
                     "Llegué a Cenizal. Un guardia en la puerta revisa las heridas de los que entran. Hay casas tapiadas y humo en algunas chimeneas.");
             }
 
+            if (outside) Discoveries.Tick(p);
             if (outside) Journal.Tick(p);
             if (outside) NpcFate.Tick(p);
             Overdue(hero, 0.5f);
