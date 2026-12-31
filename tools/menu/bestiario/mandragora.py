@@ -1,304 +1,165 @@
-"""La mandragora (Botica): la raiz con forma de hombre. La rama baja de las hojas a los pies; al pie, el perro atado que
-la arranca y paga por los demas.
-Zonas: 1 entrada (hojas y cabeza), 2 hombro izquierdo, 3 vientre, 4 hombro derecho, 5 mano con el cuchillo, 6 mano con el
-hierro, 7 pierna izquierda, 8 pierna derecha, 9 pie, 10 el perro."""
-from tinta import *
+"""De la mandragora (Botica). La raiz con forma de hombre, sacada de la tierra a medias; el perro atado al pie corre a su plato y la arranca.
+Zonas: 1 la cabeza y las hojas, 2 la luna de cortar y su hombro, 3 el tarro en el vientre, 4 el hombro vendado, 5 la mano del cuchillo,
+6 la mano del hierro al rojo, 7 la pierna del gotero, 8 la pierna que suda, 9 la mandragora chica con el trapo, 10 el perro."""
+from gente import *
 
-BROTE = """
-...##....##..
-..#mm#..#mm#.
-..#mmm##mmm#.
-...#mm##mm#..
-....##mm##...
-......##.....
-.##...##.....
-#mm##.##.....
-#mmmm###.....
-.####m##.....
-......##.....
-"""
-CUCHILLO = """
-.....#.....
-....#g#....
-....#gw#...
-...#ggw#...
-...#ggw#...
-...#ggw#...
-...#ggw#...
-...#ggw#...
-...#ggw#...
-...#ggw#...
-...#ggw#...
-...#ggw#...
-...#ggw#...
-.#########.
-...#kk#....
-...#kk#....
-...#kk#....
-...#kk#....
-...####....
-"""
-HIERRO = """
-......#........
-.....#r#...#...
-..#..#rr#.#r#..
-.#r##rrr##rr#..
-.#rrrrwrrrr#...
-#rrrwwwwrrrr#..
-#rrwwwwwwrr#...
-.#rrwwwwrr#....
-..###ggg###....
-....#ggg#......
-.....#g#.......
-.....#g#.......
-.....#g#.......
-.....#g#.......
-.....#g#.......
-.....###.......
-"""
-TARRO = """
-...#######...
-..#kkkkkkk#..
-...#######...
-..#wwwwwww#..
-.#wwwwwwwww#.
-#wwwwwwwww-w#
-#wrrrrrrrrrr#
-#rrrrrrrr-rr#
-#rrrrrrrr-rr#
-.#rrrrrr-rr#.
-..#########..
-"""
-GOTERO = """
-....#....
-...###...
-..#ddd#..
-...###...
-...#.#...
-..#...#..
-.#sssss#.
-#sssssss#
-#ss-ss-s#
-.#sssss#.
-..##s##..
-...#s#...
-....#....
-.........
-....#....
-...#s#...
-...#s#...
-....#....
-.........
-....#....
-...#s#...
-...#s#...
-....#....
-"""
-VAHO = """
-...##....##....##
-..#.....#.....#..
-.#.....#.....#...
-.#.....#.....#...
-..##....##....##.
-....#.....#.....#
-....#.....#.....#
-...#.....#.....#.
-.##....##....##..
-#.....#.....#....
-"""
-TRAPO = """
-..####....###..
-.#ww-w#..#www#.
-#w-wwww##w-w#..
-#www-wwwwww#...
-.#w-www-ww#....
-.##wwwww-w##...
-#vv#wvvww#vv#..
-#vvv#vvv#vvvv#.
-.#v-v###vv-vv#.
-..#vv#.#vvv-v#.
-...##...#v#v#..
-.........#.#...
-"""
+RAIZ = mez('p0', 'k5', .3)
+OSC = mez('r2', 'k4', .5)
 
 
-def anillos(L, pts, anchos, cada=9, m=None):
-    """Las arrugas de una raiz: arcos cortos que la cruzan a medias, de un lado y del otro."""
-    c = curva(pts, False, 12)
-    ws = np.interp(np.linspace(0, len(anchos) - 1, len(c)), range(len(anchos)), anchos)
-    acum, lado = 0, 1
-    for i in range(1, len(c) - 1):
-        acum += math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1])
-        if acum < cada or ws[i] < 4:
-            continue
-        acum = L.rnd.uniform(-2, 2)
-        dx, dy = c[i + 1][0] - c[i - 1][0], c[i + 1][1] - c[i - 1][1]
-        l = math.hypot(dx, dy) or 1
-        ux, uy = dx / l, dy / l
-        nx, ny = -uy * lado, ux * lado
-        w = ws[i] / 2
-        q = [(c[i][0] + nx * w * f + ux * g, c[i][1] + ny * w * f + uy * g) for f, g in ((1, 0), (.5, 1.6), (-.1, 1.4))]
-        L.trazo(curva(q, False, 6), False, 1, solo=m)
-        lado = -lado
+def raiz(L, p, a, puntas=True, color=None, pelos=True):
+    """Un pedazo de raiz: contorno desparejo, arrugas que la cruzan y barbas finas."""
+    c = pareja(curva(p, False, 14), .8); n = len(c)
+    w = np.interp(np.linspace(0, len(a) - 1, n), range(len(a)), a) / 2
+    r = np.convolve(L.nr.standard_normal(n + 12), np.ones(7) / 7, 'same')[6:6 + n]
+    r2 = np.convolve(L.nr.standard_normal(n + 12), np.ones(7) / 7, 'same')[6:6 + n]
+    N = normales(c)
+    q = [tuple(v) for v in c + N * (w * (1 + r * .22))[:, None]] + [tuple(v) for v in (c - N * (w * (1 + r2 * .22))[:, None])[::-1]]
+    q = q[::4]
+    m = L.mancha(q, color or RAIZ, claro='p1', oscuro=OSC); L.sombra(q, m, color='r1', largo=(1, 2.2), alfa=.6)
+    L.pluma(q, .95, 'k0', cerrada=True)
+    k = 5; s = 1
+    while k < n - 4:
+        if w[k] > 1.4:
+            x, y = c[k]; nx, ny = N[k] * s; tx, ty = N[k][1], -N[k][0]; u = w[k]
+            L.pluma([(x + nx * u, y + ny * u), (x + nx * u * .3 + tx * .9, y + ny * u * .3 + ty * .9), (x - nx * u * .35 + tx * .5, y - ny * u * .35 + ty * .5)], .55, 'k1', boceto='k4')
+        k += int(L.r.uniform(4, 7)); s = -s
+    if pelos:
+        for _ in range(int(n / 11)):
+            k = L.r.randrange(4, n - 2); s = L.r.choice((-1, 1)); x, y = c[k]; nx, ny = N[k] * s
+            l = L.r.uniform(2.5, 5.5); L.pluma([(x + nx * w[k], y + ny * w[k]), (x + nx * (w[k] + l * .5) + .6, y + ny * (w[k] + l * .5)), (x + nx * (w[k] + l), y + ny * (w[k] + l) + 1.2)], .5, 'k1', puntas=.2, boceto='k4')
+    return m
 
 
-def raicillas(L, x, y, ang, n, largo, color='k5'):
+def dedos(L, x, y, giro, n=4, l=9):
     for k in range(n):
-        g = math.radians(ang + (k - (n - 1) / 2) * 26)
-        l = largo * (0.75 + 0.5 * L.rnd.random())
-        c = [(x, y), (x + math.cos(g) * l * .5 + L.rnd.uniform(-2, 2), y + math.sin(g) * l * .5), (x + math.cos(g) * l, y + math.sin(g) * l + L.rnd.uniform(-2, 3))]
-        L.miembro(c, [3.4, 2.4, 0.8], color, remate=False, corrida=(0, 0), n=8)
+        g = math.radians(giro + (k - (n - 1) / 2) * 27 + L.r.uniform(-5, 5)); t = l * L.r.uniform(.75, 1.15); s = L.r.uniform(-.25, .25)
+        p = [(x, y), (x + math.cos(g) * t * .5, y + math.sin(g) * t * .5), (x + math.cos(g + s) * t, y + math.sin(g + s) * t)]
+        q = miembro(p, [2.8, 2, .5]); L.mancha(q, RAIZ, claro='p1'); L.pluma(q, .7, 'k0', cerrada=True)
+
+
+def cara(L, x, y, e=1.0, trapo=False):
+    with L.en(x, y, e):
+        c = [(0, -17), (10, -15), (15, -7), (14, 4), (9, 14), (0, 19), (-9, 14), (-14, 4), (-15, -7), (-10, -15)]
+        m = L.mancha(c, RAIZ, claro='bo', oscuro=OSC); L.sombra(c, m, color='r1', largo=(1, 2), alfa=.6); L.pluma(c, 1.05, 'k0', cerrada=True)
+        for s in (-1, 1):
+            o = [(s * 2.5, -3), (s * 6, -6), (s * 11, -3), (s * 7, -.5)]; L.mancha(o, 'bo', papel=False, claro='bo'); L.pluma(o, .7, 'k0', cerrada=True); L.mancha(elipse(s * 6.6, -3.2, 1.7, 2), 'k0', papel=False)
+            L.pluma([(s * 2, -8), (s * 7, -10), (s * 12, -7)], .65, 'k0')
+        if trapo:
+            t = [(-13, 1), (-6, 2.5), (0, 1), (6, 2.5), (13, 1), (9, 14), (0, 21), (-9, 14)]; L.mancha(t, 'bo', claro='bo', oscuro='g9'); L.pluma(t, .8, 'k0', cerrada=True); L.pluma([(-6, 6), (0, 9), (6, 6)], .5, 'k0'); L.pluma([(-4, 11), (0, 13), (4, 11)], .5, 'k0')
+            L.mancha(elipse(1, 7, 4, 3.4), 'v1', papel=False, claro='v1')
+        else:
+            L.pluma([(1.5, -3), (-1.5, 4), (2.5, 5)], .65, 'k0')
+            b = elipse(0, 10.5, 4.6, 3.6); L.mancha(b, 'r0', papel=False); L.pluma(b, .75, 'k0', cerrada=True)
+            L.pluma([(-9, 4), (-6, 8)], .45, 'k1', boceto='k4'); L.pluma([(9, 4), (6, 8)], .45, 'k1', boceto='k4'); L.pluma([(-6, -13), (0, -12), (6, -13)], .45, 'k1', boceto='k4')
+
+
+def hoja(L, x, y, g, l, w, color='m1'):
+    a = math.radians(g - 90); ux, uy = math.cos(a), math.sin(a); nx, ny = -uy, ux
+    cae = .0035 * abs(g) * l
+    P = lambda t, h: (x + ux * l * t + nx * h, y + uy * l * t + ny * h + cae * t * t)
+    iz = [P(t, -w * f * (1 + .16 * (k % 2))) for k, (t, f) in enumerate(((.16, .42), (.3, .78), (.45, .96), (.6, .98), (.76, .72), (.9, .36)))]
+    de = [P(t, w * f * (1 + .16 * (k % 2))) for k, (t, f) in enumerate(((.16, .42), (.3, .78), (.45, .96), (.6, .98), (.76, .72), (.9, .36)))]
+    q = [P(0, 0) + (1,)] + iz + [P(1.02, 0) + (1,)] + de[::-1]
+    m = L.mancha(q, color, claro=mez('m1', 'bo', .3), oscuro='m0'); L.sombra(q, m, color='k1', largo=(1, 2.2), alfa=.6)
+    L.pluma(q, .95, 'k0', cerrada=True); L.pluma([P(.04, 0), P(.5, .5), P(.94, 0)], .8, 'k0'); L.blanco([P(.1, -1), P(.5, -.5), P(.85, -.8)], .45)
+    for t in (.24, .4, .56, .7):
+        for s in (-1, 1): L.pluma([P(t, 0), P(t + .07, s * w * .4), P(t + .13, s * w * .75)], .5, 'k0', boceto='k4')
+
+
+def perro(L):
+    with L.en(0, 0): lebrel(L, 'k3', 'corre', collar=None, lengua=True)
 
 
 def dibujar():
-    L = Lamina(9)
-    mm = dict(m='m1', g='g8', w='bo', k='k5', r='r2', s='s2', v='v1', b='p0', d='k4')
-    RAIZ = 'p0'
-    # --- hojas, de atras hacia adelante
-    L.z = 1
-    hojas = [(-78, 44), (78, 44), (-52, 52), (52, 52), (-28, 50), (28, 50), (0, 46)]
-    for g, l in hojas:
-        a = math.radians(g - 90)
-        bx, by = 102, 62
-        ux, uy = math.cos(a), math.sin(a)
-        nx, ny = -uy, ux
-        caida = 0.0 if abs(g) < 40 else 9 if abs(g) > 70 else 3
-        def P(t, w):
-            return (bx + ux * l * t + nx * w, by + uy * l * t + ny * w + caida * t * t)
-        h = [P(0, 0) + (1,), P(.25, -4), P(.5, -7.5), P(.8, -6), P(1, 0) + (1,), P(.8, 6), P(.5, 7.5), P(.25, 4)]
-        L.forma(curva(h, True, 8), 'm1', sombra=2, ang=40, paso=3)
-        nervio = curva([P(.05, 0), P(.5, .6), P(.92, 0)])
-        L.trazo(nervio, False, 1)
-        for t in (.3, .45, .6, .75):
-            for s in (-1, 1):
-                L.trazo([P(t, 0), P(t + .1, s * 4.5)], False, 2)
-    # frutos
-    for x, y in ((94, 50), (111, 51), (102, 44)):
-        L.forma(elipse(x, y, 4.5, 4.5, 0, 16), 'r2')
-        L.pon(int(x) - 2, int(y) - 2, 2)
-        L.trazo([(x, y + 4), (102, 62)], False, 1)
+    L = Hoja(84)
+    i = marco(L, 6, 6, 198, 206, 8.5, 'r2', 'm0', 'perlas')
+    fondo(L, i, 's1', claro='s2', oscuro='s0', motivo='cruces', tinta='g9', veta=.4)
+    # hojas de atras y tierra
+    with L.adentro_de(i):
+        escamas(L, 12, 152, 190, 194, 'k4', tinta='k1', claro='k5', tam=15)
 
-    # --- brazos y piernas: de atras hacia adelante
-    def miembro(z, pts, anchos, somb=3):
-        L.z = z
-        m = L.miembro(pts, anchos, RAIZ, sombra=somb, corrida=(0, 0), remate=False)
-        anillos(L, pts, anchos, 8, m)
-
-    def pelillo(z, x, y, dx, dy):
-        L.z = z
-        L.trazo(curva([(x, y), (x + dx * .5, y + dy * .5 + (2 if dx > 0 else -1)), (x + dx, y + dy)]), False, 1)
-
-    # antebrazos en alto (5 y 6), con la mano hecha raices
-    L.z = 5
-    raicillas(L, 29, 101, 250, 4, 13, RAIZ)
-    miembro(5, [(58, 115), (44, 119), (34, 112), (29, 99)], [9, 8, 7, 5])
-    pelillo(5, 44, 122, -5, 8); pelillo(5, 36, 116, -9, 3)
-    L.z = 6
-    raicillas(L, 176, 101, 290, 4, 13, RAIZ)
-    miembro(6, [(146, 115), (160, 119), (170, 112), (176, 99)], [9, 8, 7, 5])
-    pelillo(6, 160, 122, 5, 8); pelillo(6, 168, 116, 9, 3)
-    # piernas: 7 y su pie 9, y la 8
-    miembro(9, [(80, 170), (74, 183), (58, 193), (38, 197), (22, 191), (16, 196)], [9, 8, 6, 5, 3, 1])
-    miembro(9, [(62, 191), (52, 202), (40, 207)], [5, 3, 1], 0)
-    miembro(8, [(111, 144), (123, 158), (121, 176), (130, 191), (146, 199), (156, 196)], [20, 13, 10, 7, 4, 1], 4)
-    miembro(8, [(124, 182), (116, 196), (106, 203), (98, 202)], [6, 4, 2, 1], 0)
-    miembro(7, [(86, 164), (68, 163), (57, 154), (50, 156)], [5, 4, 2, 1], 0)
-    miembro(7, [(95, 144), (84, 157), (80, 172)], [20, 13, 9], 4)
-    miembro(2, [(93, 101), (76, 104), (57, 115)], [18, 12, 9], 4)
-    miembro(4, [(111, 101), (128, 104), (147, 115)], [18, 12, 9], 4)
-    for q in ((2, 66, 113, -3, 9), (4, 140, 114, 2, 9), (8, 128, 158, 10, 2), (8, 127, 168, 7, 4), (7, 76, 172, -8, 3)):
-        pelillo(*q)
-    # el tronco (3): una raiz gorda y torcida
+    # --- 2: la luna, y el hombro
+    L.z = 2
+    with L.en(35, 36, .56):
+        g = [(8, -24), (-10, -20), (-22, -4), (-18, 14), (-2, 24), (14, 22), (2, 14), (-4, 6), (-8, 3, 1), (-3, -2), (-5, -8), (0, -17)]
+        L.mancha(g, 'bo', claro='bo', oscuro='g9'); L.pluma(g, 1, 'k0', cerrada=True); L.pluma([(-10, -5), (-6, -7), (-3, -6)], .6, 'k0'); L.mancha(elipse(-7, -4, 1.7, 1.7), 'k0', papel=False); L.pluma([(-7, 9), (-4, 9)], .55, 'r1')
+        for a in range(5): t = math.radians(120 + a * 30); L.pluma([(-2 + 26 * math.cos(t), 26 * math.sin(t)), (-2 + 32 * math.cos(t), 32 * math.sin(t))], .6, 'bo', boceto='k4')
+    # --- las piernas y los pies
+    L.z = 7
+    raiz(L, [(94, 132), (85, 148), (83, 164), (74, 178), (56, 186), (42, 183), (34, 188)], [17, 14, 10, 7.5, 5, 3, 1])
+    raiz(L, [(76, 176), (70, 188), (60, 194)], [4.5, 3, .8], pelos=False)
+    raiz(L, [(82, 154), (68, 152), (58, 146)], [5, 3.4, 1.4], pelos=False)
+    L.z = 8
+    raiz(L, [(106, 132), (115, 148), (115, 166), (124, 180), (140, 186), (152, 182)], [17, 14, 10, 7.5, 4.5, 1])
+    raiz(L, [(119, 174), (112, 186), (100, 191)], [4.5, 3, .8], pelos=False)
+    # --- los brazos
+    L.z = 2; raiz(L, [(88, 92), (72, 97), (58, 111)], [14, 11, 8.5])
+    L.z = 4; raiz(L, [(112, 92), (128, 97), (144, 112)], [14, 11, 8.5])
+    L.z = 5; raiz(L, [(59, 109), (47, 111), (39, 102), (36, 90)], [8.5, 8, 6.5, 5.5])
+    L.z = 6; raiz(L, [(143, 110), (155, 111), (163, 102), (167, 90)], [8.5, 8, 6.5, 5.5])
+    # --- el tronco
     L.z = 3
-    tronco = curva([(92, 88), (84, 97), (86, 110), (82, 122), (81, 138), (88, 150), (102, 155), (115, 150), (123, 139), (121, 124),
-                    (117, 112), (120, 98), (112, 88)], True)
-    m = L.forma(tronco, RAIZ, sombra=7, ang=20, paso=3, corrida=(0, 0), contorno=False)
-    L.trazo(curva([(86, 108), (84, 116), (81, 128), (82, 141)]), False, 1)
-    for d in (0, -1):
-        L.trazo(curva([(118 + d, 109), (119 + d, 118), (122 + d, 130), (122 + d, 141)]), False, 1)
-    L.trazo(curva([(96, 152), (102, 154), (108, 152)]), False, 1)
-    for y, a, b, c in ((104, 90, 104, 2), (109, 104, 117, 2), (115, 87, 100, 3), (118, 110, 119, 1), (146, 86, 97, 3), (147, 108, 119, 2),
-                       (100, 108, 116, 1)):
-        L.trazo(curva([(a, y), ((a + b) / 2, y + c), (b, y + 1)]), False, 1)
-    for q in ((3, 83, 126, -9, 4), (3, 82, 135, -7, 6), (3, 122, 128, 9, 3), (3, 122, 137, 7, 6), (3, 85, 113, -6, -1)):
-        pelillo(*q)
-    # --- la cabeza (1)
-    L.z = 1
-    cab = curva([(102, 58), (92, 60), (86, 68), (86, 79), (92, 89), (98, 96), (102, 98), (107, 96), (113, 89), (118, 79), (118, 68), (112, 60)], True)
-    mc = L.forma(cab, RAIZ, sombra=4, ang=20, paso=3, corrida=(0, 0))
-    L.dibujo("""
-..###..
-.#www#.
-#ww##w#
-#ww##w#
-.#www#.
-..###..
-""", 95, 73, mm)
-    L.dibujo("""
-..###..
-.#www#.
-#w##ww#
-#w##ww#
-.#www#.
-..###..
-""", 109, 73, mm)
-    L.trazo(curva([(90, 68), (95, 66), (99, 68)]), False, 1)
-    L.trazo(curva([(105, 68), (109, 66), (114, 68)]), False, 1)
-    L.trazo(curva([(102, 74), (100, 79), (103, 80)]), False, 1)
-    L.dibujo("""
-..#####..
-.#wwwww#.
-#r#####r#
-#rrrrrrr#
-#rrrrrrr#
-.#rrrrr#.
-..#####..
-""".replace('r', 'd'), 102, 88, dict(w='bo', d='r0'))
-    for q in ((1, 88, 84, -6, 3), (1, 117, 83, 6, 3), (1, 99, 96, -3, 5)):
-        pelillo(*q)
-
-    # --- lo que lleva cada parte
-    L.z = 2; L.dibujo(BROTE, 70, 93, mm)
-    L.z = 3; L.dibujo(TARRO, 102, 132, mm)
-    L.z = 4                                              # la venda, dando vueltas al hombro
+    t = [(93, 80), (85, 87), (87, 99), (87.5, 110), (83, 126), (86, 138), (100, 144), (113, 139), (118, 127), (113.5, 111), (113, 99), (115.5, 87), (107, 80)]
+    m = L.mancha(t, RAIZ, claro='p1', oscuro=OSC); L.sombra(t, m, color='r1', largo=(1.6, 3.2), alfa=.6)
+    L.pluma([(86.5, 97), (87.5, 108), (85, 118), (83, 128), (86, 137)], 1, 'k0'); L.pluma([(113.2, 97), (113.4, 108), (116, 118), (118, 128), (113.5, 138)], 1, 'k0')
+    for q in ([(88, 99), (94, 101), (99, 99)], [(103, 98), (108, 100), (113, 98)], [(86, 108), (91, 109.5)], [(110, 106), (114, 105)], [(94, 141), (100, 143), (106, 141)], [(99, 101), (100, 108)]): L.pluma(q, .55, 'k1', boceto='k4')
+    for a, b, d in ((84, 120, -1), (116, 122, 1), (85, 134, -1), (116, 134, 1)): L.pluma([(a, b), (a + d * 3, b + .5), (a + d * 5.5, b + 2.5)], .5, 'k1', boceto='k4')
+    # el tarro
+    with L.en(100, 122, .5):
+        c = [(-13, -14), (-17, -4), (-15, 12), (-8, 19), (8, 19), (15, 12), (17, -4), (13, -14)]
+        L.mancha(c, 'bo', claro='bo', oscuro='g9'); L.pluma(c, .95, 'k0', cerrada=True); b = [(-15.5, -2), (15.5, -2), (15, 8), (-15, 8)]; L.mancha(b, 's1', recta=True, papel=False); L.pluma([(-16, -2), (16, -2)], .5, 'k0'); L.pluma([(-15.5, 8), (15.5, 8)], .5, 'k0')
+        for x in (-9, 0, 9): L.blanco([(x - 3, 5), (x, 1), (x + 3, 5)], .5)
+        a = elipse(0, -15, 14, 4.5); L.mancha(a, 'r2'); L.pluma(a, .85, 'k0', cerrada=True); q = miembro([(5, -15), (13, -30), (19, -41)], [3, 3, 3]); L.mancha(q, 'k5'); L.pluma(q, .7, 'k0', cerrada=True)
+    # --- la venda
+    L.z = 4
     for k in range(4):
-        cx, cy = 125 + k * 5, 102 + k * 2.4
-        L.forma([(cx - 1, cy - 8), (cx + 4, cy - 6), (cx + 1, cy + 8), (cx - 4, cy + 7)], 'bo', corrida=(0, 0))
-    L.forma(curva([(139, 114), (143, 121), (140, 129), (145, 132), (148, 122), (144, 113)], True, 6), 'bo', corrida=(0, 0), sombra=2)
-    L.z = 5; L.dibujo(CUCHILLO, 29, 91, mm)
-    for x0, y0, x1, y1 in ((25, 98, 33, 95), (25, 101, 33, 99)):
-        L.miembro([(x0, y0), (29, (y0 + y1) / 2 - 1), (x1, y1)], [3, 3, 3], RAIZ, corrida=(0, 0))
-    L.z = 6; L.dibujo(HIERRO, 177, 90, mm)
-    for x0, y0, x1, y1 in ((172, 95, 180, 98), (172, 99, 180, 101)):
-        L.miembro([(x0, y0), (176, (y0 + y1) / 2 - 1), (x1, y1)], [3, 3, 3], RAIZ, corrida=(0, 0))
-    L.z = 7; L.dibujo(GOTERO, 55, 168, mm)
-    L.z = 8; L.dibujo(VAHO, 146, 153, mm)
-    L.z = 9; L.dibujo(TRAPO, 71, 185, mm)
-
-    # --- el perro y la cuerda
+        cx, cy = 122 + k * 5.2, 94.4 + k * 3.7
+        q = [(cx - 2.2, cy - 6.4), (cx + 2.6, cy - 5), (cx - .2, cy + 7), (cx - 4.6, cy + 5.6)]; L.mancha(q, 'bo', claro='bo', oscuro='g9', suelto=.2); L.pluma(q, .75, 'k0', cerrada=True)
+    q = miembro([(139, 112), (143, 121), (138, 130), (144, 138)], [5, 5, 5, 5]); L.mancha(q, 'bo', claro='bo', oscuro='g9'); L.pluma(q, .75, 'k0', cerrada=True)
+    # --- la cabeza y las hojas
+    L.z = 1
+    for g, l, w, c in ((-74, 40, 7, 'm0'), (74, 40, 7, 'm0'), (-50, 44, 8, 'm1'), (50, 44, 8, 'm1'), (-25, 42, 8.5, 'm1'), (26, 42, 8.5, 'm1'), (0, 41, 8.5, 'm1')): hoja(L, 100, 59, g, l, w, c)
+    for x, y in ((92, 50), (109, 50), (100.5, 45)):
+        e = elipse(x, y, 4.2, 4.2, 0, 14); L.pluma([(x, y + 3), (100, 59)], .8, 'k0'); L.mancha(e, 'r2', claro=mez('r2', 'p1', .5)); L.pluma(e, .85, 'k0', cerrada=True); L.blanco([(x - 1.6, y - .8), (x - .6, y - 1.8)], .6)
+    cara(L, 100, 71, 1.0)
+    # --- 5: el cuchillo
+    L.z = 5
+    q = [(34.4, 88), (33.6, 74), (34.2, 66), (37.6, 59, 1), (39.6, 68), (38.8, 88)]; L.mancha(q, 'g9', claro='bo', oscuro='g8'); L.pluma(q, .9, 'k0', cerrada=True); L.blanco([(35.6, 84), (35.2, 68)], .5)
+    for y in (66, 72): L.pluma([(38.8, y), (40.6, y + 2), (40, y + 4.4)], .8, 'v1', boceto='k4')
+    dedos(L, 36, 92, -90, 4, 9)
+    # --- 6: el hierro
+    L.z = 6
+    asta(L, (166.6, 96), (168.6, 64), 'g8', 2.4)
+    q = [(161, 62), (163, 54), (161.5, 47), (166, 50), (168, 40, 1), (171, 49), (176, 45), (174.6, 54), (176, 61), (169, 66)]; L.mancha(q, 'r2', claro=mez('r2', 'p1', .5), oscuro='r1'); L.pluma(q, .9, 'k0', cerrada=True)
+    q = [(165, 61), (166.6, 54), (168.6, 49), (171, 55), (172, 61), (168.6, 64)]; L.mancha(q, 'bo', claro='bo', papel=False)
+    dedos(L, 167, 92, -90, 4, 9)
+    # --- 7: el gotero
+    L.z = 7
+    L.pluma([(58, 146), (57, 150), (58, 153)], .8, 'k0')
+    q = [(55.8, 153), (55.8, 156), (51.5, 161), (52.4, 167), (58, 170), (63.6, 167), (64.4, 161), (60.2, 156), (60.2, 153)]; L.mancha(q, 's2', claro='bo', oscuro='s1'); L.pluma(q, .9, 'k0', cerrada=True); L.blanco([(54.4, 162), (55.6, 158.6)], .6)
+    for y in (173.5, 179): g = [(58, y - 2.4, 1), (59.8, y + .8), (58, y + 2.4), (56.2, y + .8)]; L.mancha(g, 's1', claro='bo'); L.pluma(g, .7, 'k0', cerrada=True)
+    # --- 8: el sudor
+    L.z = 8
+    for x, y in ((127, 140), (133, 149), (126, 156), (134, 163), (127, 169)):
+        g = [(x, y - 4.6, 1), (x + 2.7, y + .8), (x, y + 3.2), (x - 2.7, y + .8)]; L.mancha(g, 'bo', claro='bo', oscuro='s2'); L.pluma(g, .7, 'k0', cerrada=True)
+    # --- 9: la mandragora chica
+    L.z = 9
+    raiz(L, [(29, 172), (28, 184), (22, 194)], [13, 9, 2]); raiz(L, [(31, 180), (36, 190), (42, 195)], [6, 4, 1], pelos=False)
+    for g, l in ((-62, 17), (62, 17), (-30, 19), (30, 19), (0, 20)): hoja(L, 29, 157, g, l, 4.4)
+    cara(L, 29, 164, .68, trapo=True)
+    # --- 10: el perro, la cuerda y el plato
     L.z = 10
-    L.trazo(curva([(133, 189), (143, 203), (157, 201), (166, 187)]), False, 1)
-    L.trazo(curva([(130, 187), (128, 193), (133, 197), (137, 192)]), False, 1)
-    L.miembro([(196, 186), (201, 180), (200, 172)], [4, 3, 1], 'k3', remate=False)
-    L.miembro([(176, 192), (172, 198), (171, 206)], [7, 4, 3], 'k2')
-    L.miembro([(193, 192), (196, 199), (192, 206)], [8, 4, 3], 'k2')
-    per = curva([(170, 180), (180, 183), (192, 182), (198, 188), (196, 196), (186, 195), (178, 197), (170, 194), (167, 187)], True)
-    L.forma(per, 'k3', sombra=3)
-    L.miembro([(173, 192), (168, 199), (166, 207)], [7, 4, 4], 'k3')
-    L.miembro([(191, 191), (190, 199), (187, 207)], [8, 4, 4], 'k3')
-    L.forma(curva([(178, 184), (180, 174), (176, 168), (168, 167), (160, 171), (152, 174), (152, 178), (160, 180), (167, 182), (170, 188)], True), 'k3')
-    L.forma(curva([(172, 168, 1), (180, 170), (183, 180, 1), (176, 179)], True, 6), 'k1')
-    L.dibujo("##\n##", 153, 175, mm)
-    L.dibujo(".#.\n#w#\n.#.", 166, 172, mm)
-    L.trazo(curva([(155, 178), (161, 177), (164, 178)]), False, 1)
-    L.trazo(curva([(166, 187), (172, 189), (179, 184)]), False, 1, color='r2')
-    L.trazo(curva([(166, 186), (172, 188), (179, 183)]), False, 1, color='r2')
+    L.pluma([(113, 168), (118, 170), (121, 168)], 1.5, 'k0'); L.pluma([(119, 168), (136, 161), (159, 170)], 1.9, 'k0', nib=0); L.pluma([(119, 168), (136, 161), (159, 170)], .95, 'bo', nib=0, boceto='p1')
+    with L.en(134, 196, .42, -4): lebrel(L, 'bo', 'corre', collar=None, lengua=True)
+    q = miembro([(158, 172), (161, 175), (164, 178)], [2.6, 2.6, 2.6]); L.mancha(q, 'r2'); L.pluma(q, .7, 'k0', cerrada=True)
+    q = [(181, 184, 1), (202, 183, 1), (199, 190), (192, 193), (185, 190.6)]; L.mancha(q, 'k5', claro='p0'); L.pluma(q, .95, 'k0', cerrada=True)
+    q = [(183, 183.6), (186, 179.4), (191, 181), (195, 178.6), (200, 183)]; L.mancha(q, 'r1', claro='r2'); L.pluma(q, .8, 'k0', cerrada=True)
     L.z = 0
-    L.trazo(curva([(152, 209), (170, 208), (203, 209)]), False, 1, corta=0.08)
+    regla(L, (14, 197.6), (190, 197.6), .9)
     return L
 
 
-if __name__ == '__main__':          # python <este archivo> muestra.png: para mirarla sola, x4
+if __name__ == '__main__':          # python <este archivo> muestra.png: pintada, sin aprender y a medias, x4
     import sys
-    L = dibujar()
-    ver([L.pintada(hoja()), L.pintada(hoja(), (0, 1, 2, 3, 5), (4, 7, 8))], sys.argv[1])
+    muestra(dibujar(), sys.argv[1])
