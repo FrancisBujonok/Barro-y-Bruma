@@ -19,16 +19,16 @@ MonoBehaviour:
   _school: Botica
   _stats: 0400000001000000
   _capital: 3
-  _summary: "Tiene forma de hombre y grita cuando la arrancan; quien la oye, muere.
-    Se ata un perro a la ra\xEDz y se tapa uno los o\xEDdos. Lo dem\xE1s es cocina."
+  _summary: "Tiene forma de hombre y grita cuando la arrancan. El que la oye se muere.
+    Por eso la arranca un perro: se lo ata a la ra\xEDz y se le pone la comida lejos."
   _nodes:
   - id: mandragora.1
     title: Primer hervor
     description: En un refugio, cuatro hierbas secas hacen una tintura.
     passive: 0
-    position: {x: 0.4976, y: 0.6415}
-    reach: 18
-    letter: {x: 121, y: 70}
+    position: {x: 0.4878049, y: 0.6698113}
+    reach: 20
+    letter: {x: 117, y: 84}
     cost: 1
     requires: []
     anyOf: 0
@@ -38,9 +38,9 @@ MonoBehaviour:
     title: Cortar con luna
     description: Donde cortas una hierba te llevas dos.
     passive: 1
-    position: {x: 0.3415, y: 0.5613}
-    reach: 7
-    letter: {x: 79, y: 86}
+    position: {x: 0.17073171, y: 0.8301887}
+    reach: 14
+    letter: {x: 48, y: 30}
     cost: 1
     requires:
     - mandragora.1
@@ -51,9 +51,9 @@ MonoBehaviour:
     title: Raspar el fondo
     description: De cada cuatro remedios, uno no se gasta.
     passive: 1
-    position: {x: 0.4976, y: 0.3774}
-    reach: 8
-    letter: {x: 111, y: 129}
+    position: {x: 0.4878049, y: 0.4245283}
+    reach: 12
+    letter: {x: 111, y: 132}
     cost: 1
     requires:
     - mandragora.1
@@ -64,9 +64,9 @@ MonoBehaviour:
     title: Nudo llano
     description: Las vendas aguantan el doble antes de soltarse.
     passive: 1
-    position: {x: 0.6439, y: 0.5}
-    reach: 12
-    letter: {x: 136, y: 89}
+    position: {x: 0.6439024, y: 0.5188679}
+    reach: 15
+    letter: {x: 142, y: 90}
     cost: 1
     requires:
     - mandragora.1
@@ -78,9 +78,9 @@ MonoBehaviour:
     description: "Gastas una tintura en el arma: durante un minuto da\xF1a m\xE1s
       a infectados y Tomados."
     passive: 0
-    position: {x: 0.1415, y: 0.5755}
-    reach: 7
-    letter: {x: 38, y: 84}
+    position: {x: 0.18048781, y: 0.6226415}
+    reach: 8
+    letter: {x: 43, y: 64}
     cost: 1
     requires:
     - mandragora.2
@@ -92,9 +92,9 @@ MonoBehaviour:
     description: Junto a un fuego cierras una herida sin venda. Cuesta vida y limpia
       la Bruma de esa zona.
     passive: 0
-    position: {x: 0.8634, y: 0.5849}
-    reach: 8
-    letter: {x: 188, y: 84}
+    position: {x: 0.81463414, y: 0.6698113}
+    reach: 10
+    letter: {x: 178, y: 60}
     cost: 1
     requires:
     - mandragora.4
@@ -105,9 +105,9 @@ MonoBehaviour:
     title: Dos gotas
     description: Cada remedio alcanza para dos zonas.
     passive: 1
-    position: {x: 0.2683, y: 0.217}
-    reach: 6
-    letter: {x: 63, y: 164}
+    position: {x: 0.28292683, y: 0.16981132}
+    reach: 9
+    letter: {x: 67, y: 158}
     cost: 1
     requires:
     - mandragora.3
@@ -118,9 +118,9 @@ MonoBehaviour:
     title: Sudar la fiebre
     description: Dormir baja 10 de Bruma en todo el cuerpo.
     passive: 1
-    position: {x: 0.7122, y: 0.2783}
-    reach: 10
-    letter: {x: 157, y: 150}
+    position: {x: 0.62439024, y: 0.2735849}
+    reach: 9
+    letter: {x: 138, y: 146}
     cost: 1
     requires:
     - mandragora.3
@@ -131,9 +131,9 @@ MonoBehaviour:
     title: Vinagre en el trapo
     description: El aire de los Hinchados y los Tomados te ensucia la mitad.
     passive: 1
-    position: {x: 0.3463, y: 0.1274}
-    reach: 8
-    letter: {x: 82, y: 185}
+    position: {x: 0.14146341, y: 0.2264151}
+    reach: 11
+    letter: {x: 44, y: 148}
     cost: 1
     requires:
     - mandragora.7
@@ -142,11 +142,12 @@ MonoBehaviour:
     statNeeded: 0
   - id: mandragora.10
     title: Atar al perro
-    description: Una zona que curaste no vuelve a pasar de la mitad hasta que duermas.
+    description: 'El mal se lo lleva otro: una zona que curaste no vuelve a pasar
+      de la mitad hasta que duermas.'
     passive: 0
-    position: {x: 0.8585, y: 0.1509}
-    reach: 26
-    letter: {x: 192, y: 163}
+    position: {x: 0.7707317, y: 0.16037735}
+    reach: 28
+    letter: {x: 178, y: 160}
     cost: 2
     requires:
     - mandragora.8

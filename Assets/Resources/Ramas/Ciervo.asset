@@ -26,9 +26,9 @@ MonoBehaviour:
     title: Alzar la cabeza
     description: "La niebla se abre una franja m\xE1s a tu alrededor."
     passive: 1
-    position: {x: 0.4976, y: 0.434}
-    reach: 31
-    letter: {x: 134, y: 118}
+    position: {x: 0.3512195, y: 0.3962264}
+    reach: 18
+    letter: {x: 94, y: 120}
     cost: 1
     requires: []
     anyOf: 0
@@ -38,9 +38,9 @@ MonoBehaviour:
     title: Contra el viento
     description: Con lluvia o viento, tus pasos se oyen la mitad de lejos.
     passive: 1
-    position: {x: 0.278, y: 0.533}
-    reach: 7
-    letter: {x: 66, y: 97}
+    position: {x: 0.18536586, y: 0.4716981}
+    reach: 18
+    letter: {x: 30, y: 103}
     cost: 1
     requires:
     - ciervo.1
@@ -48,12 +48,12 @@ MonoBehaviour:
     stats: 
     statNeeded: 0
   - id: ciervo.3
-    title: Escarbar
+    title: "No volver vac\xEDo"
     description: "Al registrar aparece una cosa m\xE1s."
     passive: 1
-    position: {x: 0.1317, y: 0.5283}
-    reach: 8
-    letter: {x: 36, y: 104}
+    position: {x: 0.14634146, y: 0.8396226}
+    reach: 12
+    letter: {x: 49, y: 18}
     cost: 1
     requires:
     - ciervo.2
@@ -64,9 +64,9 @@ MonoBehaviour:
     title: Quedarse de piedra
     description: "Tres segundos sin moverte y la niebla se abre mucho m\xE1s."
     passive: 0
-    position: {x: 0.1317, y: 0.8868}
-    reach: 9
-    letter: {x: 38, y: 20}
+    position: {x: 0.24878049, y: 0.6981132}
+    reach: 12
+    letter: {x: 64, y: 72}
     cost: 1
     requires:
     - ciervo.2
@@ -78,9 +78,9 @@ MonoBehaviour:
     description: "Puedes atar un trapo en un \xE1rbol: se ve a trav\xE9s de la niebla
       y queda en el mapa."
     passive: 0
-    position: {x: 0.361, y: 0.8962}
-    reach: 8
-    letter: {x: 84, y: 26}
+    position: {x: 0.33170733, y: 0.8254717}
+    reach: 12
+    letter: {x: 86, y: 44}
     cost: 1
     requires:
     - ciervo.3
@@ -92,9 +92,9 @@ MonoBehaviour:
     title: Vadear
     description: El agua estancada te ensucia la mitad.
     passive: 1
-    position: {x: 0.7171, y: 0.5283}
-    reach: 7
-    letter: {x: 155, y: 98}
+    position: {x: 0.8195122, y: 0.44339624}
+    reach: 16
+    letter: {x: 182, y: 108}
     cost: 1
     requires:
     - ciervo.1
@@ -106,9 +106,9 @@ MonoBehaviour:
     description: "Una vez por d\xEDa descansas a la intemperie. Cura, pero no guarda
       la partida."
     passive: 0
-    position: {x: 0.8488, y: 0.6274}
-    reach: 10
-    letter: {x: 176, y: 91}
+    position: {x: 0.7365854, y: 0.6886792}
+    reach: 17
+    letter: {x: 166, y: 78}
     cost: 1
     requires:
     - ciervo.6
@@ -116,12 +116,12 @@ MonoBehaviour:
     stats: 01000000
     statNeeded: 4
   - id: ciervo.8
-    title: Lomo ancho
+    title: Casa a cuestas
     description: "El morral lleva cuatro cosas m\xE1s."
     passive: 1
-    position: {x: 0.9317, y: 0.717}
-    reach: 7
-    letter: {x: 196, y: 46}
+    position: {x: 0.8341463, y: 0.8396226}
+    reach: -14
+    letter: {x: 186, y: 16}
     cost: 1
     requires:
     - ciervo.6
@@ -132,9 +132,9 @@ MonoBehaviour:
     title: "Beber despu\xE9s"
     description: Un foco de Bruma te gasta la mitad de resistencia.
     passive: 1
-    position: {x: 0.761, y: 0.7877}
-    reach: 7
-    letter: {x: 164, y: 44}
+    position: {x: 0.6536585, y: 0.9198113}
+    reach: 15
+    letter: {x: 150, y: 21}
     cost: 1
     requires:
     - ciervo.7
@@ -146,9 +146,9 @@ MonoBehaviour:
     title: Oler la serpiente
     description: Ves a los escondidos y a los dormidos antes de que salten.
     passive: 0
-    position: {x: 0.4976, y: 0.7264}
-    reach: 11
-    letter: {x: 114, y: 62}
+    position: {x: 0.47804877, y: 0.6037736}
+    reach: 12
+    letter: {x: 106, y: 72}
     cost: 2
     requires:
     - ciervo.5

@@ -26,9 +26,9 @@ MonoBehaviour:
     title: No recular
     description: Un golpe recibido mientras preparas un ataque pesado no te lo corta.
     passive: 0
-    position: {x: 0.439, y: 0.4292}
-    reach: 7
-    letter: {x: 98, y: 118}
+    position: {x: 0.38536584, y: 0.4716981}
+    reach: 8
+    letter: {x: 88, y: 116}
     cost: 1
     requires: []
     anyOf: 0
@@ -38,9 +38,9 @@ MonoBehaviour:
     title: Carlanca
     description: Los golpes te empujan la mitad.
     passive: 1
-    position: {x: 0.2732, y: 0.684}
-    reach: 7
-    letter: {x: 66, y: 62}
+    position: {x: 0.17560975, y: 0.3962264}
+    reach: 14
+    letter: {x: 20, y: 118}
     cost: 1
     requires:
     - jabali.1
@@ -51,9 +51,9 @@ MonoBehaviour:
     title: Derribo
     description: El tercer pesado seguido aturde a cualquiera, hasta al Hinchado.
     passive: 0
-    position: {x: 0.2341, y: 0.8726}
+    position: {x: 0.15609756, y: 0.12264151}
     reach: 22
-    letter: {x: 72, y: 25}
+    letter: {x: 24, y: 170}
     cost: 1
     requires:
     - jabali.2
@@ -64,9 +64,9 @@ MonoBehaviour:
     title: Brazo de plomo
     description: Los ataques pesados gastan un cuarto menos de aguante.
     passive: 1
-    position: {x: 0.7073, y: 0.6604}
-    reach: 6
-    letter: {x: 153, y: 70}
+    position: {x: 0.19512194, y: 0.7830189}
+    reach: 17
+    letter: {x: 58, y: 56}
     cost: 1
     requires:
     - jabali.1
@@ -77,9 +77,9 @@ MonoBehaviour:
     title: Embestida
     description: "Despu\xE9s de tumbar a uno, el siguiente pesado no gasta aguante."
     passive: 0
-    position: {x: 0.7561, y: 0.8726}
-    reach: 20
-    letter: {x: 181, y: 24}
+    position: {x: 0.5707317, y: 0.8113208}
+    reach: 22
+    letter: {x: 132, y: 24}
     cost: 1
     requires:
     - jabali.4
@@ -90,9 +90,9 @@ MonoBehaviour:
     title: Cuero de invierno
     description: "La primera herida de cada d\xEDa no se abre."
     passive: 1
-    position: {x: 0.1073, y: 0.1698}
-    reach: 7
-    letter: {x: 20, y: 184}
+    position: {x: 0.28292683, y: 0.2783019}
+    reach: -6
+    letter: {x: 81, y: 139}
     cost: 1
     requires:
     - jabali.1
@@ -103,9 +103,9 @@ MonoBehaviour:
     title: Colmillo por colmillo
     description: "Despu\xE9s de un desv\xEDo justo, tu pr\xF3ximo golpe pega el doble."
     passive: 0
-    position: {x: 0.2634, y: 0.0896}
-    reach: 25
-    letter: {x: 83, y: 191}
+    position: {x: 0.5219512, y: 0.1509434}
+    reach: 22
+    letter: {x: 128, y: 168}
     cost: 1
     requires:
     - jabali.6
@@ -116,9 +116,9 @@ MonoBehaviour:
     title: Largo aliento
     description: Si te quedas sin aliento, lo recuperas en la mitad de tiempo.
     passive: 1
-    position: {x: 0.8293, y: 0.1604}
-    reach: 9
-    letter: {x: 182, y: 176}
+    position: {x: 0.8292683, y: 0.7075472}
+    reach: 24
+    letter: {x: 185, y: 24}
     cost: 1
     requires:
     - jabali.1
@@ -130,9 +130,9 @@ MonoBehaviour:
     description: Una vez por pelea, al quedarte sin aguante recuperas la mitad de
       golpe.
     passive: 0
-    position: {x: 0.7317, y: 0.0896}
-    reach: 27
-    letter: {x: 181, y: 188}
+    position: {x: 0.79512197, y: 0.14622642}
+    reach: 28
+    letter: {x: 146, y: 170}
     cost: 1
     requires:
     - jabali.8
@@ -144,9 +144,9 @@ MonoBehaviour:
     description: "El golpe que te matar\xEDa te deja con 1 de vida. Vuelve a servir
       despu\xE9s de dormir."
     passive: 0
-    position: {x: 0.8585, y: 0.2783}
-    reach: 10
-    letter: {x: 174, y: 136}
+    position: {x: 0.8487805, y: 0.41509435}
+    reach: 12
+    letter: {x: 187, y: 100}
     cost: 2
     requires:
     - jabali.3
