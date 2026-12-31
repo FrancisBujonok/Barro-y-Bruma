@@ -70,6 +70,7 @@ namespace BrumaPx.Save
             Merchants.Clear();
             HeroOrigin.Clear();
             HeroGrowth.Clear();
+            HeroSkills.Clear();
         }
 
         // ------------------------------------------------------------------------------------------ write
@@ -111,6 +112,7 @@ namespace BrumaPx.Save
         static SaveData Capture(DioramaHero hero, string refugeName)
         {
             var d = new SaveData();
+            d.version = 2;
             d.chapter = GameProgress.CurrentChapter;
             d.savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
             d.refuge = refugeName ?? string.Empty;
@@ -212,6 +214,7 @@ namespace BrumaPx.Save
             Merchants.WriteTo(d);
             HeroOrigin.WriteTo(d);
             HeroGrowth.WriteTo(d);
+            HeroSkills.WriteTo(d);
             return d;
         }
 
@@ -285,6 +288,7 @@ namespace BrumaPx.Save
             Merchants.ReadFrom(d);
             HeroOrigin.ReadFrom(d);
             HeroGrowth.ReadFrom(d);
+            HeroSkills.ReadFrom(d);
 
             var hero = UnityEngine.Object.FindFirstObjectByType<DioramaHero>();
             if (hero == null) yield break;
@@ -376,7 +380,8 @@ namespace BrumaPx.Save
             }
 
             var prog = hero.GetComponent<HeroProgress>();
-            if (prog != null) prog.Restore(d.points, d.learned);
+            // a game saved before levels gave notes: it gets the ones of the levels it had settled
+            if (prog != null) prog.Restore(d.points + (d.version < 2 ? HeroGrowth.Settled - 1 : 0), d.learned);
 
             // he rested before saving: full health and stamina
             var health = hero.GetComponent<Health>();

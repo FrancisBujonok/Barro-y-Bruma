@@ -10,6 +10,7 @@ namespace BrumaPx.Save
     [Serializable]
     public sealed class SaveData
     {
+        // 2 (2026-12-31): slow levels, and each one that settles gives a note for the branches
         public int version = 1;
         public int chapter = 1;
         public string savedAt = string.Empty;
@@ -57,6 +58,9 @@ namespace BrumaPx.Save
         // skills
         public int points;
         public string[] learned = new string[0];
+        // what the notes used up (HeroSkills): the day the winter hide held a wound, and the lance until he sleeps
+        public int hideDay;
+        public bool lanceSpent;
 
         // the world
         public string[] killed = new string[0];
