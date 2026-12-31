@@ -323,12 +323,14 @@ namespace BrumaPx.UI.Hud
                 return;
             }
 
+            DrawSkillMarks();      // on the ground of the world, under everything else (PixelHudSkills.cs)
             DrawBelt();
             DrawClock();
             DrawBoss();
             if (!bagOpen)
             {
                 DrawResist();
+                DrawReadyNotes();
                 DrawNotes();
                 if (LootWindow.PixelVisible) DrawLoot();
                 else DrawPrompt();
