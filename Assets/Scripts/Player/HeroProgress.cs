@@ -6,9 +6,8 @@ using UnityEngine;
 namespace BrumaPx.Player
 {
     /// <summary>
-    /// Skill points and which notes of the bestiary the hero has learned. Nothing earns points yet and no note does
-    /// anything yet; this only holds the state the notebook shows. (The points that raise stats after sleeping are
-    /// HeroGrowth's.)
+    /// The notes the hero has still to write (one for each level that settles, HeroGrowth) and which notes of the
+    /// bestiary he has learned. What each one does is in HeroSkills. (The points that raise stats are HeroGrowth's.)
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HeroProgress : MonoBehaviour
@@ -19,6 +18,18 @@ namespace BrumaPx.Player
 
         public int Points { get { return points; } }
         public event Action Changed;
+
+        void Awake()
+        {
+            HeroSkills.Read(this);
+            if (GetComponent<HeroKnacks>() == null) gameObject.AddComponent<HeroKnacks>();
+        }
+
+        void Raise()
+        {
+            HeroSkills.Read(this);
+            if (Changed != null) Changed();
+        }
 
         public bool IsLearned(string id)
         {
@@ -55,7 +66,7 @@ namespace BrumaPx.Player
             if (!CanLearn(node)) return false;
             points -= node.cost;
             _learned.Add(node.id);
-            if (Changed != null) Changed();
+            Raise();
             return true;
         }
 
@@ -68,13 +79,13 @@ namespace BrumaPx.Player
             _learned.Clear();
             if (learned != null)
                 for (int i = 0; i < learned.Length; i++) if (!string.IsNullOrEmpty(learned[i])) _learned.Add(learned[i]);
-            if (Changed != null) Changed();
+            Raise();
         }
 
         public void AddPoints(int amount)
         {
             points = Mathf.Max(0, points + amount);
-            if (Changed != null) Changed();
+            Raise();
         }
     }
 }

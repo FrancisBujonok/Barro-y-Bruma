@@ -6,8 +6,8 @@ using UnityEngine;
 namespace BrumaPx.UI.EditorTools
 {
     /// <summary>
-    /// BrumaPx > Cuaderno, only while playing in the editor: notes to try the bestiary with, since nothing in the game
-    /// gives them yet. They go in the saved game like any other if the hero rests afterwards.
+    /// BrumaPx > Cuaderno, only while playing in the editor: notes to try the bestiary with, without having to earn
+    /// them. They go in the saved game like any other if the hero rests afterwards.
     /// </summary>
     public static class NotebookMenu
     {

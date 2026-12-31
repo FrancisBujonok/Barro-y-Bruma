@@ -13,7 +13,7 @@ namespace BrumaPx.Combat
         [SerializeField] private string _displayName = "Enemigo";
         [SerializeField, Min(1f)] private float _maxHealth = 30f;
         [SerializeField, Min(0.1f)] private float _radius = 0.35f;
-        [Tooltip("What the hero learns by killing it (HeroGrowth). Level 2 takes 50, the next 75 more, then 100...")]
+        [Tooltip("What the hero learns by killing it (HeroGrowth). Level 2 takes 150, the next 250 more, then 350...")]
         [SerializeField, Min(0)] private int _experience = 10;
 
         [Header("Movement")]

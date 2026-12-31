@@ -12,7 +12,8 @@ namespace BrumaPx.World
     /// <summary>
     /// A night's sleep at a refuge (claude/capitulo-1-logica.md, "Dormir libre"). RefugeRest hands the rest over to
     /// this: the picture goes to black in Bayer steps and behind it the hero rests, sleeps, what he learned settles
-    /// (HeroGrowth) and the game is saved; the day and two lines come up, then the picture comes back.
+    /// (HeroGrowth) and the game is saved; the day and two lines come up, then the picture comes back. If a level
+    /// settled, the notebook opens by itself.
     /// Most nights just go by until the morning. The night a jump is due (ChapterState.EventTonight) he sleeps until
     /// the morning of the day after next and the world changes (ChapterState.Jumped). What changed is not told here:
     /// the hero finds it out walking about, and the notebook writes it down (Journal).
@@ -147,7 +148,7 @@ namespace BrumaPx.World
                         "Dormí otra noche aquí. A la mañana la Bruma ocupaba más suelo que ayer. Cada noche que me quedo, gana un poco.", false);
                 l = extra > 0 ? Late[(extra - 1) % Late.Length] : dream != null ? AfterDream : Quiet[(ChapterState.Nights - 1) % Quiet.Length];
             }
-            int points = HeroGrowth.Sleep();               // what he learned settles: only sleeping does it
+            int settled = HeroGrowth.Sleep();              // what he learned settles: only sleeping does it
             bool saved = BrumaPx.Save.SaveGame.Save(_refuge);
 
             if (dream != null) yield return Dreaming(dream);
@@ -176,8 +177,11 @@ namespace BrumaPx.World
             Lock(hero, combat, health, false);
             MapWorld.Banner("Despiertas en " + _refuge + (saved ? ". Partida guardada." : "."), 4f);
             if (dream != null) HeroGrowth.Say("Anotado en el cuaderno: " + dream.title + ".");
-            if (points > 0)
-                HeroGrowth.Say("Lo aprendido se asienta: " + (points == 1 ? "un punto" : points + " puntos") + " (" + InputBindings.Label(GameAction.Notebook) + ").");
+            if (settled > 0)
+            {
+                HeroGrowth.Say("Lo aprendido se asienta: un punto y una nota (" + InputBindings.Label(GameAction.Notebook) + ").");
+                BrumaPx.UI.NotebookView.OpenSoon();
+            }
             Running = false;
             Destroy(gameObject);
         }

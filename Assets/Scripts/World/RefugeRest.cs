@@ -57,7 +57,7 @@ namespace BrumaPx.World
 
             var says = new System.Collections.Generic.List<string>();
             if (tired && ChapterState.EventTonight(hour)) says.Add("La noche está pesada. Algo va a cambiar.");
-            if (levels > 0) says.Add(levels == 1 ? "Dormir asienta un nivel." : "Dormir asienta " + levels + " niveles.");
+            if (levels > 0) says.Add(levels == 1 ? "Dormir asienta un nivel." : "Dormir asienta un nivel. Los demás esperan otra noche.");
             if (says.Count == 0) says.Add("Aquí la Bruma no entra.");
 
             var n = new DialogueNode();

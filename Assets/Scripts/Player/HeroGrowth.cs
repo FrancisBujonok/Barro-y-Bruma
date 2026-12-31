@@ -8,11 +8,14 @@ namespace BrumaPx.Player
 {
     /// <summary>
     /// How the hero grows (Francis 2026-12-25, claude/trasfondos.md "Subir de nivel"). He earns experience by killing
-    /// (EnemyProfile.Experience, once per enemy: the dead do not come back) and by what he writes in the notebook
-    /// (Journal). Reaching a level gives nothing by itself: what he learned settles when he sleeps (TimeJump), and
-    /// only then each level becomes a point to raise one stat in the notebook (page "Quién soy"). So sleeping, which
+    /// (EnemyProfile.Experience, once per enemy: the dead do not come back), by what he writes in the notebook
+    /// (Journal), by finding a place (Discoveries) and by helping someone. Reaching a level gives nothing by itself:
+    /// what he learned settles when he sleeps (TimeJump), one level a night, and only then the level becomes a point to
+    /// raise one stat (page "Quién soy") and a note to write in one of the branches (HeroProgress). So sleeping, which
     /// makes the world move on, is the price of getting better. Lying down for a while in a bed or resting at a
     /// refuge is not sleeping.
+    /// All of it is the build of the character and goes from one chapter to the next, so it is slow on purpose
+    /// (Francis 2026-12-31, claude/habilidades.md): about three levels a chapter.
     /// HeroOrigin adds what was raised here to the stats of the background. Saved with the game.
     /// </summary>
     public static class HeroGrowth
@@ -21,8 +24,19 @@ namespace BrumaPx.Player
         public const int StatMax = 7;
         /// <summary>Experience of each thing written in the notebook.</summary>
         public const int Discovery = 10;
+        /// <summary>Experience of finding a place of the map, and of helping someone for good.</summary>
+        public const int Place = 5, Help = 25;
         /// <summary>What the second level costs, and how much more each one after it.</summary>
-        const int FirstLevel = 50, LevelStep = 25;
+        const int FirstLevel = 150, LevelStep = 100;
+        /// <summary>Levels that settle in one night.</summary>
+        public const int PerNight = 1;
+
+        // the story flags that say he helped someone (each one counts once: a cure can be undone and done again)
+        static readonly string[] Helps =
+        {
+            NpcFate.FlagCocheroVendado, NpcFate.FlagSupervivienteAyudado, Stage4.LenadorLibre, Stage4.LenadorCurado,
+            Missables.CampesinoCurado, Missables.TejedoraViva
+        };
 
         static readonly int[] Added = new int[HeroStatInfo.Count];
 
@@ -91,16 +105,34 @@ namespace BrumaPx.Player
             if (amount <= 0) return;
             int before = Level;
             Experience += amount;
-            if (Level > before && !quiet) Say("Subes al nivel " + Level + ". Se asienta cuando duermas en un refugio.");
+            if (Level > before && !quiet)
+                Say("Subes al nivel " + Level + (Pending > PerNight ? ". Se asienta uno por noche." : ". Se asienta cuando duermas en un refugio."));
         }
 
-        /// <summary>He sleeps: the levels that were waiting become points. Returns how many.</summary>
+        /// <summary>A story flag was set (ChapterState): helping someone teaches him something, once.</summary>
+        public static void OnFlag(string flag)
+        {
+            if (System.Array.IndexOf(Helps, flag) < 0) return;
+            string once = "ayuda_dada." + flag;
+            if (ChapterState.Has(once)) return;
+            ChapterState.Set(once);
+            Gain(Help);
+        }
+
+        /// <summary>
+        /// He sleeps: one of the levels that were waiting settles, and gives a point for the stats and a note for the
+        /// branches. The rest wait for other nights. Returns how many settled.
+        /// </summary>
         public static int Sleep()
         {
-            int n = Pending;
-            Settled = Level;
+            int n = Mathf.Min(PerNight, Pending);
+            Settled += n;
             Points += n;
+            var hero = DioramaHeroCache.Hero;
+            var book = hero != null ? hero.GetComponent<HeroProgress>() : null;
+            if (book != null && n > 0) book.AddPoints(n);
             if (n > 0) Fresh = true;
+            HeroSkills.Slept();
             return n;
         }
 
