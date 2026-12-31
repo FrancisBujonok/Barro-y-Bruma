@@ -19,8 +19,8 @@ namespace BrumaPx.Data
         public bool passive;
         [Tooltip("Place on the page: x and y between 0 and 1, y = 1 at the top.")]
         public Vector2 position = new Vector2(0.5f, 0.5f);
-        [Tooltip("Half the width of its drawing, in pixels: how far the pointing hand stays.")]
-        [Min(0)] public int reach = 9;
+        [Tooltip("How far the pointing hand stays, in pixels. Negative: the hand comes from the right.")]
+        public int reach = 9;
         [Tooltip("Where its letter goes, in pixels of the page from the top-left corner.")]
         public Vector2Int letter;
         [Min(1)] public int cost = 1;

@@ -6,18 +6,19 @@ using UnityEngine;
 namespace BrumaPx.UI.Hud
 {
     /// <summary>
-    /// The skill pages of the notebook as an old bestiary (2026-12-30, claude/habilidades.md). On the left sheet, the
-    /// plate: ink and flat washes, no relief. Every note owns a part of the drawing (the zone map says which): locked it
-    /// is a faint sepia line, within reach a firm one, and once written it gets its ink and its colour. A letter by each
-    /// note, red when it can be written, and a hand pointing at the chosen one, like in the margins of a manuscript.
-    /// On the right sheet, the text: the beast, with its painted capital, and the chosen note.
-    /// The pictures come from tools/menu/bestiario.
+    /// The skill pages of the notebook as an old bestiary (2026-12-30, redrawn 2026-12-31, claude/habilidades.md). On
+    /// the left sheet, the plate: a painted miniature with its frame and its field, always finished. Every note owns a
+    /// figure of it (the zone map says which): not learned, the figure is still bare parchment with its pen drawing,
+    /// fainter when it is out of reach; once written it gets its colours, its white lines and its black outline, as the
+    /// miniatures were made. A letter by each note, red when it can be written, and a hand pointing at the chosen one,
+    /// like in the margins of a manuscript. On the right sheet, the text: the beast, with its painted capital, and the
+    /// chosen note. The pictures come from tools/menu/bestiario.
     /// </summary>
     public sealed partial class PixelHud
     {
         sealed class BeastPlate
         {
-            public Sprite32 art, zones;
+            public Sprite32 art, sketch, zones;
         }
 
         static readonly Dictionary<string, BeastPlate> Plates = new Dictionary<string, BeastPlate>();
@@ -40,7 +41,7 @@ namespace BrumaPx.UI.Hud
         {
             BeastPlate p;
             if (Plates.TryGetValue(branch.Id, out p)) return p;
-            p = new BeastPlate { art = Picture(branch.Id), zones = Picture(branch.Id + "_zonas") };
+            p = new BeastPlate { art = Picture(branch.Id), sketch = Picture(branch.Id + "_boceto"), zones = Picture(branch.Id + "_zonas") };
             Plates[branch.Id] = p;
             return p;
         }
@@ -58,8 +59,14 @@ namespace BrumaPx.UI.Hud
             {
                 var n = nb.NodeAt(i);
                 int st = nb.NodeStateAt(i);
-                var ink = i == nb.SelectedNode ? HudCanvas.rv : st == 0 ? HudCanvas.k1 : st == 1 ? HudCanvas.r1 : HudCanvas.k4;
-                _c.Tiny(Letter(i), lx + n.letter.x, py + n.letter.y, ink, HudCanvas.p1);
+                bool chosen = i == nb.SelectedNode;
+                // on a bit of parchment left unpainted, so it reads over any field
+                for (int j = -2; j < 7; j++)
+                    for (int k = -2; k < 5; k++)
+                        if ((j > -2 && j < 6) || (k > -2 && k < 4))
+                            _c.Put(lx + n.letter.x + k, py + n.letter.y + j, chosen ? HudCanvas.bo : HudCanvas.p1);
+                var ink = chosen ? HudCanvas.rv : st == 0 ? HudCanvas.k0 : st == 1 ? HudCanvas.r1 : HudCanvas.k4;
+                _c.Tiny(Letter(i), lx + n.letter.x, py + n.letter.y, ink, HudCanvas.None);
             }
             DrawHand(nb.NodeAt(nb.SelectedNode), lx, py, pw, ph);
             DrawBeastText(branch, cx1, py, cw);
@@ -72,14 +79,29 @@ namespace BrumaPx.UI.Hud
 
         static string Letter(int i) { return ((char)('A' + i)).ToString(); }
 
+        static string LetterOf(SkillBranchDef branch, SkillNode n)
+        {
+            for (int i = 0; i < branch.Nodes.Count; i++) if (branch.Nodes[i] == n) return Letter(i);
+            return "?";
+        }
+
         // ------------------------------------------------------------------------------------------ the plate
 
-        // the zone map: R the zone (0 the landscape, always finished; n the n-th note), G what the pixel is
-        const int Ink = 1, Hatch = 2, Hollow = 4;
+        // the pen drawing of a note out of reach: the same ink, a step paler (LEJOS in tools/menu/bestiario/pluma.py)
+        static Color32 Faint(Color32 c)
+        {
+            if (Same(c, HudCanvas.k0) || Same(c, HudCanvas.k1)) return HudCanvas.k3;
+            if (Same(c, HudCanvas.k2) || Same(c, HudCanvas.k3) || Same(c, HudCanvas.g6)) return HudCanvas.k4;
+            if (Same(c, HudCanvas.k4) || Same(c, HudCanvas.g7)) return HudCanvas.k5;
+            if (Same(c, HudCanvas.k5) || Same(c, HudCanvas.g8)) return HudCanvas.p0;
+            return c;
+        }
+
+        static bool Same(Color32 a, Color32 b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
 
         void DrawPlate(BeastPlate p, int x0, int y0)
         {
-            if (p.art == null || p.zones == null) return;
+            if (p.art == null || p.sketch == null || p.zones == null) return;
             var nb = _notebook;
             var state = new int[nb.NodeCount + 1];
             int fresh = -1;
@@ -96,25 +118,18 @@ namespace BrumaPx.UI.Hud
             for (int j = 0; j < p.art.h; j++)
                 for (int i = 0; i < p.art.w; i++)
                 {
-                    Color32 m = p.zones.At(i, j);
-                    if (m.a < 128) continue;
-                    int zone = m.r < state.Length ? m.r : 0, st = state[zone];
+                    int zone = p.zones.At(i, j).r;
+                    if (zone >= state.Length) zone = 0;
+                    int st = state[zone];
                     if (zone == fresh && st == 0)
                     {
-                        // the ink runs from the note outwards, with a ragged edge
+                        // the colour runs from the note outwards, with a ragged edge
                         float d = Mathf.Sqrt((i - fx) * (i - fx) + (j - fy) * (j - fy)) + HudCanvas.Bay(i, j) * 0.7f;
                         if (d > spread) st = 1;
                     }
-                    if (st == 0)
-                    {
-                        var c = p.art.At(i, j);
-                        if (c.a >= 128) _c.Put(x0 + i, y0 + j, c);
-                        continue;
-                    }
-                    bool here = zone == chosen;
-                    if (m.g == Ink) _c.Put(x0 + i, y0 + j, here ? HudCanvas.k1 : st == 1 ? HudCanvas.k2 : HudCanvas.k4);
-                    else if (m.g == Hatch) _c.Put(x0 + i, y0 + j, here || st == 1 ? HudCanvas.k4 : HudCanvas.p0);
-                    else if (m.g == Hollow) _c.Put(x0 + i, y0 + j, st == 1 ? HudCanvas.p0 : HudCanvas.k5);
+                    var c = st == 0 ? p.art.At(i, j) : p.sketch.At(i, j);
+                    if (c.a < 128) continue;
+                    _c.Put(x0 + i, y0 + j, st == 2 && zone != chosen ? Faint(c) : c);
                 }
         }
 
@@ -129,8 +144,8 @@ namespace BrumaPx.UI.Hud
             var s = SpotOf(n);
             int nudge = Mathf.Repeat(Time.unscaledTime, 0.9f) < 0.45f ? 0 : 1;
             int x = s.x - n.reach - _hand.w - 1, y = Mathf.Clamp(s.y - 5, 0, ph - _hand.h);
-            bool flip = x < 0;                                  // no room on the left: it comes from the other side
-            x = flip ? s.x + n.reach + 2 + nudge : x - nudge;
+            bool flip = n.reach < 0 || x < 0;                   // a negative reach, or no room: it comes from the right
+            x = flip ? s.x + Mathf.Abs(n.reach) + 2 + nudge : x - nudge;
             for (int j = 0; j < _hand.h; j++)
                 for (int i = 0; i < _hand.w; i++)
                 {
@@ -215,7 +230,7 @@ namespace BrumaPx.UI.Hud
                 {
                     var r = nb.Branch.Find(n.requires[i]);
                     if (r == null || (!n.anyOf && nb.progress.IsLearned(r.id))) continue;
-                    before += (before.Length > 0 ? (n.anyOf ? " o " : " y ") : "") + r.title;
+                    before += (before.Length > 0 ? (n.anyOf ? " o " : " y ") : "") + LetterOf(nb.Branch, r) + ". " + r.title;
                 }
                 Para("Antes: " + before + ".", x, y, w, 2, HudCanvas.r1);
             }
